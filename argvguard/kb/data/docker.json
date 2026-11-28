@@ -1,0 +1,103 @@
+{
+  "binary": "docker",
+  "aliases": ["docker"],
+  "separators": ["--"],
+  "separator_fix": "--",
+  "separator_note": "docker (cobra/pflag) honors -- to stop option parsing; the next token is then read as the image/positional (verified: a following --privileged was treated as an image reference)",
+  "management_commands": ["container", "image", "builder", "compose"],
+  "subcommands": {
+    "run": {
+      "dangerous_options": [
+        {"flag": "--privileged", "forms": ["--privileged"], "effect": "code_exec",
+         "note": "gives the container full host capabilities; trivially escapes to host root"},
+        {"flag": "--volume", "forms": ["-v", "--volume="], "effect": "code_exec",
+         "note": "bind-mounts an attacker-chosen host path (e.g. -v /:/host) for host file read/write and escape"},
+        {"flag": "--mount", "forms": ["--mount="], "effect": "code_exec",
+         "note": "bind-mounts an attacker-chosen host path (host file read/write and escape)"},
+        {"flag": "--entrypoint", "forms": ["--entrypoint="], "effect": "code_exec",
+         "note": "overrides the image entrypoint to run an attacker-chosen command"},
+        {"flag": "--device", "forms": ["--device="], "effect": "code_exec",
+         "note": "exposes an attacker-chosen host device to the container"},
+        {"flag": "--network", "forms": ["--network=", "--net="], "effect": "code_exec",
+         "note": "--network host removes network isolation; combined with other flags aids host takeover"},
+        {"flag": "--cap-add", "forms": ["--cap-add="], "effect": "code_exec",
+         "note": "adds Linux capabilities (e.g. SYS_ADMIN) that enable container escape"},
+        {"flag": "--pid", "forms": ["--pid="], "effect": "code_exec",
+         "note": "--pid host shares the host PID namespace, enabling host process attacks"},
+        {"flag": "--ipc", "forms": ["--ipc="], "effect": "code_exec",
+         "note": "--ipc host shares the host IPC namespace"},
+        {"flag": "--userns", "forms": ["--userns="], "effect": "code_exec",
+         "note": "--userns host disables user-namespace remapping (root-in-container is host root)"},
+        {"flag": "--security-opt", "forms": ["--security-opt="], "effect": "code_exec",
+         "note": "e.g. seccomp=unconfined / apparmor=unconfined removes syscall confinement, aiding escape"},
+        {"flag": "--volumes-from", "forms": ["--volumes-from="], "effect": "code_exec",
+         "note": "mounts another container's volumes, reaching host paths it bind-mounts"},
+        {"flag": "--env-file", "forms": ["--env-file="], "effect": "file_read",
+         "note": "reads environment from an attacker-chosen file path"},
+        {"flag": "--user", "forms": ["-u", "--user="], "effect": "config_override",
+         "note": "runs the container as an attacker-chosen uid/gid (e.g. 0:0)"}
+      ]
+    },
+    "create": {
+      "dangerous_options": [
+        {"flag": "--privileged", "forms": ["--privileged"], "effect": "code_exec",
+         "note": "creates a container with full host capabilities (escape on start)"},
+        {"flag": "--volume", "forms": ["-v", "--volume="], "effect": "code_exec",
+         "note": "bind-mounts an attacker-chosen host path"},
+        {"flag": "--mount", "forms": ["--mount="], "effect": "code_exec",
+         "note": "bind-mounts an attacker-chosen host path"},
+        {"flag": "--entrypoint", "forms": ["--entrypoint="], "effect": "code_exec",
+         "note": "overrides the image entrypoint to run an attacker-chosen command"},
+        {"flag": "--device", "forms": ["--device="], "effect": "code_exec",
+         "note": "exposes an attacker-chosen host device"},
+        {"flag": "--security-opt", "forms": ["--security-opt="], "effect": "code_exec",
+         "note": "removes syscall/MAC confinement"},
+        {"flag": "--volumes-from", "forms": ["--volumes-from="], "effect": "code_exec",
+         "note": "mounts another container's host-backed volumes"},
+        {"flag": "--env-file", "forms": ["--env-file="], "effect": "file_read",
+         "note": "reads environment from an attacker-chosen file path"}
+      ]
+    },
+    "exec": {
+      "dangerous_options": [
+        {"flag": "--privileged", "forms": ["--privileged"], "effect": "code_exec",
+         "note": "runs the exec'd process with full capabilities"},
+        {"flag": "--user", "forms": ["-u", "--user="], "effect": "config_override",
+         "note": "runs the exec'd process as an attacker-chosen uid/gid"}
+      ]
+    },
+    "build": {
+      "dangerous_options": [
+        {"flag": "--file", "forms": ["-f", "--file="], "effect": "file_read",
+         "note": "builds from an attacker-chosen Dockerfile path"},
+        {"flag": "--output", "forms": ["-o", "--output="], "effect": "file_write",
+         "note": "exports the build result to an attacker-chosen host path (type=local,dest=...)"},
+        {"flag": "--network", "forms": ["--network="], "effect": "config_override",
+         "note": "controls build-time network access"}
+      ]
+    }
+  },
+  "global_tricks": [
+    {"flag": "--host", "forms": ["-H", "--host="], "effect": "code_exec",
+     "note": "-H/--host points the CLI at an attacker-chosen docker daemon (socket/tcp); controlling a daemon is remote code execution. Parsed only BEFORE the subcommand"},
+    {"flag": "--config", "forms": ["--config="], "effect": "config_override",
+     "note": "loads CLI config (auth, etc.) from an attacker-chosen directory. Parsed only before the subcommand"},
+    {"flag": "--context", "forms": ["--context="], "effect": "code_exec",
+     "note": "selects a docker context that can target an attacker-chosen daemon endpoint"}
+  ],
+  "value_taking": {
+    "_global": ["-H", "--host", "--config", "--context", "-l", "--log-level"],
+    "run": ["-v", "--volume", "--mount", "--entrypoint", "-u", "--user",
+            "--network", "--net", "-e", "--env", "-p", "--publish", "-w", "--workdir",
+            "--name", "--device", "--add-host", "--cap-add", "--security-opt",
+            "--pid", "--ipc", "--uts", "--restart", "--hostname", "-h",
+            "--env-file", "--volumes-from", "--label", "-l", "--memory", "-m"],
+    "create": ["-v", "--volume", "--mount", "--entrypoint", "-u", "--user",
+               "--network", "--net", "-e", "--env", "-p", "--publish", "-w", "--workdir",
+               "--name", "--device", "--security-opt", "--volumes-from", "--env-file",
+               "--cap-add", "--pid", "--ipc", "--uts", "--userns", "-l", "--label"],
+    "exec": ["-u", "--user", "-e", "--env", "-w", "--workdir", "--env-file"],
+    "build": ["-f", "--file", "-t", "--tag", "--build-arg", "--network",
+              "--target", "-o", "--output", "--add-host", "--label"]
+  }
+}

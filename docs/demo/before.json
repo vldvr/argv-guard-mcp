@@ -1,0 +1,121 @@
+{
+  "argv_guard_schema": 1,
+  "analyzed": 1,
+  "failed": 0,
+  "complete": true,
+  "findings": [
+    {
+      "tool": "get_remaining",
+      "param": "name",
+      "exec_site": "handlers.ts:12",
+      "binary": "kubectl",
+      "subcommand": "get",
+      "dangerous_options": [
+        "--as",
+        "--insecure-skip-tls-verify",
+        "--kubeconfig",
+        "--server",
+        "--token"
+      ],
+      "effect": "ssrf",
+      "role": "positional",
+      "confidence": "high",
+      "severity": "high",
+      "review_bucket": "finding",
+      "mitigations_seen": [],
+      "taint_path": [
+        "param 'name'",
+        "argv[2] (positional) = input.name",
+        "child_process.execFileSync(kubectl ...)"
+      ],
+      "suggested_fix": "insert '--' before the user-controlled argument so kubectl stops parsing it as an option (kubectl honors -- to stop option parsing for most subcommands)",
+      "cwe": "CWE-88",
+      "is_mcp_tool": true,
+      "tool_reachable": true,
+      "reach_grade": "",
+      "reach_chain": []
+    },
+    {
+      "tool": "get_vanished",
+      "param": "name",
+      "exec_site": "handlers.ts:16",
+      "binary": "kubectl",
+      "subcommand": "get",
+      "dangerous_options": [
+        "--as",
+        "--insecure-skip-tls-verify",
+        "--kubeconfig",
+        "--server",
+        "--token"
+      ],
+      "effect": "ssrf",
+      "role": "positional",
+      "confidence": "high",
+      "severity": "high",
+      "review_bucket": "finding",
+      "mitigations_seen": [],
+      "taint_path": [
+        "param 'name'",
+        "argv[2] (positional) = input.name",
+        "child_process.execFileSync(kubectl ...)"
+      ],
+      "suggested_fix": "insert '--' before the user-controlled argument so kubectl stops parsing it as an option (kubectl honors -- to stop option parsing for most subcommands)",
+      "cwe": "CWE-88",
+      "is_mcp_tool": true,
+      "tool_reachable": true,
+      "reach_grade": "",
+      "reach_chain": []
+    },
+    {
+      "tool": "get_fixed",
+      "param": "name",
+      "exec_site": "handlers.ts:8",
+      "binary": "kubectl",
+      "subcommand": "get",
+      "dangerous_options": [
+        "--as",
+        "--insecure-skip-tls-verify",
+        "--kubeconfig",
+        "--server",
+        "--token"
+      ],
+      "effect": "ssrf",
+      "role": "positional",
+      "confidence": "high",
+      "severity": "high",
+      "review_bucket": "finding",
+      "mitigations_seen": [],
+      "taint_path": [
+        "param 'name'",
+        "argv[2] (positional) = input.name",
+        "child_process.execFileSync(kubectl ...)"
+      ],
+      "suggested_fix": "insert '--' before the user-controlled argument so kubectl stops parsing it as an option (kubectl honors -- to stop option parsing for most subcommands)",
+      "cwe": "CWE-88",
+      "is_mcp_tool": true,
+      "tool_reachable": true,
+      "reach_grade": "",
+      "reach_chain": []
+    }
+  ],
+  "finding_count": 3,
+  "cleared_count": 0,
+  "exec_binaries": [
+    {
+      "binary": "kubectl",
+      "kb_covered": true,
+      "sites": 3,
+      "tool_sites": 3,
+      "reachable_sites": 3
+    }
+  ],
+  "root": "tests/fixtures/verifyfix/before",
+  "severity_counts": {
+    "critical": 0,
+    "high": 3,
+    "medium": 0,
+    "low": 0
+  },
+  "warnings": [],
+  "scanned_path": "tests/fixtures/verifyfix/before"
+}

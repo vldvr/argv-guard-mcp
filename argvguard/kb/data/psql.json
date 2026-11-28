@@ -1,0 +1,32 @@
+{
+  "binary": "psql",
+  "aliases": ["psql"],
+  "separators": [],
+  "separator_fix": null,
+  "separator_note": "psql DOES honor -- to stop dash-option parsing, but -- is deliberately NOT modeled as a clearing separator here: a psql positional is a conninfo/dbname parser, so a tainted value like 'host=attacker port=5432 ...' is dangerous (SSRF/credential capture) with no leading dash. Validate the value; do not rely on --",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--command", "forms": ["-c", "--command="], "effect": "code_exec",
+         "note": "runs an attacker-chosen SQL/meta-command; \\! runs a shell command and COPY ... TO/FROM PROGRAM runs commands on the server (verified spelling: PostgreSQL psql)"},
+        {"flag": "--file", "forms": ["-f", "--file="], "effect": "code_exec",
+         "note": "executes SQL/meta-commands from an attacker-chosen file"},
+        {"flag": "--output", "forms": ["-o", "--output="], "effect": "code_exec",
+         "note": "sends query results to a file OR, with a leading '|', to an attacker-chosen command pipe"},
+        {"flag": "--log-file", "forms": ["-L", "--log-file="], "effect": "file_write",
+         "note": "writes the session log to an attacker-chosen path"},
+        {"flag": "--host", "forms": ["-h", "--host="], "effect": "ssrf",
+         "note": "connects to an attacker-chosen database host (credential capture / SSRF)"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": [
+      "-c", "--command", "-f", "--file", "-o", "--output", "-L", "--log-file",
+      "-h", "--host", "-p", "--port", "-U", "--username", "-d", "--dbname",
+      "-v", "--set", "--variable", "-F", "--field-separator", "-R", "--record-separator",
+      "-P", "--pset", "-T", "--table-attr", "-C", "--sslmode"
+    ]
+  }
+}

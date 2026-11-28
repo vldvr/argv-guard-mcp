@@ -1,0 +1,379 @@
+"""Turn Candidates into Findings using the Binary Options KB.
+
+The vulnerability condition, in plain terms:
+  a tool-controlled value reaches argv as a *bare positional token* for a binary
+  that has dangerous options, with no option-stopping separator before it and no
+  guard that forbids a leading '-' for THAT value. The attacker then turns the
+  value into any option of the binary/subcommand (classic CWE-88).
+
+We also flag the narrower case of a hardcoded dangerous flag with a tainted value,
+e.g. f"--output={path}".
+
+Project-local exec wrappers (Candidate.wrapper) are modeled here too: a wrapper's
+argv guard applies to the whole argv, so its policy is diffed against the KB's
+dangerous options for this binary/subcommand. A denylist that covers every
+reachable dangerous flag clears the site (a *proven* safe, recorded with the
+mitigation that proved it); one that misses a dangerous flag yields a finding
+listing only the uncovered flags — the incomplete-fix signal. A wrapper whose
+policy argv-guard cannot read is never silently cleared: the finding stands at
+lowered confidence, marked 'wrapper policy not proven'.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Optional
+
+from .. import kb
+from ..kb import DangerousOption
+from ..model import Confidence, Effect, Evidence, Finding, Mitigation, Role, WrapperPolicy
+from .base import Candidate
+
+
+# ---------------------------------------------------------------------------
+# flag-name normalization (shared with the wrapper-policy diff)
+# ---------------------------------------------------------------------------
+def _norm_long(flag: str) -> Optional[str]:
+    """Normalize a long flag spelling to a bare kebab name, or None if short.
+
+    '--server' -> 'server', '--insecure_skip_tls_verify' -> 'insecure-skip-tls-verify'.
+    A single-dash short form ('-s') returns None here (handled by _norm_short).
+    """
+    s = flag.strip()
+    if not s.startswith("--"):
+        return None
+    s = s.lstrip("-")
+    s = s.split("=")[0]
+    return s.lower().replace("_", "-") or None
+
+
+def _norm_short(flag: str) -> Optional[str]:
+    """'-s' -> 's'; anything that is not a single-dash single-letter flag -> None.
+
+    Short letters are CASE-SENSITIVE, matching kb._norm_flag: getopt treats '-S'
+    (scp's code-exec program flag) and '-s' as different options, so a wrapper
+    denylist of '-s' must NOT be credited with neutralizing an injected '-S'."""
+    s = flag.strip()
+    if s.startswith("--") or not s.startswith("-"):
+        return None
+    body = s[1:].split("=")[0]
+    return body[0] if len(body) >= 1 else None
+
+
+def _option_names(o: DangerousOption) -> tuple[set[str], set[str]]:
+    """(long names, short letters) covering a dangerous option's flag + forms."""
+    longs: set[str] = set()
+    shorts: set[str] = set()
+    for spelling in [o.flag, *o.forms]:
+        nl = _norm_long(spelling)
+        if nl:
+            longs.add(nl)
+        ns = _norm_short(spelling)
+        if ns:
+            shorts.add(ns)
+    return longs, shorts
+
+
+def _wrapper_neutralizes(o: DangerousOption, pol: WrapperPolicy, role: Role) -> bool:
+    """Does the wrapper's argv guard stop THIS dangerous option being injected?"""
+    longs, shorts = _option_names(o)
+    if pol.kind == "deny_dash":
+        # rejects any token starting with '-', so a tainted *positional* can no
+        # longer become a flag; a hardcoded dangerous flag (option role) is a
+        # legitimately dash-prefixed token the wrapper still lets through.
+        return role == Role.POSITIONAL
+    if pol.kind == "denylist":
+        return bool(longs & pol.flags) or bool(shorts & pol.short)
+    if pol.kind == "allowlist":
+        # only allowlisted flags pass; the option is injectable iff it is allowed
+        return not (bool(longs & pol.flags) or bool(shorts & pol.short))
+    return False  # unknown: never proven safe
+
+
+# ---------------------------------------------------------------------------
+# Role + subcommand resolution lives HERE, in the one engine, using the KB's
+# value-taking table — not duplicated into each backend, which is what let the
+# bug (findings #6/#7) drift into both of them.
+def _resolve_subcommand(argv, spec) -> tuple[Optional[str], Optional[int]]:
+    """First literal non-option token after the binary that is NOT the value of a
+    value-taking global option. `git -c core.x=y clone` resolves to 'clone', not
+    'core.x=y'; a boolean flag's following token is still eligible.
+
+    A binary with NO named subcommands (only `_default`, e.g. curl/ssh/tar) has no
+    verb to resolve: return (None, None) so a plain positional like the URL/host is
+    never mistaken for a subcommand. That keeps the finding's subcommand stable at
+    None (it would otherwise latch onto an adjacent literal), which matters for the
+    verify-fix pairing key (tool, param, binary, subcommand, role)."""
+    if not any(name != "_default" for name in spec.subcommands):
+        return None, None
+    prev_value_flag = False
+    for el in argv[1:]:
+        if el.is_literal and el.literal_value:
+            lv = el.literal_value
+            if lv.startswith("-"):
+                # only GLOBAL value-takers appear before the subcommand
+                prev_value_flag = spec.takes_value(lv, None)
+                continue
+            if prev_value_flag:          # this literal is that flag's value
+                prev_value_flag = False
+                continue
+            if lv in spec.management_commands:
+                # `docker container run ...` / `docker image build ...`: skip the
+                # management command and resolve the real verb after it
+                continue
+            return lv, el.index
+        else:
+            prev_value_flag = False      # a non-literal token consumes any pending value
+    return None, None
+
+
+def _effective_role(argv, el, spec, subcommand) -> Role:
+    """Re-decide option_value vs positional with the KB (finding #6/#7): a tainted
+    token is an option value only when the LITERAL flag right before it actually
+    takes a value UNDER THIS SUBCOMMAND; after a boolean flag (or one whose short
+    form is boolean here, e.g. kubectl `-f`/--follow in logs) it is a bare
+    positional, not dropped."""
+    if el.role == Role.OPTION_VALUE and 0 < el.index < len(argv):
+        prev = argv[el.index - 1]
+        if prev.is_literal and prev.literal_value \
+                and not spec.takes_value(prev.literal_value, subcommand):
+            return Role.POSITIONAL
+    return el.role
+
+
+def _sep_before(cand: Candidate, idx: int, spec) -> bool:
+    for el in cand.site.argv[:idx]:
+        if el.is_literal and el.literal_value in spec.separators:
+            return True
+    return False
+
+
+def _guarded(cand: Candidate, source_param: Optional[str]) -> bool:
+    """A dash-check / allowlist mitigation that protects THIS param."""
+    for m in cand.mitigations:
+        if m.kind in ("dash_check", "allowlist") and m.param == source_param:
+            return True
+    return False
+
+
+def _flag_head(src: str) -> Optional[str]:
+    # strip Python f-prefix and any opening quote/backtick (TS template, str concat)
+    s = src.strip().lstrip("fF").lstrip("\"'`")
+    if not s.startswith("-"):
+        return None
+    for sep in ("=", "{", "$", '"', "'", "`", " ", "+"):
+        if sep in s:
+            s = s.split(sep)[0]
+    return s.rstrip("=") or None
+
+
+def _match_flag(options, head: str):
+    for o in options:
+        forms = set(o.forms) | {o.flag}
+        if head in forms or head + "=" in forms or any(head == f.rstrip("=") for f in forms):
+            return o
+    return None
+
+
+def _fix_text(spec, role: Role) -> str:
+    if role in (Role.OPTION_FORM, Role.OPTION_VALUE):
+        return (f"this value is the argument of a dangerous {spec.binary} option; "
+                f"remove the option or restrict the value, do not pass attacker input to it")
+    if spec.separator_fix:
+        note = f" ({spec.separator_note})" if spec.separator_note else ""
+        return (f"insert '{spec.separator_fix}' before the user-controlled argument "
+                f"so {spec.binary} stops parsing it as an option{note}")
+    return (f"{spec.binary} has no option-stopping separator; reject values whose "
+            f"first character is '-'")
+
+
+# ---------------------------------------------------------------------------
+# verdict records: a finding, or a cleared site plus the reason it was cleared.
+# verify-fix consumes these so it can tell a *proven* clear from a vanished site.
+# ---------------------------------------------------------------------------
+@dataclass
+class ElemVerdict:
+    source_param: Optional[str]
+    role: Role
+    binary: str
+    subcommand: Optional[str]
+    status: str                       # "finding" | "cleared"
+    finding: Optional[Finding] = None
+    reason: str = ""                  # why cleared (for verify-fix / audit)
+
+
+def analyze(cand: Candidate) -> list[ElemVerdict]:
+    """Per tainted argv element: a finding, or a cleared verdict with its reason."""
+    spec = kb.lookup(cand.site.binary or "")
+    if spec is None:
+        return []
+
+    out: list[ElemVerdict] = []
+    # resolve subcommand + role in the engine, from the KB (findings #6/#7),
+    # overriding whatever a backend emitted so both backends behave identically.
+    subcommand, sub_idx = _resolve_subcommand(cand.site.argv, spec)
+    pol = cand.wrapper
+
+    for el in cand.site.argv:
+        if not el.tainted or el.index == 0:
+            continue
+        if el.source_param in cand.constrained_params:
+            out.append(ElemVerdict(el.source_param, _effective_role(cand.site.argv, el, spec, subcommand),
+                                   spec.binary, subcommand,
+                                   "cleared", reason="schema enum/Literal constraint on the parameter"))
+            continue
+        if _sep_before(cand, el.index, spec):
+            out.append(ElemVerdict(el.source_param, _effective_role(cand.site.argv, el, spec, subcommand),
+                                   spec.binary, subcommand,
+                                   "cleared", reason=f"option-stopping separator before argv[{el.index}]"))
+            continue
+
+        role = _effective_role(cand.site.argv, el, spec, subcommand)
+        opts: list[DangerousOption] = []
+        effect: Optional[Effect] = None
+
+        if role == Role.POSITIONAL:
+            if _guarded(cand, el.source_param):
+                out.append(ElemVerdict(el.source_param, role, spec.binary, subcommand,
+                                       "cleared", reason="leading-dash / allowlist guard on the parameter"))
+                continue
+            reachable = list(spec.subcommand_options(subcommand))
+            if sub_idx is None or el.index < sub_idx:
+                reachable += spec.global_options()
+            opts = reachable
+        elif role in (Role.OPTION_FORM, Role.OPTION_VALUE):
+            head = _flag_head(el.src)
+            if head is None and el.index > 0:
+                prev = cand.site.argv[el.index - 1]
+                if prev.is_literal:
+                    head = prev.literal_value
+            if not head:
+                continue
+            candidates = list(spec.subcommand_options(subcommand)) + spec.global_options()
+            o = _match_flag(candidates, head)
+            if not o:
+                continue
+            opts = [o]
+        else:
+            continue
+
+        if not opts:
+            continue
+
+        # ---- apply a project-local wrapper's argv policy ----
+        wrapper_note = ""
+        not_proven = False
+        wrapper_partial = False
+        if pol is not None:
+            if pol.kind == "unknown":
+                not_proven = True
+                wrapper_note = (f"routed through wrapper '{pol.name}' whose argv policy "
+                                f"argv-guard could not read — NOT proven safe")
+            else:
+                residual = [o for o in opts if not _wrapper_neutralizes(o, pol, role)]
+                covered = [o for o in opts if _wrapper_neutralizes(o, pol, role)]
+                if not residual:
+                    cov = ", ".join(sorted({o.flag for o in covered})) or "all reachable flags"
+                    out.append(ElemVerdict(
+                        el.source_param, role, spec.binary, subcommand, "cleared",
+                        reason=f"wrapper '{pol.name}' {pol.kind} covers all KB-listed flags ({cov})"))
+                    continue
+                if covered:
+                    wrapper_partial = True
+                    wrapper_note = (f"wrapper '{pol.name}' {pol.kind} covers "
+                                    f"{', '.join(sorted({o.flag for o in covered}))}; "
+                                    f"still injectable: {', '.join(sorted({o.flag for o in residual}))}")
+                opts = residual
+
+        matched = sorted({o.flag for o in opts})
+        effect = spec.worst(opts)
+        if effect is None:
+            continue
+
+        # Downgrade ONLY a residual the wrapper partially covered, whose leftover
+        # flags are specific to a subcommand this argv never names (e.g. a denylist
+        # clears every _default flag, leaving only port-forward's --address under a
+        # generic kubectl tool). That flag is reachable only if the caller also
+        # selects that subcommand, which other guards may forbid — a weak, review
+        # signal. Never downgrade a global option or a no-wrapper finding: `git x`
+        # exposing `-c`/`--exec-path` must stay HIGH code_exec.
+        default_flags = {o.flag for o in spec.subcommands.get("_default", [])}
+        global_flags = {o.flag for o in spec.global_options()}
+        sub_unresolved = (role == Role.POSITIONAL and subcommand is None and matched
+                          and wrapper_partial
+                          and all(f not in default_flags and f not in global_flags for f in matched))
+
+        # Reachable from a tool call iff the function is the entry point itself, or
+        # is transitively called from one. Only a *resolved* chain (every edge tied
+        # to a same-file def or an import binding, each passing a non-literal arg)
+        # may hold HIGH — a name-only ('ambiguous') chain could tag an unrelated
+        # same-named function, so it stays MEDIUM (the upsonic/theia FP shape).
+        reachable = cand.tool.is_mcp_tool or cand.tool.tool_reachable
+        resolved = cand.tool.is_mcp_tool or cand.tool.reach_grade == "resolved"
+        conf = Confidence.HIGH
+        if cand.site.binary_dynamic or not (reachable and resolved):
+            conf = Confidence.MEDIUM
+        if role != Role.POSITIONAL and conf == Confidence.HIGH:
+            conf = Confidence.MEDIUM
+        if not_proven and conf == Confidence.HIGH:
+            conf = Confidence.MEDIUM
+        if sub_unresolved:
+            conf = Confidence.LOW
+
+        mitigations = list(cand.mitigations)
+        if wrapper_note:
+            mitigations.append(Mitigation(
+                kind="wrapper_unproven" if not_proven else "wrapper_partial",
+                detail=wrapper_note, param=el.source_param))
+        if sub_unresolved:
+            mitigations.append(Mitigation(
+                kind="residual_subcommand_unresolved",
+                detail=(f"{', '.join(matched)} is only reachable if the caller also "
+                        f"selects a subcommand that defines it; no literal subcommand "
+                        f"is present in this argv"),
+                param=el.source_param))
+
+        taint_path = [
+            f"param '{el.source_param}'",
+            f"argv[{el.index}] ({role.value}) = {el.src}",
+            f"{cand.site.kind}({cand.site.binary} ...)",
+        ]
+        if pol is not None:
+            taint_path.append(f"via wrapper {pol.name}(...) [{pol.kind}]")
+        # a cross-function reach chain (tool entry -> ... -> this function) earns a
+        # line so the report shows WHY this exec site is tool-reachable.
+        if not cand.tool.is_mcp_tool and cand.tool.tool_reachable and cand.tool.reach_chain:
+            taint_path.append(
+                f"reachable from tool: {' -> '.join(cand.tool.reach_chain)} "
+                f"[{cand.tool.reach_grade}]")
+
+        fix = _fix_text(spec, role)
+        if not_proven:
+            fix = (f"prove or harden wrapper '{pol.name}': argv-guard could not read its "
+                   f"argv policy, so this site is reported, not cleared. " + fix)
+
+        out.append(ElemVerdict(
+            el.source_param, role, spec.binary, subcommand, "finding",
+            finding=Finding(
+                tool_name=cand.tool.name,
+                source_param=el.source_param,
+                exec_site=f"{cand.site.file}:{cand.site.line}",
+                binary=spec.binary,
+                subcommand=subcommand,
+                dangerous_options=matched,
+                effect=effect,
+                role=role,
+                mitigations_seen=mitigations,
+                confidence=conf,
+                evidence=Evidence(taint_path=taint_path),
+                suggested_fix=fix,
+            )))
+
+    return out
+
+
+def detect(cand: Candidate) -> list[Finding]:
+    findings = [v.finding for v in analyze(cand) if v.status == "finding" and v.finding]
+    seen = {}
+    for f in findings:
+        seen[(f.exec_site, f.source_param, f.role)] = f
+    return list(seen.values())

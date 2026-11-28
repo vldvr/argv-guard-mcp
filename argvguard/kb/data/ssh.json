@@ -1,0 +1,28 @@
+{
+  "binary": "ssh",
+  "aliases": ["ssh"],
+  "separators": ["--"],
+  "separator_fix": "--",
+  "separator_note": "ssh honors -- to stop option parsing; the next token is then read as the destination (verified: `ssh -- -V` treats -V as a hostname, not the version flag)",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "-o", "forms": ["-o"], "effect": "code_exec",
+         "note": "-o ProxyCommand=CMD and -o LocalCommand=CMD (with PermitLocalCommand=yes) run arbitrary commands (verified: -o ProxyCommand= accepted by ssh)"},
+        {"flag": "-F", "forms": ["-F"], "effect": "code_exec",
+         "note": "loads an attacker-chosen ssh config file that can set ProxyCommand/LocalCommand"},
+        {"flag": "-E", "forms": ["-E"], "effect": "file_write",
+         "note": "appends the debug log to an attacker-chosen path"},
+        {"flag": "-i", "forms": ["-i"], "effect": "file_read",
+         "note": "selects an identity (private key) file from an attacker-chosen path"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": [
+      "-o", "-F", "-E", "-i", "-l", "-p", "-b", "-c", "-m", "-J", "-w",
+      "-L", "-R", "-D", "-B", "-O", "-Q", "-I", "-W", "-S"
+    ]
+  }
+}

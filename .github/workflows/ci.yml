@@ -1,0 +1,73 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Set up Node.js (for the TS/JS backend)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install the TS/JS extractor deps
+        working-directory: tsjs
+        run: npm ci
+
+      - name: Run the test suite (zero-dep runner)
+        run: python3 tests/run.py
+
+      - name: Evaluate labeled Python and TypeScript fixtures
+        run: python3 scripts/release/evaluate.py
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build the wheel
+        run: |
+          python3 -m pip install --upgrade build
+          python3 -m build --wheel
+
+      - name: Install the wheel into a clean venv and smoke-test the entry point
+        run: |
+          python3 -m venv /tmp/agvenv
+          /tmp/agvenv/bin/pip install dist/*.whl
+          /tmp/agvenv/bin/argv-guard --help
+          npm ci --prefix "$(/tmp/agvenv/bin/python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')/tsjs"
+          python3 scripts/release/check_install.py /tmp/agvenv/bin/argv-guard
+
+      - name: Confirm the extractor ships inside the wheel
+        run: |
+          python3 - <<'PY'
+          import glob, zipfile
+          whl = glob.glob("dist/*.whl")[0]
+          names = zipfile.ZipFile(whl).namelist()
+          assert "tsjs/extract.js" in names, "extractor not packaged"
+          assert not any("node_modules" in n for n in names), "node_modules leaked into wheel"
+          assert any(n.endswith("kb/data/git.json") for n in names), "KB data not packaged"
+          print("wheel contents OK")
+          PY

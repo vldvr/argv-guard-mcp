@@ -1,0 +1,27 @@
+{
+  "binary": "scp",
+  "aliases": ["scp"],
+  "separators": ["--"],
+  "separator_fix": "--",
+  "separator_note": "scp honors -- to stop option parsing; the next token is then read as a source path (verified: a following -S... was treated as a file)",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "-S", "forms": ["-S"], "effect": "code_exec",
+         "note": "-S program runs an attacker-chosen program for the encrypted connection (arbitrary command)"},
+        {"flag": "-o", "forms": ["-o"], "effect": "code_exec",
+         "note": "-o ProxyCommand=CMD runs an arbitrary command (same as ssh)"},
+        {"flag": "-F", "forms": ["-F"], "effect": "code_exec",
+         "note": "loads an attacker-chosen ssh config file that can set ProxyCommand"},
+        {"flag": "-i", "forms": ["-i"], "effect": "file_read",
+         "note": "selects an identity (private key) file from an attacker-chosen path"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": [
+      "-S", "-o", "-F", "-i", "-l", "-P", "-c", "-J", "-D", "-X"
+    ]
+  }
+}

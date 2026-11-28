@@ -1,0 +1,45 @@
+{
+  "binary": "wget",
+  "aliases": ["wget"],
+  "separators": ["--"],
+  "separator_fix": "--",
+  "separator_note": "wget honors -- to stop option parsing; the next token is then read as a URL (verified: GNU Wget 1.25.0)",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--use-askpass", "forms": ["--use-askpass="], "effect": "code_exec",
+         "note": "runs an attacker-chosen program as the credential handler (verified spelling: GNU Wget 1.25.0)"},
+        {"flag": "--output-document", "forms": ["-O", "--output-document="], "effect": "file_write",
+         "note": "writes the downloaded document to an attacker-chosen path, overwriting files"},
+        {"flag": "--execute", "forms": ["-e", "--execute="], "effect": "config_override",
+         "note": "runs a .wgetrc-style command; can set output_document / post_file to write or exfiltrate files"},
+        {"flag": "--post-file", "forms": ["--post-file="], "effect": "file_read",
+         "note": "sends the contents of a local file in a POST (exfiltration)"},
+        {"flag": "--directory-prefix", "forms": ["-P", "--directory-prefix="], "effect": "file_write",
+         "note": "redirects where downloaded files are saved"},
+        {"flag": "--output-file", "forms": ["-o", "--output-file="], "effect": "file_write",
+         "note": "writes wget's log to an attacker-chosen path, overwriting files"},
+        {"flag": "--append-output", "forms": ["-a", "--append-output="], "effect": "file_write",
+         "note": "appends wget's log to an attacker-chosen path"},
+        {"flag": "--save-cookies", "forms": ["--save-cookies="], "effect": "file_write",
+         "note": "writes cookies to an attacker-chosen path"},
+        {"flag": "--input-file", "forms": ["-i", "--input-file="], "effect": "file_read",
+         "note": "reads a URL list (or HTML) from an attacker-chosen path"},
+        {"flag": "--load-cookies", "forms": ["--load-cookies="], "effect": "file_read",
+         "note": "reads a cookie file from an attacker-chosen path"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": [
+      "-O", "--output-document", "--use-askpass", "-e", "--execute",
+      "--post-file", "--post-data", "-P", "--directory-prefix", "-B", "--base",
+      "-i", "--input-file", "-U", "--user-agent", "--header", "-o", "--output-file",
+      "-a", "--append-output", "--load-cookies", "--save-cookies", "--user",
+      "--password", "--ca-certificate", "--certificate", "--private-key",
+      "-t", "--tries", "-T", "--timeout", "-w", "--wait", "--limit-rate",
+      "--bind-address", "-D", "--domains", "--referer"
+    ]
+  }
+}

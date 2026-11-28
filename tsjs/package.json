@@ -1,0 +1,11 @@
+{
+  "name": "argv-guard-tsjs-extractor",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Node/@babel extractor for argv-guard's TS/JS backend; emits Candidate JSON for the Python engine.",
+  "main": "extract.js",
+  "dependencies": {
+    "@babel/parser": "^7.26.3",
+    "@babel/traverse": "^7.26.4"
+  }
+}

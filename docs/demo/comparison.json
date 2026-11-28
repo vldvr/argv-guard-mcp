@@ -1,0 +1,56 @@
+{
+  "before_findings": 3,
+  "after_findings": 1,
+  "before_keys": 3,
+  "fixed": [
+    {
+      "key": {
+        "tool": "get_fixed",
+        "param": "name",
+        "binary": "kubectl",
+        "subcommand": "get",
+        "role": "positional"
+      },
+      "reason": "wrapper 'execFileSyncSafe' denylist covers all KB-listed flags (--as, --insecure-skip-tls-verify, --kubeconfig, --server, --token)"
+    }
+  ],
+  "remaining": [
+    {
+      "key": {
+        "tool": "get_remaining",
+        "param": "name",
+        "binary": "kubectl",
+        "subcommand": "get",
+        "role": "positional"
+      },
+      "dangerous_options": [
+        "--as",
+        "--insecure-skip-tls-verify",
+        "--kubeconfig",
+        "--server",
+        "--token"
+      ],
+      "effect": "ssrf",
+      "note": ""
+    }
+  ],
+  "unproven": [],
+  "review": [],
+  "vanished": [
+    {
+      "key": {
+        "tool": "get_vanished",
+        "param": "name",
+        "binary": "kubectl",
+        "subcommand": "get",
+        "role": "positional"
+      }
+    }
+  ],
+  "new": [],
+  "bfail": 0,
+  "afail": 0,
+  "warnings": [],
+  "before_path": "tests/fixtures/verifyfix/before",
+  "after_path": "tests/fixtures/verifyfix/after"
+}

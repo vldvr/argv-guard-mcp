@@ -1,0 +1,53 @@
+{
+  "binary": "kubectl",
+  "aliases": ["kubectl", "oc"],
+  "separators": ["--"],
+  "separator_fix": "--",
+  "separator_note": "kubectl honors -- to stop option parsing for most subcommands",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--server", "forms": ["--server=", "-s"], "effect": "ssrf",
+         "note": "redirects API calls to an attacker server; can exfiltrate bearer token"},
+        {"flag": "--token", "forms": ["--token="], "effect": "config_override",
+         "note": "overrides credentials"},
+        {"flag": "--kubeconfig", "forms": ["--kubeconfig="], "effect": "file_read",
+         "note": "loads an attacker-chosen kubeconfig"},
+        {"flag": "--as", "forms": ["--as="], "effect": "config_override",
+         "note": "impersonates another user/identity"},
+        {"flag": "--insecure-skip-tls-verify", "forms": ["--insecure-skip-tls-verify"], "effect": "ssrf",
+         "note": "disables TLS verification, enabling MITM/exfiltration"}
+      ]
+    },
+    "port-forward": {
+      "dangerous_options": [
+        {"flag": "--address", "forms": ["--address="], "effect": "ssrf",
+         "note": "binds the forward to an attacker-chosen address"},
+        {"flag": "--server", "forms": ["--server=", "-s"], "effect": "ssrf",
+         "note": "redirects the API server target"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": [
+      "-n", "--namespace", "--context", "--cluster", "--user", "--kubeconfig",
+      "-l", "--selector", "--field-selector", "-o", "--output", "--output-version",
+      "--sort-by", "-L", "--label-columns", "--request-timeout", "-v",
+      "--server", "-s", "--token", "--as", "--as-group"
+    ],
+    "apply":  ["-f", "--filename", "-k", "--kustomize"],
+    "delete": ["-f", "--filename", "-k", "--kustomize", "--grace-period"],
+    "create": ["-f", "--filename", "-k", "--kustomize", "--image", "--replicas",
+               "--schedule", "--port", "--from-file", "--from-env-file"],
+    "replace": ["-f", "--filename", "-k", "--kustomize"],
+    "patch":  ["--patch-file", "--type", "-f", "--filename"],
+    "logs":   ["-c", "--container"],
+    "exec":   ["-c", "--container"],
+    "attach": ["-c", "--container"],
+    "debug":  ["-c", "--container"],
+    "scale":  ["--replicas", "--timeout"],
+    "rollout": ["--revision", "--to-revision", "--timeout"],
+    "set":    ["--image"]
+  }
+}

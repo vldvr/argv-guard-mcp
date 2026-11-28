@@ -1,0 +1,33 @@
+# Local web UI for argv-guard.
+#
+#   docker compose up --build        # then open http://127.0.0.1:8765
+#
+# Published on loopback ONLY: the UI reads arbitrary paths *inside the container*,
+# so it must never be reachable off this machine. Do not change the "127.0.0.1:"
+# prefix on the published port.
+services:
+  ui:
+    build: .
+    image: argv-guard
+    ports:
+      # Host port is overridable (ARGVGUARD_PORT=19000 docker compose up) for when
+      # 8765 is already taken; keep the 127.0.0.1: prefix so it stays off-box.
+      - "127.0.0.1:${ARGVGUARD_PORT:-8765}:8765"
+    volumes:
+      # The code you want to scan, mounted read-only. In the UI, type the
+      # CONTAINER path (e.g. /scan/argvguard), not a host path. Point this at
+      # whatever tree you want to scan — it defaults to this repo.
+      - type: bind
+        source: ${ARGVGUARD_PROJECT:-.}
+        target: /scan
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: "no"

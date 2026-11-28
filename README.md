@@ -1,0 +1,75 @@
+# argv-guard
+
+argv-guard traces arguments from Python and TypeScript/JavaScript MCP tools into command-line calls. It flags potential argument injection (CWE-88) and compares two versions of a handler to check whether a mitigation covers the options in its rule set.
+
+**[Interactive case study](https://vldvr.github.io/argv-guard-mcp/demo/)** · [Run your own check](#docker)
+
+Open `docs/demo/index.html` in a browser from a local checkout. The case follows a TypeScript parameter into `kubectl get` and explains three outcomes after an edit. Expand the fix to read the wrapper and inspect the generated reports. Rebuild the walkthrough with `npm ci --prefix tsjs` and `python3 scripts/build_demo.py`.
+
+![Interactive walkthrough showing a handler, its argument path and the result of checking the fix](docs/demo-preview.png)
+
+The analyzer reads source code. Its conclusions depend on recognized calls, guards and options in the knowledge base. A finding identifies code to review. Runtime exploitability requires separate evidence.
+
+## How to judge the results
+
+A reviewer has to answer two questions after a patch: did the dangerous argument stop reaching the command, and can the analyzer explain why? In the [three-handler TypeScript case](docs/demo/comparison.json), warnings fall from three to one. Only one handler has a verified mitigation. A second still raises a warning. The third lost its command call, so its safety remains unverified.
+
+To check detection on the project's own regression corpus, run:
+
+```sh
+npm ci --prefix tsjs
+python3 scripts/release/evaluate.py
+```
+
+| Language | Functions expected to raise a warning | In-scope controls expected to stay quiet |
+| --- | ---: | ---: |
+| Python | 4 of 4 flagged | 7 of 7 quiet |
+| TypeScript | 11 of 11 flagged | 4 of 4 quiet |
+
+Each function counts once, even when it has multiple findings. The controls exercise option values, separators, allowlists and guards. Two functions use a binary outside the knowledge base and are excluded. These are developer-authored regression fixtures. Accuracy on independent repositories remains unmeasured. The [evaluation script](scripts/release/evaluate.py) lists every label and fails on missing fixtures, unexpected results or incomplete analysis.
+
+## Run locally
+
+Python 3.10+ is required. For JavaScript and TypeScript, install Node.js and run `npm ci --prefix tsjs` from this checkout.
+
+```sh
+python3 -m argvguard.cli ui
+python3 -m argvguard.cli scan path/to/project --json
+python3 -m argvguard.cli verify-fix tests/fixtures/verifyfix/before tests/fixtures/verifyfix/after
+```
+
+The web console runs on localhost. Use **Scan** for a local source tree and **Verify fix** to compare two revisions. The CLI and console share the analysis pipeline.
+
+## Docker
+
+From this checkout, mount a project read-only and open the token URL from the container logs.
+
+```sh
+ARGVGUARD_PROJECT="/absolute/path/to/project" docker compose up -d --build
+docker compose logs ui
+```
+
+Select **Scan** with the default path `/scan`. Stop the service with `docker compose down`.
+
+## How it works
+
+1. Python's AST and a Babel-based extractor locate tool parameters and calls to external commands.
+2. The analyzer classifies argument positions and checks modeled guards against rules for the relevant command.
+3. The comparison groups results by tool, parameter, command, subcommand and argument role. It records whether it found a mitigation, a remaining finding, or a call site it could no longer trace.
+
+Review results alongside the source. Runtime values, unfamiliar wrappers and commands outside the rule set can limit coverage. Multiple call sites can map to one comparison key.
+
+## Development
+
+```sh
+npm ci --prefix tsjs
+python3 tests/run.py
+python3 scripts/release/evaluate.py
+python3 scripts/build_demo.py
+```
+
+The test workflow checks Python 3.10 and 3.12. A separate packaging job installs the wheel into a clean environment and exercises both language backends.
+
+## License
+
+[MIT](LICENSE)

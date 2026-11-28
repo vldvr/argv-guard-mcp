@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "argv-guard"
+version = "0.0.1"
+description = "Static detector for argument injection (CWE-88) in MCP servers that wrap CLI tools."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+keywords = ["mcp", "security", "argument-injection", "cwe-88", "sast"]
+dependencies = []  # stdlib only for the static slice
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+argv-guard = "argvguard.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["argvguard"]
+
+# argvguard/kb/data/*.json ships automatically as package data (it lives inside
+# the argvguard package). Only the out-of-package tsjs/ source needs forcing in.
+[tool.hatch.build.targets.wheel.force-include]
+# Ship the Node extractor source (but not node_modules — the installer runs
+# `npm install` in the installed tsjs/ dir to enable TS/JS scanning).
+"tsjs/extract.js" = "tsjs/extract.js"
+"tsjs/package.json" = "tsjs/package.json"
+"tsjs/package-lock.json" = "tsjs/package-lock.json"

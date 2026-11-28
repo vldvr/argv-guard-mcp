@@ -1,0 +1,59 @@
+{
+  "binary": "git",
+  "aliases": ["git"],
+  "separators": ["--end-of-options", "--"],
+  "separator_fix": "--end-of-options",
+  "separator_note": "both stop option parsing; prefer --end-of-options because '--' also forces the following args to be read as pathspecs",
+  "subcommands": {
+    "clone": {
+      "dangerous_options": [
+        {"flag": "--upload-pack", "forms": ["--upload-pack=", "-u"], "effect": "code_exec",
+         "note": "runs an arbitrary command as the remote upload-pack on clone"},
+        {"flag": "--config", "forms": ["--config=", "-c"], "effect": "code_exec",
+         "note": "sets core.* config (e.g. core.fsmonitor) that can execute commands"}
+      ]
+    },
+    "fetch": {
+      "dangerous_options": [
+        {"flag": "--upload-pack", "forms": ["--upload-pack=", "-u"], "effect": "code_exec",
+         "note": "runs an arbitrary command as the remote upload-pack"}
+      ]
+    },
+    "show": {
+      "dangerous_options": [
+        {"flag": "--output", "forms": ["--output="], "effect": "file_write",
+         "note": "writes output to an attacker-chosen path (verified: git show --output=)"}
+      ]
+    },
+    "log": {
+      "dangerous_options": [
+        {"flag": "--output", "forms": ["--output="], "effect": "file_write",
+         "note": "writes output to an arbitrary path (verified: git log --output=)"}
+      ]
+    },
+    "diff": {
+      "dangerous_options": [
+        {"flag": "--output", "forms": ["--output="], "effect": "file_write",
+         "note": "writes diff output to an arbitrary path (verified: git diff --output=)"}
+      ]
+    }
+  },
+  "global_tricks": [
+    {"flag": "-c", "forms": ["-c", "--config-env="], "effect": "code_exec",
+     "note": "git -c core.fsmonitor/sshCommand/pager=... executes commands; only parsed BEFORE the subcommand"},
+    {"flag": "--exec-path", "forms": ["--exec-path="], "effect": "code_exec",
+     "note": "overrides where git looks for subcommands; only before the subcommand"}
+  ],
+  "value_taking": {
+    "_global": [
+      "-c", "-C", "--git-dir", "--work-tree", "--namespace", "--super-prefix",
+      "--config-env", "--exec-path"
+    ],
+    "clone": ["-b", "--branch", "--depth", "-o", "--origin", "-u", "--upload-pack"],
+    "fetch": ["--depth", "-u", "--upload-pack"],
+    "commit": ["-m", "--message"],
+    "log": ["-n", "--max-count", "-L", "--since", "--until", "--author", "--committer"],
+    "show": ["-L"],
+    "diff": ["-L"]
+  }
+}

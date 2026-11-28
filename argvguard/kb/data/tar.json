@@ -1,0 +1,35 @@
+{
+  "binary": "tar",
+  "aliases": ["tar", "gtar"],
+  "separators": [],
+  "separator_fix": null,
+  "separator_note": "tar reads option-looking members via -- inconsistently across implementations; not relied upon. Reject values whose first character is '-'. Code-exec flags below are GNU tar, NOT verified on this host (bsdtar)",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--checkpoint-action", "forms": ["--checkpoint-action="], "effect": "code_exec",
+         "note": "--checkpoint-action=exec=CMD runs an arbitrary command (GNU tar; classic CWE-88). NOT verified on this host's bsdtar"},
+        {"flag": "--to-command", "forms": ["--to-command="], "effect": "code_exec",
+         "note": "pipes each extracted file to an attacker-chosen command (GNU tar). NOT verified on bsdtar"},
+        {"flag": "--use-compress-program", "forms": ["-I", "--use-compress-program="], "effect": "code_exec",
+         "note": "runs an attacker-chosen program as the (de)compressor (GNU and bsdtar)"},
+        {"flag": "--rmt-command", "forms": ["--rmt-command="], "effect": "code_exec",
+         "note": "runs an attacker-chosen program as the remote-tape command (GNU tar). NOT verified on bsdtar"},
+        {"flag": "--directory", "forms": ["-C", "--directory="], "effect": "file_write",
+         "note": "extracts into an attacker-chosen directory, writing files outside the intended tree"},
+        {"flag": "--file", "forms": ["-f", "--file="], "effect": "file_read",
+         "note": "reads/writes an attacker-chosen archive path"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": [
+      "-I", "--use-compress-program", "--checkpoint", "--checkpoint-action",
+      "--to-command", "--rmt-command", "-C", "--directory", "-f", "--file",
+      "-T", "--files-from", "-X", "--exclude-from", "--transform", "--xform",
+      "-b", "--blocking-factor", "--owner", "--group", "--mode", "--newer",
+      "--after-date", "--newer-mtime", "--format", "--label", "-L", "--tape-length"
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>argv-guard · Reviewing an MCP fix</title>
+<meta name="description" content="Trace an MCP tool argument into kubectl and inspect how argv-guard verifies the fix.">
+<style>
+*{box-sizing:border-box}html{color-scheme:light}body{margin:0;background:#f7f6ef;color:#182920;font:17px/1.55 system-ui,sans-serif}main,header,footer{max-width:980px;margin:auto;padding:0 32px}header,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header{border-bottom:1px solid #bcc6b8;min-height:68px}header b,code,pre,.file,th{font-family:ui-monospace,Menlo,monospace}header b{font-size:21px}a,summary{color:#195e3b;text-underline-offset:4px}a:focus-visible,summary:focus-visible{outline:3px solid #ba5a0d;outline-offset:3px}h1,h2,h3,p{margin:0}h1{font:500 clamp(42px,6vw,72px)/1.02 Georgia,serif;letter-spacing:-.045em;max-width:760px;margin:20px 0}h2{font:500 32px/1.15 Georgia,serif;margin:28px 0 12px}h3{font-size:18px;margin:18px 0 8px}.intro{padding:44px 0 30px}.intro p{max-width:65ch}.meta,.file{font-size:14px}.meta{color:#475b4c}.case{border-top:2px solid #415e4b}.code{padding:20px 22px;background:#1c3026;color:#f1f3e9;border-radius:4px;margin:14px 0}.file,.file a{color:#b7d1bc}.code pre{margin-bottom:0}pre,code,th{overflow-wrap:anywhere;white-space:pre-wrap}pre{font-size:15px}.trace{font:14px/1.7 ui-monospace,Menlo,monospace;color:#31553f}details{margin:18px 0}summary{cursor:pointer;font-weight:650;padding:10px 0;width:fit-content}.outcomes{width:100%;border-collapse:collapse;font-size:15px;margin:12px 0}td,th{padding:12px 8px;text-align:left;border-bottom:1px solid #c3ccbf}th{font-size:14px}footer{padding-top:24px;padding-bottom:36px;border-top:1px solid #bcc6b8;font-size:14px}footer a{display:inline-block;padding:8px}section:last-child{margin-bottom:32px}@media(max-width:620px){main,header,footer{padding-left:18px;padding-right:18px}.intro{padding:24px 0}.code{padding:16px}td,th{padding:10px 4px}.outcomes{font-size:14px}header{min-height:58px}}
+</style>
+</head><body>
+<header><b>argv-guard</b><span>Static analysis for MCP tools</span></header>
+<main>
+<section class="intro"><div class="meta">TypeScript &nbsp;/&nbsp; kubectl &nbsp;/&nbsp; CWE-88</div>
+<h1>When a name becomes a command option.</h1>
+<p>An MCP tool accepts a resource name and passes it to <code>kubectl get</code>. Follow the argument through a bundled test case, then inspect what the analyzer can verify after a code change.</p></section>
+<section class="case" aria-labelledby="finding"><h2 id="finding">Follow the argument</h2>
+<div class="code"><div class="file">Before · <a href="before-handlers.txt">$site</a></div><pre>$original</pre></div>
+<p><code>input.name</code> occupies a positional slot. A leading dash lets the command interpret that value as an option. Passing an argument array still leaves this decision to kubectl.</p>
+<h3>Path recorded by the analyzer</h3><p class="trace">$path</p>
+<details id="fix"><summary>Inspect the fix and verification results</summary>
+<div class="code"><div class="file">After · <a href="after-handlers.txt">handlers.ts:$after_line</a></div><pre>$changed</pre></div>
+<p>The handler now delegates to a validating wrapper. argv-guard reads its policy and compares it with the options covered by its kubectl rule.</p>
+<details><summary>Read the wrapper source</summary><div class="code"><div class="file">after/guard.ts</div><pre>$guard</pre></div></details>
+<h3>Why this finding was cleared</h3><p>$reason</p>
+<h2>What changed across the fixture?</h2><p>$before_count findings before the edit, $after_count after. The comparison tracks each handler separately.</p>
+<table class="outcomes"><thead><tr><th>Handler</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody>$rows</tbody></table></details></section>
+<section><details><summary>Reproduce locally</summary><p>From an argv-guard checkout with Python 3.10+ and Node.js installed, run:</p><div class="code"><pre>npm ci --prefix tsjs
+python3 -m argvguard.cli verify-fix tests/fixtures/verifyfix/before tests/fixtures/verifyfix/after
+python3 -m argvguard.cli ui</pre></div><p>In the local web console, open <b>Verify fix</b> and enter the same two directories.</p></details></section>
+</main><footer><span>Reports from the bundled fixture</span><nav aria-label="JSON reports"><a href="before.json">Before</a><a href="after.json">After</a><a href="comparison.json">Comparison</a></nav></footer>
+</body></html>

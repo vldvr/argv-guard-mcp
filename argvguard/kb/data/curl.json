@@ -1,0 +1,45 @@
+{
+  "binary": "curl",
+  "aliases": ["curl"],
+  "separators": ["--"],
+  "separator_fix": "--",
+  "separator_note": "curl honors -- to stop option parsing; the next token is then read as a URL (verified: curl 8.7.1)",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--output", "forms": ["-o", "--output"], "effect": "file_write",
+         "note": "writes the response body to an attacker-chosen path, overwriting files (verified: curl 8.7.1 uses the space form, --output=PATH is rejected)"},
+        {"flag": "--config", "forms": ["-K", "--config"], "effect": "config_override",
+         "note": "reads a curl config file that can set ANY option, including --output/-T; redirects the whole invocation (verified: space form only)"},
+        {"flag": "--upload-file", "forms": ["-T", "--upload-file"], "effect": "file_read",
+         "note": "uploads a local file to the URL; exfiltrates an attacker-chosen path"},
+        {"flag": "--data", "forms": ["-d", "--data", "--data-binary", "--data-ascii"], "effect": "file_read",
+         "note": "with an @file argument reads and sends a local file (exfiltration)"},
+        {"flag": "--form", "forms": ["-F", "--form"], "effect": "file_read",
+         "note": "with name=@file reads and uploads a local file (exfiltration)"},
+        {"flag": "--proxy", "forms": ["-x", "--proxy"], "effect": "ssrf",
+         "note": "routes the request through an attacker-controlled proxy (intercept/redirect)"},
+        {"flag": "--resolve", "forms": ["--resolve"], "effect": "ssrf",
+         "note": "overrides DNS for a host, pointing a trusted hostname at an attacker IP"},
+        {"flag": "--remote-name", "forms": ["-O", "--remote-name"], "effect": "file_write",
+         "note": "writes the response to a file named from the URL, in the working directory (no value token)"},
+        {"flag": "--cookie-jar", "forms": ["-c", "--cookie-jar"], "effect": "file_write",
+         "note": "writes received cookies to an attacker-chosen path, overwriting files"},
+        {"flag": "--cookie", "forms": ["-b", "--cookie"], "effect": "file_read",
+         "note": "with a filename (no '=') reads a cookie file from an attacker-chosen path"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": [
+      "-o", "--output", "-K", "--config", "-T", "--upload-file",
+      "-d", "--data", "--data-binary", "--data-ascii", "--data-raw", "--data-urlencode",
+      "-F", "--form", "--form-string", "-x", "--proxy", "--resolve", "--connect-to",
+      "-H", "--header", "-X", "--request", "-u", "--user", "-A", "--user-agent",
+      "-e", "--referer", "-b", "--cookie", "-c", "--cookie-jar", "--url",
+      "-m", "--max-time", "--connect-timeout", "-w", "--write-out", "--retry",
+      "--cacert", "--cert", "--key", "-E", "--interface", "--range", "-r"
+    ]
+  }
+}

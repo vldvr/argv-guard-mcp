@@ -1,0 +1,32 @@
+{
+  "binary": "rsync",
+  "aliases": ["rsync"],
+  "separators": [],
+  "separator_fix": null,
+  "separator_note": "rsync option-stopping with '--' is not relied upon here (this host ships openrsync, unverified); reject values whose first character is '-'",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--rsh", "forms": ["-e", "--rsh="], "effect": "code_exec",
+         "note": "-e/--rsh runs an attacker-chosen remote-shell command (GNU/samba rsync; classic CWE-88 vector). NOT verified on this host's openrsync build"},
+        {"flag": "--rsync-path", "forms": ["--rsync-path="], "effect": "code_exec",
+         "note": "runs an attacker-chosen program as the rsync on the remote side (GNU/samba rsync). NOT verified on openrsync"},
+        {"flag": "--log-file", "forms": ["--log-file="], "effect": "file_write",
+         "note": "writes the rsync log to an attacker-chosen path"},
+        {"flag": "--files-from", "forms": ["--files-from="], "effect": "file_read",
+         "note": "reads the file list from an attacker-chosen path"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": [
+      "-e", "--rsh", "--rsync-path", "--log-file", "--files-from",
+      "-M", "--remote-option", "-T", "--temp-dir", "--compare-dest",
+      "--copy-dest", "--link-dest", "--exclude-from", "--include-from",
+      "-f", "--filter", "--out-format", "--port", "--address", "--sockopts",
+      "--bwlimit", "--timeout", "--contimeout", "--chmod", "--chown",
+      "--partial-dir", "--backup-dir", "--block-size", "-B"
+    ]
+  }
+}
