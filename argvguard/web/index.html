@@ -16,7 +16,7 @@
     --ok:#56c27d;                /* semantic: cleared / fixed / safe only */
     /* effect taxonomy (data colors, shown in a legend) */
     --e-code_exec:#ff6b6b; --e-file_write:#f4a259; --e-file_read:#4ccfc3;
-    --e-ssrf:#b58cff; --e-config_override:#8e9bb3;
+    --e-ssrf:#b58cff; --e-info_leak:#e88bc4; --e-config_override:#8e9bb3;
     /* severity */
     --sev-critical:#ff5c5c; --sev-high:#f4a259; --sev-medium:#e4c767; --sev-low:#8e9bb3;
     --warn:#e0a23c;
@@ -95,6 +95,20 @@
   .chip{appearance:none;font-family:var(--mono);font-size:11.5px;color:var(--tx-2);background:var(--panel-2);
     border:1px solid var(--line-2);padding:4px 9px;border-radius:999px;cursor:pointer}
   .chip:hover{border-color:var(--line-strong);color:var(--tx)}
+  .chip.active{color:var(--tx);border-color:var(--accent);background:var(--accent-dim)}
+  .check{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--tx-2);
+    cursor:pointer;user-select:none;font-family:var(--mono)}
+  .check input{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
+  .cwe-strip{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+  .cwe-pill{appearance:none;display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);
+    font-size:11.5px;padding:4px 10px;border-radius:999px;cursor:pointer;
+    background:var(--panel);border:1px solid var(--line-2);color:var(--tx-2)}
+  .cwe-pill:hover{border-color:var(--line-strong);color:var(--tx)}
+  .cwe-pill.active{border-color:var(--accent);background:var(--accent-dim);color:var(--tx)}
+  .cwe-pill .ct{font-weight:700;color:var(--tx)}
+  .cwe-pill.zero{opacity:.55}
+  .taint .step.reach{border-color:var(--accent-dim);color:#c7d4ff;background:#121728}
+  .taint .step.sink{border-color:#4a2a2a;color:#ffc4c4;background:#1b1414}
   .field{display:flex;flex-direction:column;gap:5px}
   .field label{font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:var(--tx-3)}
   select{background:var(--bg-2);border:1px solid var(--line-2);color:var(--tx);
@@ -250,7 +264,7 @@
       <span class="mark">av</span>
       <b>argv-guard</b>
     </div>
-    <span class="cwe">CWE-88 · argument injection</span>
+    <span class="cwe">Multi-CWE · MCP SAST</span>
     <nav role="tablist" aria-label="Views">
       <button class="tab" role="tab" data-view="scan" aria-selected="true">Scan</button>
       <button class="tab" role="tab" data-view="verify" aria-selected="false">Verify fix</button>
@@ -263,11 +277,12 @@
 <main>
   <!-- ===================== SCAN ===================== -->
   <section class="view active" id="view-scan" role="tabpanel">
-    <h1>Scan for argument injection</h1>
-    <p class="lede">Point argv-guard at a file or directory of MCP-server code. It statically
-      traces tool parameters into <code>subprocess</code> / <code>child_process</code> exec
-      sites and flags any that reach a known binary as a bare, unseparated token. This runs the
-      exact pipeline as <code class="mono">argv-guard scan</code> on this machine.</p>
+    <h1>Scan MCP servers (Multi-CWE)</h1>
+    <p class="lede">Point argv-guard at a file or directory of Python or TypeScript/JavaScript MCP
+      server code. It statically traces tool parameters across <code>CWE-88</code> (argument
+      injection), <code>CWE-78</code> (shell injection), <code>CWE-22</code> (path traversal),
+      <code>CWE-918</code> (SSRF), and <code>CWE-200/209</code> (sensitive data &amp; stack-trace
+      leaks). Runs the exact pipeline as <code class="mono">argv-guard scan</code>.</p>
 
     <div class="panel pad">
       <div class="controls">
@@ -275,6 +290,10 @@
                placeholder="path/to/mcp-server  (file or directory)"
                value="tests/fixtures/vuln_git_server.py">
         <button class="btn" id="scan-go">Scan</button>
+      </div>
+      <div class="controls" style="margin-top:12px;justify-content:space-between">
+        <div class="chips" id="scan-cwes" style="margin-top:0"></div>
+        <label class="check"><input type="checkbox" id="scan-reachable"> reachable only</label>
       </div>
       <div class="sub" id="scan-cwd" style="margin-top:10px"></div>
       <div class="chips" id="scan-examples"></div>
@@ -286,10 +305,11 @@
   <!-- ===================== VERIFY ===================== -->
   <section class="view" id="view-verify" role="tabpanel">
     <h1>Verify a fix</h1>
-    <p class="lede">Pair a before and after tree. Every prior finding is tracked by its
-      <code>(tool, param, binary, subcommand, role)</code> key and classified by what the fix
-      actually did to it. A site that merely disappeared is reported as <b>vanished</b>, never
-      assumed safe; a fix routed through a guard argv-guard cannot read is <b>unproven</b>.</p>
+    <p class="lede">Pair a before and after tree. Every prior finding across all selected CWE classes
+      is tracked by its <code>(tool, param, binary, subcommand, role)</code> key (with refactor-aware
+      matching) and classified by what the fix actually did to it. A site that merely disappeared is
+      reported as <b>vanished</b>, never assumed safe; a fix routed through an unreadable guard is
+      <b>unproven</b>.</p>
 
     <div class="panel pad">
       <div class="controls" style="gap:14px">
@@ -302,6 +322,10 @@
           <input id="vf-after" type="text" spellcheck="false" value="tests/fixtures/verifyfix/after">
         </div>
         <button class="btn" id="vf-go" style="align-self:flex-end">Compare</button>
+      </div>
+      <div class="controls" style="margin-top:12px;justify-content:space-between">
+        <div class="chips" id="vf-cwes" style="margin-top:0"></div>
+        <label class="check"><input type="checkbox" id="vf-reachable"> reachable only</label>
       </div>
     </div>
     <div id="vf-out"></div>
@@ -325,7 +349,10 @@
       string. The bug is that a tool-controlled value placed where the binary expects a
       <em>positional</em> is still parsed as an <em>option</em> if it starts with a dash.</p>
 
-    <h2>The mechanism<span class="hr"></span></h2>
+    <h2>Threat classes covered<span class="hr"></span></h2>
+    <div class="grid2" id="threat-classes" style="margin-bottom:20px"></div>
+
+    <h2>The mechanism (CWE-88)<span class="hr"></span></h2>
     <div class="panel pad" style="display:grid;gap:12px">
       <div>
         <div class="argv">
@@ -381,7 +408,7 @@
 
 <footer>
   <div class="bar">
-    <span>argv-guard · static detector for CWE-88 in MCP servers that wrap CLI tools</span>
+    <span>argv-guard · multi-CWE static analyzer for MCP servers (CWE-88, 78, 22, 918, 200/209)</span>
     <span style="margin-left:auto">Static analysis only. Findings are unconfirmed candidates for review, not vulnerability claims. · MIT</span>
   </div>
 </footer>
@@ -424,12 +451,43 @@ async function api(path, body){
 }
 const EFFECT_COLOR = {
   code_exec:"--e-code_exec", file_write:"--e-file_write", file_read:"--e-file_read",
-  ssrf:"--e-ssrf", config_override:"--e-config_override"
+  ssrf:"--e-ssrf", info_leak:"--e-info_leak", config_override:"--e-config_override"
 };
 const EFFECT_LABEL = {
   code_exec:"code exec", file_write:"file write", file_read:"file read",
-  ssrf:"ssrf", config_override:"config override"
+  ssrf:"ssrf", info_leak:"info leak", config_override:"config override"
 };
+const ALL_CWES = ["CWE-88","CWE-78","CWE-22","CWE-918","CWE-200","CWE-209"];
+const CWE_SHORT = {
+  "CWE-88":"Arg Injection", "CWE-78":"Shell Injection", "CWE-22":"Path Traversal",
+  "CWE-918":"SSRF", "CWE-200":"Secret Leak", "CWE-209":"Stack Leak"
+};
+function makeCwePicker(containerId){
+  const box = document.getElementById(containerId);
+  const selected = new Set(ALL_CWES);
+  const draw = ()=>{
+    clear(box);
+    const allActive = selected.size === ALL_CWES.length;
+    const allBtn = el("button",{class:"chip"+(allActive?" active":""),type:"button",text:"All CWEs"});
+    allBtn.addEventListener("click",()=>{ ALL_CWES.forEach(c=>selected.add(c)); draw(); });
+    box.appendChild(allBtn);
+    ALL_CWES.forEach(c=>{
+      const on = selected.has(c);
+      const b = el("button",{class:"chip"+(on?" active":""),type:"button",title:CWE_SHORT[c]||c,text:c});
+      b.addEventListener("click",()=>{
+        if(selected.size === ALL_CWES.length){ selected.clear(); selected.add(c); }
+        else if(selected.has(c)){ selected.delete(c); if(selected.size===0) ALL_CWES.forEach(x=>selected.add(x)); }
+        else { selected.add(c); }
+        draw();
+      });
+      box.appendChild(b);
+    });
+  };
+  draw();
+  return { get:()=> selected.size === ALL_CWES.length ? [] : [...selected] };
+}
+const scanCwePicker = makeCwePicker("scan-cwes");
+const vfCwePicker = makeCwePicker("vf-cwes");
 const SEV_COLOR = {critical:"--sev-critical", high:"--sev-high", medium:"--sev-medium", low:"--sev-low"};
 function effBadge(e){
   const c = `var(${EFFECT_COLOR[e]||"--tx-3"})`;
@@ -489,12 +547,14 @@ async function initEnv(){
 async function runScan(){
   const path = document.getElementById("scan-path").value.trim();
   if(!path) return;
+  const cwes = scanCwePicker.get();
+  const reachable_only = Boolean(document.getElementById("scan-reachable").checked);
   scanBtn.disabled = true;
   clear(scanOut);
   scanOut.appendChild(el("div",{class:"sk"}));
   scanOut.appendChild(el("div",{class:"sk",style:"height:140px"}));
   let r;
-  try{ r = await api("/api/scan", {path}); }
+  try{ r = await api("/api/scan", {path, cwes, reachable_only}); }
   catch(e){ clear(scanOut); scanOut.appendChild(banner("err","Request failed: "+e.message)); return; }
   finally{ scanBtn.disabled = false; }
   renderScan(r);
@@ -543,35 +603,62 @@ function renderScan(r){
     } else if(clean){
       scanOut.appendChild(el("div",{class:"banner ok"},[
         el("span",{class:"ic mono",text:"✓"}),
-        el("span",{text:"No argument-injection findings in the analyzed files. argv-guard only knows the binaries in its knowledge base, so a clean result is bounded by coverage (see below)."})
+        el("span",{text:"No findings across the selected CWE classes in the analyzed files. Coverage for CWE-88 is bounded by the CLI knowledge base (see below)."})
       ]));
     } else {
       scanOut.appendChild(banner("warn","No findings in the files that were analyzed, but the analysis was incomplete, so this is not a clean result.","Incomplete, not clean"));
     }
   } else {
+    // clickable CWE breakdown strip
+    const cweCounts = r.cwe_counts || {};
+    const cwePresent = [...new Set(r.findings.map(f=>f.cwe))];
+    const cweOrder = ALL_CWES.filter(c => cwePresent.includes(c) || (cweCounts[c]||0) > 0);
+    const cweStrip = el("div",{class:"cwe-strip"});
+
     // filters
     const bins = [...new Set(r.findings.map(f=>f.binary))].sort();
     const fbar = el("div",{class:"controls",style:"margin-bottom:14px"});
+    const selCwe = selectField("CWE", ["all", ...cweOrder]);
     const selSev = selectField("Severity", ["all","critical","high","medium","low"]);
-    const selBin = selectField("Binary", ["all", ...bins]);
+    const selBin = selectField("Target", ["all", ...bins]);
     const selEff = selectField("Effect", ["all", ...r.findings.reduce((a,f)=>a.includes(f.effect)?a:[...a,f.effect],[])]);
-    const q = el("input",{type:"text",placeholder:"filter tool / param…",style:"min-width:160px"});
-    [selSev,selBin,selEff].forEach(x=>fbar.appendChild(x.wrap));
+    const q = el("input",{type:"text",placeholder:"filter tool / param / site…",style:"min-width:160px"});
+    [selCwe,selSev,selBin,selEff].forEach(x=>fbar.appendChild(x.wrap));
     fbar.appendChild(q);
+    scanOut.appendChild(cweStrip);
     scanOut.appendChild(fbar);
 
     const list = el("div");
     scanOut.appendChild(list);
+    const drawStrip = ()=>{
+      clear(cweStrip);
+      const cur = selCwe.get();
+      ALL_CWES.forEach(c=>{
+        const cnt = cweCounts[c] || 0;
+        const pill = el("button",{
+          type:"button",
+          class:"cwe-pill"+(cur===c?" active":"")+(cnt===0?" zero":""),
+          title:CWE_SHORT[c]||c
+        },[el("span",{text:c}), el("span",{class:"ct",text:String(cnt)})]);
+        pill.addEventListener("click",()=>{
+          if(cnt===0) return;
+          selCwe.sel.value = (selCwe.get()===c) ? "all" : c;
+          draw();
+        });
+        cweStrip.appendChild(pill);
+      });
+    };
     const draw = ()=>{
+      drawStrip();
       clear(list);
-      const sv=selSev.get(), bn=selBin.get(), ef=selEff.get(), text=q.value.trim().toLowerCase();
+      const cw=selCwe.get(), sv=selSev.get(), bn=selBin.get(), ef=selEff.get(), text=q.value.trim().toLowerCase();
       const rows = r.findings.filter(f=>
-        (sv==="all"||f.severity===sv) && (bn==="all"||f.binary===bn) && (ef==="all"||f.effect===ef) &&
-        (!text || (f.tool+" "+f.param).toLowerCase().includes(text)));
+        (cw==="all"||f.cwe===cw) && (sv==="all"||f.severity===sv) && (bn==="all"||f.binary===bn) && (ef==="all"||f.effect===ef) &&
+        (!text || (f.tool+" "+f.param+" "+f.exec_site+" "+f.cwe).toLowerCase().includes(text)));
       if(!rows.length){ list.appendChild(el("div",{class:"empty",text:"No findings match these filters."})); return; }
       rows.forEach(f=>list.appendChild(findingCard(f)));
     };
-    [selSev.sel,selBin.sel,selEff.sel].forEach(s=>s.addEventListener("change",draw));
+    [selCwe.sel,selSev.sel,selBin.sel,selEff.sel].forEach(s=>s.addEventListener("change",draw));
     q.addEventListener("input",draw);
     draw();
   }
@@ -637,9 +724,13 @@ function findingCard(f){
 
   // taint path
   const taint = el("div",{class:"taint"});
-  (f.taint_path||[]).forEach((step,i)=>{
+  const tsteps = f.taint_path||[];
+  tsteps.forEach((step,i)=>{
     if(i) taint.appendChild(el("span",{class:"arr",text:"→"}));
-    taint.appendChild(el("span",{class:"step",text:step}));
+    let cls = "step";
+    if(step.startsWith("reachable from tool:")) cls += " reach";
+    else if(i === tsteps.length - 1 || step.includes("(...)")) cls += " sink";
+    taint.appendChild(el("span",{class:cls,text:step}));
   });
   if(taint.childNodes.length) body.appendChild(taint);
 
@@ -661,10 +752,12 @@ async function runVerify(){
   const before = document.getElementById("vf-before").value.trim();
   const after  = document.getElementById("vf-after").value.trim();
   if(!before || !after) return;
+  const cwes = vfCwePicker.get();
+  const reachable_only = Boolean(document.getElementById("vf-reachable").checked);
   vfBtn.disabled = true;
   clear(vfOut); vfOut.appendChild(el("div",{class:"sk"})); vfOut.appendChild(el("div",{class:"sk",style:"height:120px"}));
   let r;
-  try{ r = await api("/api/verify-fix",{before,after}); }
+  try{ r = await api("/api/verify-fix",{before,after,cwes,reachable_only}); }
   catch(e){ clear(vfOut); vfOut.appendChild(banner("err","Request failed: "+e.message)); return; }
   finally{ vfBtn.disabled = false; }
   renderVerify(r);
@@ -731,7 +824,10 @@ function keyLine(k){
 }
 function verifyRow(kind, it){
   const row = el("div",{class:"brow"});
-  row.appendChild(el("div",{class:"mk",text:keyLine(it.key)}));
+  const head = el("div",{class:"mk",style:"display:flex;align-items:center;gap:8px;flex-wrap:wrap"});
+  if(it.cwe) head.appendChild(el("span",{class:"pill badge",style:"font-size:10.5px;padding:1px 6px",text:it.cwe}));
+  head.appendChild(el("span",{text:keyLine(it.key)}));
+  row.appendChild(head);
   if(kind==="fixed" && it.reason) row.appendChild(el("div",{class:"rs",text:it.reason}));
   else if(kind!=="vanished"){
     const opts = (it.dangerous_options||[]).join(", ");
@@ -830,6 +926,22 @@ function optTable(opts){
 let decidesDone=false;
 function renderDecides(){
   if(decidesDone) return; decidesDone=true;
+  const threats=[
+    ["CWE-88 · Argument Injection","Tainted tool params reaching CLI binaries (`git`, `kubectl`, `docker`, `curl`, `ssh`, `helm`, `rg`, `ffmpeg`, …) without option separators or leading-dash guards."],
+    ["CWE-78 · OS Command Injection","Untrusted input interpolated into `shell=True`, `os.system`, `exec`/`execSync`, or `sh -c`. Cleared by argv list without shell, `shlex.quote`, allowlist, or strict regex."],
+    ["CWE-22 · Path Traversal","Unconfined filesystem reads/writes (`open`, `Path.*`, `os.*`, `fs.*`). Cleared by base-dir confinement (`is_relative_to`, `startsWith`), `basename`/`Path.stem`, path-safe regex, or cross-file validators."],
+    ["CWE-918 · SSRF","Uncontrolled outbound HTTP URLs (`requests`, `httpx`, `aiohttp`, `urllib`, `fetch`, `axios`). Cleared by hardcoded base URLs, hostname allowlists, or private-IP blocking."],
+    ["CWE-200 · Sensitive Data Leak","MCP tool entry points returning `os.environ` / `process.env`, secret env vars, or sensitive files (`.env`, `id_rsa`) without redaction."],
+    ["CWE-209 · Error / Stack Leak","MCP tool entry points returning raw `traceback.format_exc()` or `err.stack` across the trust boundary."]
+  ];
+  const tc=document.getElementById("threat-classes"); clear(tc);
+  threats.forEach(([nm,vd])=>{
+    const p=el("div",{class:"policy"});
+    p.appendChild(el("div",{class:"nm",text:nm}));
+    p.appendChild(el("div",{class:"vd",text:vd}));
+    tc.appendChild(p);
+  });
+
   const rungs=[
     ["1","End-of-options separator","The binary's own option-stopper placed before the token, for example <code>--end-of-options</code> for git or <code>--</code> for kubectl. It is per-binary and not universal: psql, rsync and tar do not get a separator credit."],
     ["2","Leading-dash guard","A check that rejects a value starting with <code>-</code> (<code>value.startsWith('-')</code>) and governs a raise/throw. This stops dash-prefixed option injection. It does not cover values that are dangerous without a leading dash, such as a psql conninfo string (<code>host=attacker ...</code>)."],

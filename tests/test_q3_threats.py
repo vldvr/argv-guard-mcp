@@ -769,3 +769,83 @@ server.tool("unsafe_read", {}, async ({ p }) => {
     )
     assert failed == 0
     assert [(f.tool_name, f.cwe) for f in findings] == [("unsafe_read", "CWE-22")]
+
+
+# ---------------------------------------------------------------------------
+# Q3.5.3 Web UI & GitHub Action Multi-CWE Integration
+# ---------------------------------------------------------------------------
+def test_web_payloads_multi_cwe_and_action_yml(tmp_path: Path):
+    from argvguard.web import server as web_server
+
+    # 1. _parse_cwe_param
+    assert web_server._parse_cwe_param(None) is None
+    assert web_server._parse_cwe_param([]) is None
+    assert web_server._parse_cwe_param("78,22") == {"CWE-78", "CWE-22"}
+    assert web_server._parse_cwe_param(["CWE-918"]) == {"CWE-918"}
+    with pytest.raises(ValueError):
+        web_server._parse_cwe_param(["CWE-999"])
+
+    # 2. _scan_payload with cwes & reachable_only
+    before = tmp_path / "before"
+    after = tmp_path / "after"
+    before.mkdir()
+    after.mkdir()
+    (before / "srv.py").write_text(
+        """
+import os, subprocess, requests
+
+@mcp.tool()
+def risky(cmd: str, path: str, url: str):
+    subprocess.run(f"echo {cmd}", shell=True)
+    open(path).read()
+    requests.get(url)
+    return dict(os.environ)
+
+def dead_helper(url: str):
+    requests.get(url)
+""",
+        encoding="utf-8",
+    )
+    (after / "srv.py").write_text(
+        """
+import os, shlex, subprocess, requests
+
+@mcp.tool()
+def risky(cmd: str, path: str, url: str):
+    subprocess.run(f"echo {shlex.quote(cmd)}", shell=True)
+    open(path).read()
+    requests.get(url)
+    return {"ok": True}
+""",
+        encoding="utf-8",
+    )
+
+    rep_all = web_server._scan_payload(str(before), reachable_only=True)
+    assert rep_all["cwe_counts"] == {"CWE-200": 1, "CWE-22": 1, "CWE-78": 1, "CWE-918": 1}
+    assert rep_all["reachable_only"] is True
+    assert "CWE-918" in rep_all["supported_cwes"]
+
+    rep_ssrf = web_server._scan_payload(str(before), cwes={"CWE-918"}, reachable_only=True)
+    assert rep_ssrf["cwe_counts"] == {"CWE-918": 1}
+    assert len(rep_ssrf["findings"]) == 1
+    assert rep_ssrf["findings"][0]["cwe"] == "CWE-918"
+
+    # 3. _verify_payload with cwes filter & CWE tags on remaining items
+    vf = web_server._verify_payload(str(before), str(after), cwes={"CWE-78", "CWE-22"}, reachable_only=True)
+    assert len(vf["fixed"]) == 1
+    assert len(vf["remaining"]) == 1
+    assert vf["remaining"][0]["cwe"] == "CWE-22"
+
+    # 4. action.yml wires `cwe` input to `--cwe`
+    root = Path(__file__).resolve().parent.parent
+    action_text = (root / "action.yml").read_text(encoding="utf-8")
+    assert "cwe:" in action_text
+    assert "INPUT_CWE:" in action_text
+    assert '--cwe "$INPUT_CWE"' in action_text
+
+    # 5. index.html contains multi-CWE controls & taint styling
+    html_text = (root / "argvguard" / "web" / "index.html").read_text(encoding="utf-8")
+    assert 'id="scan-cwes"' in html_text
+    assert 'id="vf-cwes"' in html_text
+    assert 'id="scan-reachable"' in html_text
+    assert 'id="threat-classes"' in html_text

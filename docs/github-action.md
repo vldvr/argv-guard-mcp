@@ -1,6 +1,6 @@
 # GitHub Action Integration
 
-`argv-guard` ships a composite GitHub Action ([action.yml](../action.yml)) that runs static argument-injection (CWE-88) checks on Python and TypeScript/JavaScript MCP servers, uploads **SARIF 2.1.0** alerts to GitHub Code Scanning, and supports PR diff verification via `verify-fix`.
+`argv-guard` ships a composite GitHub Action ([action.yml](../action.yml)) that runs multi-CWE static security checks (`CWE-88`, `CWE-78`, `CWE-22`, `CWE-918`, `CWE-200`, `CWE-209`) on Python and TypeScript/JavaScript MCP servers, uploads **SARIF 2.1.0** alerts to GitHub Code Scanning, and supports PR diff verification via `verify-fix`.
 
 ---
 
@@ -33,6 +33,7 @@ jobs:
           output-file: argv-guard.sarif
           upload-sarif: "true"
           reachable-only: "true"
+          cwe: "" # empty = all CWEs; e.g. "CWE-88,CWE-78,CWE-22,CWE-918"
           strict: "true"
 ```
 
@@ -43,7 +44,7 @@ jobs:
 
 ## 2. PR Fix Verification (`verify-fix`)
 
-To verify that a Pull Request actually closes prior CWE-88 findings (distinguishing proven `FIXED` sites from `REMAINING` or `VANISHED` ones):
+To verify that a Pull Request actually closes prior findings across all (or selected) CWE classes (distinguishing proven `FIXED` sites from `REMAINING` or `VANISHED` ones):
 
 ```yaml
 name: argv-guard-verify-fix
@@ -84,6 +85,7 @@ Note `fetch-depth: 0` so the action can check out the PR base commit into a temp
 | `output-file` | `argv-guard.sarif` | Output file path for `sarif` / `json` reports. |
 | `upload-sarif` | `"true"` | Upload SARIF report via `github/codeql-action/upload-sarif@v3`. |
 | `reachable-only` | `"true"` | Only report findings reachable from MCP tool entry points. |
+| `cwe` | `""` | Comma-separated CWE filter (e.g. `CWE-88,CWE-78,CWE-22`). Empty scans all 6 supported classes. |
 | `strict` | `"true"` | Exit non-zero on findings or incomplete analysis. |
 | `include-tests` | `"false"` | Include test directories and test files. |
 | `python-version` | `"3.12"` | Python runtime version. |
@@ -100,4 +102,6 @@ Note `fetch-depth: 0` so the action can check out the PR base commit into a temp
 
 ```bash
 argv-guard scan . --format sarif --output argv-guard.sarif --reachable-only
+# Or restrict to specific threat classes:
+argv-guard scan . --format sarif --output argv-guard.sarif --reachable-only --cwe CWE-88,CWE-78,CWE-22
 ```

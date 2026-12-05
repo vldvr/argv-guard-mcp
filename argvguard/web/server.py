@@ -45,6 +45,7 @@ from .. import kb
 from ..cli import scan_tree, verify_fix
 from ..model import Effect, Finding
 from ..report import json_report
+from ..static.base import SUPPORTED_CWES, normalize_cwes
 
 HERE = Path(__file__).parent
 INDEX = HERE / "index.html"
@@ -121,8 +122,10 @@ _EFFECT_ORDER = [
     Effect.FILE_WRITE.value,
     Effect.SSRF.value,
     Effect.FILE_READ.value,
+    Effect.INFO_LEAK.value,
     Effect.CONFIG_OVERRIDE.value,
 ]
+_CWE_ORDER = ["CWE-88", "CWE-78", "CWE-22", "CWE-918", "CWE-200", "CWE-209"]
 
 
 # --------------------------------------------------------------------------- KB
@@ -189,7 +192,24 @@ def _relativize(exec_site: str, root: Path) -> str:
     return f"{rel}:{line}" if line else rel
 
 
-def _scan_payload(path: str, roots: Optional[list[Path]] = None) -> dict:
+def _parse_cwe_param(raw) -> Optional[set[str]]:
+    if raw is None or raw == "" or raw == []:
+        return None
+    if isinstance(raw, str):
+        items = [raw]
+    elif isinstance(raw, list):
+        items = [str(x) for x in raw if str(x).strip()]
+    else:
+        raise ValueError("cwes must be a string or list of CWE IDs")
+    return normalize_cwes(items) if items else None
+
+
+def _scan_payload(
+    path: str,
+    roots: Optional[list[Path]] = None,
+    cwes: Optional[set[str]] = None,
+    reachable_only: bool = False,
+) -> dict:
     root = Path(path).expanduser()
     if not _within_roots(root, roots):
         return _roots_error(roots)
@@ -197,8 +217,16 @@ def _scan_payload(path: str, roots: Optional[list[Path]] = None) -> dict:
         return {"error": f"path not found: {path}"}
 
     warnings: list[str] = []
-    _findings, cands, analyzed, failed = scan_tree(root, warn=warnings.append)
-    report = json_report.build_report(cands, analyzed, failed, root=str(root))
+    _findings, cands, analyzed, failed = scan_tree(
+        root,
+        warn=warnings.append,
+        reachable_only=reachable_only,
+        cwes=cwes,
+    )
+    report = json_report.build_report(
+        cands, analyzed, failed, root=str(root),
+        reachable_only=reachable_only, cwes=cwes,
+    )
     for fnd in report["findings"]:
         fnd["exec_site"] = _relativize(fnd["exec_site"], root)
 
@@ -209,6 +237,9 @@ def _scan_payload(path: str, roots: Optional[list[Path]] = None) -> dict:
     report["severity_counts"] = sev
     report["warnings"] = warnings
     report["scanned_path"] = str(root)
+    report["selected_cwes"] = sorted(cwes) if cwes else list(_CWE_ORDER)
+    report["supported_cwes"] = list(_CWE_ORDER)
+    report["reachable_only"] = bool(reachable_only)
     return report
 
 
@@ -225,13 +256,20 @@ def _finding_brief(f: Finding, want_kind: Optional[tuple] = None) -> dict:
     if want_kind:
         note = next((m.detail for m in f.mitigations_seen if m.kind in want_kind), "")
     return {
+        "cwe": f.cwe,
         "dangerous_options": list(f.dangerous_options),
         "effect": f.effect.value,
         "note": note,
     }
 
 
-def _verify_payload(before: str, after: str, roots: Optional[list[Path]] = None) -> dict:
+def _verify_payload(
+    before: str,
+    after: str,
+    roots: Optional[list[Path]] = None,
+    cwes: Optional[set[str]] = None,
+    reachable_only: bool = False,
+) -> dict:
     bpath, apath = Path(before).expanduser(), Path(after).expanduser()
     for p in (bpath, apath):
         if not _within_roots(p, roots):
@@ -241,7 +279,12 @@ def _verify_payload(before: str, after: str, roots: Optional[list[Path]] = None)
             return {"error": f"{label} path not found: {p}"}
 
     warnings: list[str] = []
-    r = verify_fix(bpath, apath, warn=warnings.append)
+    r = verify_fix(
+        bpath, apath,
+        warn=warnings.append,
+        reachable_only=reachable_only,
+        cwes=cwes,
+    )
 
     def pair(items, kinds=None):
         return [{"key": _key_dict(k), **_finding_brief(f, kinds)} for k, f in items]
@@ -261,6 +304,8 @@ def _verify_payload(before: str, after: str, roots: Optional[list[Path]] = None)
         "warnings": warnings,
         "before_path": str(bpath),
         "after_path": str(apath),
+        "selected_cwes": sorted(cwes) if cwes else list(_CWE_ORDER),
+        "reachable_only": bool(reachable_only),
     }
 
 
@@ -272,6 +317,7 @@ def _env_payload() -> dict:
         "cwd": str(cwd),
         "mounted_project": "/scan" if Path("/scan") in (_scan_roots_from_env() or []) else None,
         "examples": [{"path": p, "exists": (cwd / p).exists()} for p in _EXAMPLE_PATHS],
+        "supported_cwes": list(_CWE_ORDER),
     }
 
 
@@ -391,7 +437,13 @@ class _Handler(BaseHTTPRequestHandler):
             if not spath:
                 self._json({"error": "no path given"}, 400)
                 return
-            self._json(_scan_payload(spath, roots))
+            try:
+                cwes = _parse_cwe_param(body.get("cwes"))
+            except ValueError as e:
+                self._json({"error": str(e)}, 400)
+                return
+            reachable_only = bool(body.get("reachable_only", False))
+            self._json(_scan_payload(spath, roots, cwes=cwes, reachable_only=reachable_only))
             return
         if path == "/api/verify-fix":
             before = (body.get("before") or "").strip()
@@ -399,7 +451,13 @@ class _Handler(BaseHTTPRequestHandler):
             if not before or not after:
                 self._json({"error": "both before and after paths are required"}, 400)
                 return
-            self._json(_verify_payload(before, after, roots))
+            try:
+                cwes = _parse_cwe_param(body.get("cwes"))
+            except ValueError as e:
+                self._json({"error": str(e)}, 400)
+                return
+            reachable_only = bool(body.get("reachable_only", False))
+            self._json(_verify_payload(before, after, roots, cwes=cwes, reachable_only=reachable_only))
             return
         self._json({"error": "not found"}, 404)
 

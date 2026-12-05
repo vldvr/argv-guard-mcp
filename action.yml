@@ -1,5 +1,5 @@
 name: "argv-guard MCP Security Scan"
-description: "Detect argument injection (CWE-88) in Python and TypeScript/JavaScript MCP servers with SARIF 2.1.0 and PR fix verification."
+description: "Detect argument injection (CWE-88), shell injection (CWE-78), path traversal (CWE-22), SSRF (CWE-918), and sensitive data/stack leaks (CWE-200/209) in Python and TypeScript/JavaScript MCP servers with SARIF 2.1.0 and PR fix verification."
 author: "argv-guard"
 
 branding:
@@ -35,6 +35,10 @@ inputs:
     description: "Only report findings reachable from MCP tool entry points."
     required: false
     default: "true"
+  cwe:
+    description: "Comma-separated CWE filter (e.g. 'CWE-88,CWE-78,CWE-22,CWE-918'). Empty scans all supported threat classes."
+    required: false
+    default: ""
   strict:
     description: "Fail the workflow step when findings or incomplete analysis are detected."
     required: false
@@ -94,6 +98,7 @@ runs:
         INPUT_FORMAT: ${{ inputs.format }}
         INPUT_OUTPUT_FILE: ${{ inputs.output-file }}
         INPUT_REACHABLE_ONLY: ${{ inputs.reachable-only }}
+        INPUT_CWE: ${{ inputs.cwe }}
         INPUT_STRICT: ${{ inputs.strict }}
         INPUT_INCLUDE_TESTS: ${{ inputs.include-tests }}
         PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -110,6 +115,9 @@ runs:
         fi
         if [ "$INPUT_INCLUDE_TESTS" = "true" ]; then
           common_flags+=(--include-tests)
+        fi
+        if [ -n "$INPUT_CWE" ]; then
+          common_flags+=(--cwe "$INPUT_CWE")
         fi
 
         rc=0
