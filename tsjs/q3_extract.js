@@ -21,9 +21,12 @@ const FS_WRITE_SINKS = new Set([
 const HTTP_METHODS = new Set(["get", "post", "put", "delete", "patch", "head", "request"]);
 const HTTP_CLIENTS = new Set(["axios", "got", "http", "https", "undici", "superagent", "ky"]);
 const HARDCODED_HOST_RE = /^https?:\/\/[^/\s{}$]+\//i;
+const HARDCODED_BASE_URL_RE = /^https?:\/\/[^/\s{}$]+/i;
+const FS_MODULE_SOURCES = new Set(["fs", "node:fs", "fs/promises", "node:fs/promises", "fs-extra"]);
 const SECRET_ENV_KEY_RE = /(SECRET|TOKEN|API_?KEY|PASSWORD|PASSWD|PRIVATE_?KEY|CREDENTIAL|AUTH_?KEY|ACCESS_?KEY|DATABASE_?URL)/i;
 const SENSITIVE_FILE_RE = /(^|\/)(\.env(\.[a-z0-9_-]+)?|id_rsa|id_ed25519|\.aws\/credentials|\/etc\/shadow|\.npmrc|\.netrc)$/i;
 const REDACT_FN_RE = /(redact|mask|sanitize|scrub|filterEnv|safeEnv)/i;
+const REDACT_VALUE_TOKENS = ["redacted", "***", "[masked]", "<redacted>", "****"];
 
 function isFunctionNode(n) {
   return (
@@ -125,12 +128,426 @@ function hasShellTrueOpt(args) {
   return false;
 }
 
-function isStrictSafeRegex(pattern) {
-  if (!pattern || !pattern.startsWith("^") || !pattern.endsWith("$")) return false;
-  for (const bad of [".*", ".+", ";", "|", "&", "`", "$", "(", ")", "<", ">", " ", "\\s"]) {
-    if (pattern.slice(1, -1).includes(bad)) return false;
+function strictRegexKind(pattern) {
+  if (!pattern || !pattern.startsWith("^") || !pattern.endsWith("$")) return null;
+  const body = pattern.slice(1, -1);
+  for (const bad of [".*", ".+", "/", ";", "|", "&", "`", "$", "(", ")", "<", ">", " ", "\\s"]) {
+    if (body.includes(bad)) return null;
   }
-  return /^\^\[?[a-zA-Z0-9_.\-\\w\\d]+\]?[*+?{0-9,}]*\$$/.test(pattern);
+  if (!/^\^(?:(?:\[[a-zA-Z0-9_.\-]+\]|\\w|\\d|[a-zA-Z0-9_\-])(?:[*+?]?|\{[0-9,]+\}))+\$$/.test(pattern)) {
+    return null;
+  }
+  return body.includes(".") ? "regex_strict" : "regex_path_safe";
+}
+
+function isHashDigestCall(node) {
+  if (!node || node.type !== "CallExpression") return false;
+  if (node.callee && node.callee.type === "MemberExpression" && !node.callee.computed) {
+    if (node.callee.property && node.callee.property.name === "digest") {
+      return constStr(node.arguments && node.arguments[0]) === "hex";
+    }
+  }
+  return false;
+}
+
+function extractZodEnumKeys(node, outSet) {
+  if (!node || typeof node !== "object") return;
+  let objExpr = null;
+  if (node.type === "ObjectExpression") {
+    objExpr = node;
+  } else if (
+    node.type === "CallExpression" &&
+    node.callee &&
+    node.callee.type === "MemberExpression" &&
+    node.callee.property &&
+    node.callee.property.name === "object" &&
+    node.arguments &&
+    node.arguments[0] &&
+    node.arguments[0].type === "ObjectExpression"
+  ) {
+    objExpr = node.arguments[0];
+  }
+  if (!objExpr) return;
+  for (const prop of objExpr.properties || []) {
+    if (prop.type !== "ObjectProperty") continue;
+    const key = prop.key && (prop.key.name || prop.key.value);
+    if (!key) continue;
+    // Detect z.enum([...]) or z.literal(...) anywhere in the chain (e.g. z.enum([...]).describe(...))
+    let cur = prop.value;
+    while (cur && cur.type === "CallExpression") {
+      const ch = memberChain(cur.callee);
+      const last = ch.split(".").pop();
+      if (last === "enum" || last === "nativeEnum" || last === "literal") {
+        outSet.add(key);
+        break;
+      }
+      if (cur.callee && cur.callee.type === "MemberExpression") {
+        cur = cur.callee.object;
+      } else {
+        break;
+      }
+    }
+  }
+}
+
+function collectFileQ3Context(ast) {
+  const urlConsts = new Set();
+  const regexConsts = new Map();
+  const nonFsBindings = new Set();
+  const inlineEnumParams = new WeakMap();
+
+  const body = (ast && ast.program && ast.program.body) || [];
+  for (const stmt of body) {
+    // Track imports from non-fs modules so custom helpers like `readFile(sessionId, ...)` aren't mistaken for fs.readFile
+    if (stmt.type === "ImportDeclaration" && stmt.source && typeof stmt.source.value === "string") {
+      if (!FS_MODULE_SOURCES.has(stmt.source.value)) {
+        for (const spec of stmt.specifiers || []) {
+          if (spec.local && spec.local.name) nonFsBindings.add(spec.local.name);
+        }
+      }
+    }
+    if (stmt.type === "FunctionDeclaration" && stmt.id && stmt.id.name) {
+      nonFsBindings.add(stmt.id.name);
+    }
+    if (stmt.type === "ExportNamedDeclaration" && stmt.declaration) {
+      const decl = stmt.declaration;
+      if (decl.type === "FunctionDeclaration" && decl.id && decl.id.name) {
+        nonFsBindings.add(decl.id.name);
+      }
+      if (decl.type === "VariableDeclaration") {
+        for (const d of decl.declarations || []) {
+          if (d.id && d.id.type === "Identifier" && d.init) {
+            const s = constStr(d.init);
+            if (s && HARDCODED_BASE_URL_RE.test(s)) urlConsts.add(d.id.name);
+            if (d.init.type === "RegExpLiteral" && d.init.pattern) regexConsts.set(d.id.name, d.init.pattern);
+          }
+        }
+      }
+    }
+    if (stmt.type === "VariableDeclaration") {
+      for (const d of stmt.declarations || []) {
+        if (d.id && d.id.type === "Identifier" && d.init) {
+          const s = constStr(d.init);
+          if (s && HARDCODED_BASE_URL_RE.test(s)) urlConsts.add(d.id.name);
+          if (d.init.type === "RegExpLiteral" && d.init.pattern) regexConsts.set(d.id.name, d.init.pattern);
+          if (isFunctionNode(d.init)) nonFsBindings.add(d.id.name);
+        }
+        // CommonJS destructured require from non-fs module
+        if (
+          d.id &&
+          d.id.type === "ObjectPattern" &&
+          d.init &&
+          d.init.type === "CallExpression" &&
+          d.init.callee &&
+          d.init.callee.type === "Identifier" &&
+          d.init.callee.name === "require" &&
+          d.init.arguments &&
+          d.init.arguments[0]
+        ) {
+          const modName = constStr(d.init.arguments[0]);
+          if (modName && !FS_MODULE_SOURCES.has(modName)) {
+            for (const prop of d.id.properties || []) {
+              if (prop.type === "ObjectProperty" && prop.value && prop.value.type === "Identifier") {
+                nonFsBindings.add(prop.value.name);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Walk entire AST to link inline z.enum(...) schemas in server.registerTool / server.tool to their handler functions
+  function walkAll(node) {
+    if (!node || typeof node !== "object") return;
+    if (node.type === "CallExpression" && node.callee && node.callee.type === "MemberExpression") {
+      const m = node.callee.property && node.callee.property.name;
+      if ((m === "registerTool" || m === "tool") && Array.isArray(node.arguments) && node.arguments.length >= 2) {
+        const handler = node.arguments[node.arguments.length - 1];
+        if (isFunctionNode(handler)) {
+          const enums = new Set();
+          for (let i = 1; i < node.arguments.length - 1; i++) {
+            const arg = node.arguments[i];
+            if (arg && arg.type === "ObjectExpression") {
+              // Check both direct schema props `{ source: z.enum(...) }` and `{ inputSchema: z.object({ source: z.enum(...) }) }`
+              extractZodEnumKeys(arg, enums);
+              for (const prop of arg.properties || []) {
+                if (prop.type === "ObjectProperty") {
+                  const k = prop.key && (prop.key.name || prop.key.value);
+                  if (k === "inputSchema" || k === "schema" || k === "parameters") {
+                    extractZodEnumKeys(prop.value, enums);
+                  }
+                }
+              }
+            }
+          }
+          if (enums.size > 0) inlineEnumParams.set(handler, enums);
+        }
+      }
+    }
+    for (const key of Object.keys(node)) {
+      if (key === "loc" || key === "start" || key === "end" || key === "extra" || key === "tokens" || key === "comments") continue;
+      const val = node[key];
+      if (Array.isArray(val)) {
+        for (const item of val) {
+          if (item && typeof item === "object" && typeof item.type === "string") walkAll(item);
+        }
+      } else if (val && typeof val === "object" && typeof val.type === "string") {
+        walkAll(val);
+      }
+    }
+  }
+  walkAll(ast);
+
+  return { urlConsts, regexConsts, nonFsBindings, inlineEnumParams };
+}
+
+function collectFileQ3Info(ast, code) {
+  const fileQ3Ctx = collectFileQ3Context(ast);
+  const helpers = Object.create(null);
+  const calls = [];
+
+  // Collect all named functions and all function bodies (including anonymous handlers)
+  const namedFns = [];
+  const allFns = [];
+  function walkFns(node, parentName) {
+    if (!node || typeof node !== "object") return;
+    if (isFunctionNode(node)) {
+      const name = (node.id && node.id.name) || parentName || null;
+      allFns.push({ fn: node, name });
+      if (name) namedFns.push({ fn: node, name });
+    }
+    for (const key of Object.keys(node)) {
+      if (key === "loc" || key === "start" || key === "end" || key === "extra" || key === "tokens" || key === "comments") continue;
+      const val = node[key];
+      if (Array.isArray(val)) {
+        for (const item of val) {
+          if (item && typeof item === "object" && typeof item.type === "string") walkFns(item, null);
+        }
+      } else if (val && typeof val === "object" && typeof val.type === "string") {
+        let nextName = null;
+        if (node.type === "VariableDeclarator" && key === "init" && node.id && node.id.type === "Identifier") {
+          nextName = node.id.name;
+        } else if ((node.type === "ClassMethod" || node.type === "ObjectMethod") && node.key && node.key.type === "Identifier") {
+          nextName = node.key.name;
+        }
+        walkFns(val, nextName);
+      }
+    }
+  }
+  walkFns(ast, null);
+
+  // Build intraprocedural summary for each named function
+  for (const { fn, name } of namedFns) {
+    const params = extractParams(fn);
+    const pIndex = new Map(params.map((p, i) => [p, i]));
+    const guarded = Object.create(null);
+    const predicate = Object.create(null);
+    let hasThrow = false;
+    let isRedactor = REDACT_FN_RE.test(name);
+
+    const addMap = (m, idx, kind) => {
+      if (!m[idx]) m[idx] = [];
+      if (!m[idx].includes(kind)) m[idx].push(kind);
+    };
+
+    const resolvedVars = new Set();
+    const taint = new Map(params.map((p) => [p, p]));
+    const localTaint = (n) => {
+      if (!n) return null;
+      if (n.type === "Identifier") return taint.get(n.name) || null;
+      if (n.type === "MemberExpression") return localTaint(n.object);
+      if (n.type === "CallExpression" || n.type === "NewExpression") {
+        if (n.callee && n.callee.type === "MemberExpression") {
+          const bt = localTaint(n.callee.object);
+          if (bt) return bt;
+        }
+        for (const a of n.arguments || []) {
+          const t = localTaint(a);
+          if (t) return t;
+        }
+      }
+      if (n.type === "AwaitExpression" || n.type === "TSAsExpression" || n.type === "TSNonNullExpression") {
+        return localTaint(n.argument || n.expression);
+      }
+      return null;
+    };
+
+    walkScope(fn.body, (n) => {
+      if (n.type === "ThrowStatement") hasThrow = true;
+      if (n.type === "VariableDeclarator" && n.id && n.id.type === "Identifier" && n.init) {
+        const t = localTaint(n.init);
+        if (t) {
+          taint.set(n.id.name, t);
+          if (isPathResolveCall(n.init)) resolvedVars.add(n.id.name);
+        }
+      }
+      if (n.type === "StringLiteral" && n.value) {
+        const low = n.value.trim().toLowerCase();
+        if (REDACT_VALUE_TOKENS.some((tok) => low.includes(tok))) isRedactor = true;
+      }
+      if (n.type === "CallExpression" && n.callee) {
+        const ch = memberChain(n.callee);
+        const last = ch.split(".").pop();
+        if (REDACT_FN_RE.test(last)) isRedactor = true;
+      }
+      if (n.type === "IfStatement" && n.test) {
+        const test = n.test.type === "UnaryExpression" && n.test.operator === "!" ? n.test.argument : n.test;
+        if (test.type === "CallExpression" && test.callee && test.callee.type === "MemberExpression") {
+          const prop = test.callee.property && test.callee.property.name;
+          if (prop === "startsWith" && test.arguments && test.arguments.length >= 1) {
+            const recv = test.callee.object;
+            if (recv.type === "CallExpression" && (memberChain(recv.callee) === "path.relative" || memberChain(recv.callee) === "relative")) {
+              const t = localTaint(recv);
+              if (t && pIndex.has(t) && constStr(test.arguments[0]) === "..") addMap(guarded, pIndex.get(t), "path_confinement");
+            } else {
+              const isRes = (recv.type === "Identifier" && resolvedVars.has(recv.name)) || isPathResolveCall(recv);
+              const t = localTaint(recv);
+              if (t && pIndex.has(t) && isRes) addMap(guarded, pIndex.get(t), "path_confinement");
+            }
+          }
+          if (prop === "test" && test.arguments && test.arguments.length >= 1) {
+            let pat = null;
+            if (test.callee.object.type === "RegExpLiteral") pat = test.callee.object.pattern;
+            else if (test.callee.object.type === "Identifier" && fileQ3Ctx.regexConsts.has(test.callee.object.name)) {
+              pat = fileQ3Ctx.regexConsts.get(test.callee.object.name);
+            }
+            const t = localTaint(test.arguments[0]);
+            const rkind = pat ? strictRegexKind(pat) : null;
+            if (t && pIndex.has(t) && rkind) addMap(guarded, pIndex.get(t), rkind);
+          }
+          if ((prop === "includes" || prop === "has") && test.arguments && test.arguments.length >= 1) {
+            const t = localTaint(test.arguments[0]);
+            const arg0 = test.arguments[0];
+            const isHost = arg0 && arg0.type === "MemberExpression" && arg0.property && (arg0.property.name === "hostname" || arg0.property.name === "host");
+            if (t && pIndex.has(t)) addMap(guarded, pIndex.get(t), isHost ? "url_host_allowlist" : "allowlist");
+          }
+        }
+        const testSrc = snippet(code, n.test, 200);
+        if (/(isPrivate|isLoopback|169\.254\.|127\.0\.0\.|isInternalHost|blockPrivate)/i.test(testSrc)) {
+          const t = localTaint(n.test);
+          if (t && pIndex.has(t)) addMap(guarded, pIndex.get(t), "private_ip_block");
+        }
+      }
+      if (n.type === "ReturnStatement" && n.argument) {
+        const ret = n.argument;
+        if (isShellQuoteCall(ret)) {
+          const t = localTaint(ret);
+          if (t && pIndex.has(t)) addMap(guarded, pIndex.get(t), "shlex_quote");
+        }
+        if (isPathBasenameCall(ret)) {
+          const t = localTaint(ret);
+          if (t && pIndex.has(t)) addMap(guarded, pIndex.get(t), "path_basename");
+        }
+        if (ret.type === "CallExpression" && ret.callee && ret.callee.type === "MemberExpression") {
+          const prop = ret.callee.property && ret.callee.property.name;
+          if (prop === "test" && ret.arguments && ret.arguments.length >= 1) {
+            let pat = null;
+            if (ret.callee.object.type === "RegExpLiteral") pat = ret.callee.object.pattern;
+            else if (ret.callee.object.type === "Identifier" && fileQ3Ctx.regexConsts.has(ret.callee.object.name)) {
+              pat = fileQ3Ctx.regexConsts.get(ret.callee.object.name);
+            }
+            const t = localTaint(ret.arguments[0]);
+            const rkind = pat ? strictRegexKind(pat) : null;
+            if (t && pIndex.has(t) && rkind) addMap(predicate, pIndex.get(t), rkind);
+          }
+          if (prop === "startsWith" && ret.arguments && ret.arguments.length >= 1) {
+            const recv = ret.callee.object;
+            const isRes = (recv.type === "Identifier" && resolvedVars.has(recv.name)) || isPathResolveCall(recv);
+            const t = localTaint(recv);
+            if (t && pIndex.has(t) && isRes) addMap(predicate, pIndex.get(t), "path_confinement");
+          }
+          if ((prop === "includes" || prop === "has") && ret.arguments && ret.arguments.length >= 1) {
+            const t = localTaint(ret.arguments[0]);
+            const arg0 = ret.arguments[0];
+            const isHost = arg0 && arg0.type === "MemberExpression" && arg0.property && (arg0.property.name === "hostname" || arg0.property.name === "host");
+            if (t && pIndex.has(t)) addMap(predicate, pIndex.get(t), isHost ? "url_host_allowlist" : "allowlist");
+          }
+        }
+      }
+    });
+
+    const finalGuarded = Object.create(null);
+    for (const [idx, kinds] of Object.entries(guarded)) {
+      const kept = kinds.filter((k) => hasThrow || k === "path_basename" || k === "shlex_quote");
+      if (kept.length > 0) finalGuarded[idx] = kept;
+    }
+
+    if (Object.keys(finalGuarded).length > 0 || Object.keys(predicate).length > 0 || isRedactor) {
+      helpers[name] = { params, guarded: finalGuarded, predicate, isRedactor };
+    }
+  }
+
+  // Collect call-site argument safety for caller-safety propagation
+  for (const { fn, name: callerName } of allFns) {
+    const params = extractParams(fn);
+    const taint = new Map(params.map((p) => [p, p]));
+    const hardcodedVars = new Set();
+    const isHardcoded = (n) => {
+      if (!n) return false;
+      if (n.type === "Identifier" && (hardcodedVars.has(n.name) || fileQ3Ctx.urlConsts.has(n.name))) return true;
+      if (n.type === "TemplateLiteral" && n.quasis && n.quasis.length > 0) {
+        const prefix = n.quasis[0].value && n.quasis[0].value.cooked;
+        if (prefix && HARDCODED_HOST_RE.test(prefix)) return true;
+        if (!prefix && n.expressions && n.expressions.length > 0) {
+          const e0 = n.expressions[0];
+          if (e0 && e0.type === "Identifier" && (fileQ3Ctx.urlConsts.has(e0.name) || hardcodedVars.has(e0.name))) return true;
+        }
+      }
+      if (n.type === "BinaryExpression" && n.operator === "+") {
+        const l = constStr(n.left);
+        if (l && HARDCODED_HOST_RE.test(l)) return true;
+        if (n.left && n.left.type === "Identifier" && (fileQ3Ctx.urlConsts.has(n.left.name) || hardcodedVars.has(n.left.name))) return true;
+      }
+      return false;
+    };
+    const argTaint = (n) => {
+      if (!n) return null;
+      if (isHashDigestCall(n)) return null;
+      if (n.type === "Identifier") return taint.get(n.name) || null;
+      if (n.type === "MemberExpression") return argTaint(n.object);
+      if (n.type === "TemplateLiteral") {
+        for (const ex of n.expressions || []) { const t = argTaint(ex); if (t) return t; }
+        return null;
+      }
+      if (n.type === "BinaryExpression" || n.type === "LogicalExpression") return argTaint(n.left) || argTaint(n.right);
+      if (n.type === "CallExpression" || n.type === "NewExpression") {
+        if (n.callee && n.callee.type === "MemberExpression") { const bt = argTaint(n.callee.object); if (bt) return bt; }
+        for (const a of n.arguments || []) { const t = argTaint(a); if (t) return t; }
+        return null;
+      }
+      if (n.type === "AwaitExpression" || n.type === "TSAsExpression" || n.type === "TSNonNullExpression") {
+        return argTaint(n.argument || n.expression);
+      }
+      return null;
+    };
+    walkScope(fn.body, (n) => {
+      if (n.type === "VariableDeclarator" && n.id && n.id.type === "Identifier" && n.init) {
+        const t = argTaint(n.init);
+        if (t) {
+          taint.set(n.id.name, t);
+          if (isHardcoded(n.init)) hardcodedVars.add(n.id.name);
+        }
+      }
+    });
+    walkScope(fn.body, (n) => {
+      if (n.type !== "CallExpression") return;
+      const callee = n.callee && n.callee.type === "Identifier" ? n.callee.name : null;
+      if (!callee || callee === callerName) return;
+      const argTags = (n.arguments || []).map((a) => {
+        const t = argTaint(a);
+        if (!t) return ["const_arg"];
+        const tags = [];
+        if (isHardcoded(a)) tags.push("hardcoded_url");
+        if (isPathBasenameCall(a)) tags.push("path_basename");
+        if (isShellQuoteCall(a)) tags.push("shlex_quote");
+        return tags;
+      });
+      calls.push({ callee, args: argTags });
+    });
+  }
+
+  return { helpers, calls };
 }
 
 function isShellQuoteCall(node) {
@@ -160,7 +577,13 @@ function isPathResolveCall(node) {
   );
 }
 
-function analyzeFunctionQ3(code, fn, isMcpTool, filePath, reachableMap, fileSchemas) {
+function analyzeFunctionQ3(code, fn, isMcpTool, filePath, reachableMap, fileSchemas, fileQ3Ctx, q3Helpers, q3CallerSafe) {
+  const urlConsts = (fileQ3Ctx && fileQ3Ctx.urlConsts) || new Set();
+  const regexConsts = (fileQ3Ctx && fileQ3Ctx.regexConsts) || new Map();
+  const nonFsBindings = (fileQ3Ctx && fileQ3Ctx.nonFsBindings) || new Set();
+  const inlineEnums = (fileQ3Ctx && fileQ3Ctx.inlineEnumParams && fileQ3Ctx.inlineEnumParams.get(fn)) || null;
+  const helpersMap = q3Helpers || {};
+  const callerSafeMap = q3CallerSafe || {};
   const params = extractParams(fn);
   const fnName = fn.__name || (fn.id && fn.id.name) || "<anonymous>";
   const fnLine = (fn.loc && fn.loc.start && fn.loc.start.line) || 1;
@@ -181,6 +604,9 @@ function analyzeFunctionQ3(code, fn, isMcpTool, filePath, reachableMap, fileSche
   if (fileSchemas && fileSchemas.enumParams) {
     for (const p of fileSchemas.enumParams) constrained.add(p);
   }
+  if (inlineEnums) {
+    for (const p of inlineEnums) constrained.add(p);
+  }
 
   // Intraprocedural taint map: varName -> originating param
   const taint = new Map();
@@ -194,11 +620,34 @@ function analyzeFunctionQ3(code, fn, isMcpTool, filePath, reachableMap, fileSche
   const errorVars = new Map();
   const mitigations = [];
 
+  // Apply interprocedural caller-safety guarantees for non-tool helper functions
+  if (!isMcpTool && fnName && callerSafeMap[fnName]) {
+    for (const [idxStr, tags] of Object.entries(callerSafeMap[fnName])) {
+      const idx = Number(idxStr);
+      if (idx >= 0 && idx < params.length && Array.isArray(tags)) {
+        const pname = params[idx];
+        if (tags.includes("const_arg")) {
+          taint.delete(pname);
+        } else {
+          if (tags.includes("hardcoded_url")) hardcodedHostVars.add(pname);
+          for (const tag of tags) {
+            if (tag !== "hardcoded_url") {
+              mitigations.push({ kind: tag, detail: "caller-guarded", param: pname, line: 0 });
+            }
+          }
+        }
+      }
+    }
+  }
+
   function isRedactionCall(node) {
     if (!node || node.type !== "CallExpression") return false;
     const chain = memberChain(node.callee);
     const last = chain.split(".").pop();
-    return REDACT_FN_RE.test(last);
+    if (REDACT_FN_RE.test(last)) return true;
+    const h = helpersMap[last];
+    if (h && h.isRedactor) return true;
+    return false;
   }
 
   function secretSource(node) {
@@ -320,20 +769,30 @@ function analyzeFunctionQ3(code, fn, isMcpTool, filePath, reachableMap, fileSche
 
   function isHardcodedHostUrl(node) {
     if (!node) return false;
-    if (node.type === "Identifier" && hardcodedHostVars.has(node.name)) return true;
+    if (node.type === "Identifier" && (hardcodedHostVars.has(node.name) || urlConsts.has(node.name))) return true;
     if (node.type === "TemplateLiteral" && node.quasis && node.quasis.length > 0) {
       const prefix = node.quasis[0].value && node.quasis[0].value.cooked;
       if (prefix && HARDCODED_HOST_RE.test(prefix)) return true;
+      if (!prefix && node.expressions && node.expressions.length > 0) {
+        const firstExpr = node.expressions[0];
+        if (firstExpr && firstExpr.type === "Identifier" && (urlConsts.has(firstExpr.name) || hardcodedHostVars.has(firstExpr.name))) {
+          return true;
+        }
+      }
     }
     if (node.type === "BinaryExpression" && node.operator === "+") {
       const left = constStr(node.left);
       if (left && HARDCODED_HOST_RE.test(left)) return true;
+      if (node.left && node.left.type === "Identifier" && (urlConsts.has(node.left.name) || hardcodedHostVars.has(node.left.name))) {
+        return true;
+      }
     }
     return false;
   }
 
   function exprTaint(node, opts = {}) {
     if (!node) return null;
+    if (isHashDigestCall(node)) return null;
     if (opts.ignoreShellSafe && isShellQuoteCall(node)) return null;
     switch (node.type) {
       case "Identifier":
@@ -475,12 +934,18 @@ function analyzeFunctionQ3(code, fn, isMcpTool, filePath, reachableMap, fileSche
             });
           }
         }
-        // Strict regex: /^[a-zA-Z0-9_-]+$/.test(p)
-        if (prop === "test" && test.arguments.length >= 1 && test.callee.object.type === "RegExpLiteral") {
+        // Strict regex: /^[a-zA-Z0-9_-]+$/.test(p) or ID_RE.test(p)
+        if (prop === "test" && test.arguments.length >= 1) {
+          let pat = null;
+          if (test.callee.object.type === "RegExpLiteral") pat = test.callee.object.pattern;
+          else if (test.callee.object.type === "Identifier" && regexConsts.has(test.callee.object.name)) {
+            pat = regexConsts.get(test.callee.object.name);
+          }
           const t = exprTaint(test.arguments[0]);
-          if (t && isStrictSafeRegex(test.callee.object.pattern)) {
+          const rkind = pat ? strictRegexKind(pat) : null;
+          if (t && rkind) {
             mitigations.push({
-              kind: "regex_strict",
+              kind: rkind,
               detail: snippet(code, test),
               param: t,
               line: node.loc ? node.loc.start.line : 0,
@@ -542,6 +1007,27 @@ function analyzeFunctionQ3(code, fn, isMcpTool, filePath, reachableMap, fileSche
           });
         }
       }
+      // Interprocedural boolean predicate guard: `if (!isJobId(id)) return;`
+      if (test.type === "CallExpression") {
+        const predName = memberChain(test.callee).split(".").pop();
+        const h = helpersMap[predName];
+        if (h && h.predicate) {
+          for (const [idxStr, kinds] of Object.entries(h.predicate)) {
+            const arg = test.arguments && test.arguments[Number(idxStr)];
+            const t = arg ? exprTaint(arg) : null;
+            if (t) {
+              for (const k of kinds) {
+                mitigations.push({
+                  kind: k,
+                  detail: `via ${predName}()`,
+                  param: t,
+                  line: node.loc ? node.loc.start.line : 0,
+                });
+              }
+            }
+          }
+        }
+      }
       // Private IP / metadata SSRF guard check
       const testSrc = snippet(code, node.test, 200);
       if (/(isPrivate|isLoopback|169\.254\.|127\.0\.0\.|isInternalHost|blockPrivate)/i.test(testSrc)) {
@@ -552,6 +1038,28 @@ function analyzeFunctionQ3(code, fn, isMcpTool, filePath, reachableMap, fileSche
           param: t,
           line: node.loc ? node.loc.start.line : 0,
         });
+      }
+    }
+
+    // Interprocedural validator/sanitizer call: `validatePath(p)` / `const v = await validatePath(p)`
+    if (node.type === "CallExpression") {
+      const calName = memberChain(node.callee).split(".").pop();
+      const h = helpersMap[calName];
+      if (h && h.guarded) {
+        for (const [idxStr, kinds] of Object.entries(h.guarded)) {
+          const arg = node.arguments && node.arguments[Number(idxStr)];
+          const t = arg ? exprTaint(arg) : null;
+          if (t) {
+            for (const k of kinds) {
+              mitigations.push({
+                kind: k,
+                detail: `via ${calName}()`,
+                param: t,
+                line: node.loc ? node.loc.start.line : 0,
+              });
+            }
+          }
+        }
       }
     }
   });
@@ -664,7 +1172,7 @@ function analyzeFunctionQ3(code, fn, isMcpTool, filePath, reachableMap, fileSche
     }
     // --- CWE-22: Path Traversal ---
     const isFsObj =
-      node.callee.type === "Identifier" ||
+      (node.callee.type === "Identifier" && !nonFsBindings.has(last)) ||
       /^(fs|fsp|fsPromises|fs\.promises|nodeFs|promises)\./.test(chain);
     if (isFsObj && (FS_READ_SINKS.has(last) || FS_WRITE_SINKS.has(last)) && args.length >= 1) {
       const op = FS_WRITE_SINKS.has(last) ? "write" : "read";
@@ -708,4 +1216,4 @@ function analyzeFunctionQ3(code, fn, isMcpTool, filePath, reachableMap, fileSche
   return out;
 }
 
-module.exports = { analyzeFunctionQ3 };
+module.exports = { analyzeFunctionQ3, collectFileQ3Context, collectFileQ3Info };

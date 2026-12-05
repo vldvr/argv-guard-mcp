@@ -306,6 +306,8 @@ def collect_registry(paths: list[Path]) -> dict:
     guard_calls_raw: dict[str, list[list[dict]]] = {}
     argv_helpers_raw: dict[str, list[dict]] = {}
     return_deps_raw: dict[str, list[list[int]]] = {}
+    q3_helpers_raw: dict[str, list[dict]] = {}
+    q3_calls_raw: dict[str, dict[int, list[set[str]]]] = {}
     reach_by_file: list[dict] = []
     fixed_by_file: dict[str, dict] = {}
     errors = 0
@@ -343,6 +345,15 @@ def collect_registry(paths: list[Path]) -> dict:
             argv_helpers_raw.setdefault(name, []).append(helper)
         for name, deps in (data.get("returnDeps") or {}).items():
             return_deps_raw.setdefault(name, []).append(deps)
+        q3_info = data.get("q3Info") or {}
+        for name, h in (q3_info.get("helpers") or {}).items():
+            q3_helpers_raw.setdefault(name, []).append(h)
+        for c in (q3_info.get("calls") or []):
+            callee = c.get("callee")
+            if not callee:
+                continue
+            for idx, tags in enumerate(c.get("args") or []):
+                q3_calls_raw.setdefault(callee, {}).setdefault(idx, []).append(set(tags or ()))
 
     memo: dict[str, Optional[dict]] = {}
 
@@ -457,10 +468,59 @@ def collect_registry(paths: list[Path]) -> dict:
             merged_deps.update(int(i) for i in dl)
         return_deps[name] = sorted(merged_deps)
 
+    # Merge Q3 interprocedural helpers (intersect on name collisions = fail-closed)
+    q3_helpers: dict[str, dict] = {}
+    for name, defs in q3_helpers_raw.items():
+        if not defs:
+            continue
+        is_redactor = all(bool(d.get("isRedactor")) for d in defs)
+        guarded_out: dict[str, list[str]] = {}
+        pred_out: dict[str, list[str]] = {}
+        first_g = defs[0].get("guarded") or {}
+        for idx, kinds in first_g.items():
+            inter = set(kinds)
+            for d in defs[1:]:
+                inter &= set((d.get("guarded") or {}).get(idx) or ())
+            if inter:
+                guarded_out[idx] = sorted(inter)
+        first_p = defs[0].get("predicate") or {}
+        for idx, kinds in first_p.items():
+            inter = set(kinds)
+            for d in defs[1:]:
+                inter &= set((d.get("predicate") or {}).get(idx) or ())
+            if inter:
+                pred_out[idx] = sorted(inter)
+        if guarded_out or pred_out or is_redactor:
+            q3_helpers[name] = {
+                "params": defs[0].get("params") or [],
+                "guarded": guarded_out,
+                "predicate": pred_out,
+                "isRedactor": is_redactor,
+            }
+
+    # Merge Q3 caller-safety guarantees (only safe if ALL resolved call sites are safe)
+    q3_caller_safe: dict[str, dict[str, list[str]]] = {}
+    for callee, by_idx in q3_calls_raw.items():
+        safe_map: dict[str, list[str]] = {}
+        for idx, tag_lists in by_idx.items():
+            if not tag_lists:
+                continue
+            if all("const_arg" in tl for tl in tag_lists):
+                safe_map[str(idx)] = ["const_arg"]
+            else:
+                non_const = [tl for tl in tag_lists if "const_arg" not in tl]
+                if non_const and all(tl for tl in non_const):
+                    inter = set.intersection(*non_const)
+                    if inter:
+                        safe_map[str(idx)] = sorted(inter)
+        if safe_map:
+            q3_caller_safe[callee] = safe_map
+
     return {"wrappers": wrappers, "guards": guards, "errors": errors,
             "reachable": reachable, "fixed_wrappers": fixed_wrappers,
             "guard_wrappers": guard_wrappers, "argv_helpers": argv_helpers,
-            "return_deps": return_deps}
+            "return_deps": return_deps, "q3_helpers": q3_helpers,
+            "q3_caller_safe": q3_caller_safe}
 
 
 # back-compat alias (older callers)
@@ -493,6 +553,8 @@ def scan_files(paths: list[Path], registry: Optional[dict] = None):
         "guard_wrappers": reg.get("guard_wrappers") or {},
         "argv_helpers": reg.get("argv_helpers") or {},
         "return_deps": reg.get("return_deps") or {},
+        "q3_helpers": reg.get("q3_helpers") or {},
+        "q3_caller_safe": reg.get("q3_caller_safe") or {},
         "reachable": reg.get("reachable") or {},
         "fixed_wrappers": reg.get("fixed_wrappers") or {},
     }

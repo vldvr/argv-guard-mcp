@@ -17,7 +17,7 @@ from typing import Optional
 
 from ..model import ArgvElem, ExecSite, Mitigation, Role, Tool
 from .base import Candidate, ScanResult
-from .python_q3 import scan_function_q3
+from .python_q3 import build_q3_project_context, collect_module_url_consts, scan_function_q3
 from .python_reach import (
     FUNCTIONS,
     resolve_expr_target,
@@ -1219,8 +1219,9 @@ def _collect_schemas(modules: dict) -> _SchemaInfo:
     )
 
 
-def _scan_module(source, path, tree, paths, exports=None, mod_imports=None, summaries=None, schemas=None) -> list[Candidate]:
+def _scan_module(source, path, tree, paths, exports=None, mod_imports=None, summaries=None, schemas=None, q3_ctx=None) -> list[Candidate]:
     out: list[Candidate] = []
+    module_url_consts = collect_module_url_consts(tree)
     for node in ast.walk(tree):
         if isinstance(node, FUNCTIONS):
             reach_chain = paths.get((path, node), ())
@@ -1233,6 +1234,9 @@ def _scan_module(source, path, tree, paths, exports=None, mod_imports=None, summ
             out.extend(analyzer.run(is_tool, reach_chain))
             out.extend(scan_function_q3(
                 node, source, str(path), is_tool, reach_chain, set(analyzer.constrained),
+                module_url_consts=module_url_consts,
+                q3_ctx=q3_ctx,
+                cur_path=path,
             ))
     return out
 
@@ -1244,7 +1248,8 @@ def scan_source(source: str, path: str) -> list[Candidate]:
     paths = tool_paths(modules, p.parent)
     exports, mod_imports, summaries = _build_summaries(modules, p.parent)
     schemas = _collect_schemas(modules)
-    return _scan_module(source, p, tree, paths, exports, mod_imports, summaries, schemas)
+    q3_ctx = build_q3_project_context(modules, p.parent)
+    return _scan_module(source, p, tree, paths, exports, mod_imports, summaries, schemas, q3_ctx=q3_ctx)
 
 
 def scan_files(files: list[Path], root: Path):
@@ -1264,12 +1269,13 @@ def scan_files(files: list[Path], root: Path):
     paths = tool_paths(modules, root)
     exports, mod_imports, summaries = _build_summaries(modules, root)
     schemas = _collect_schemas(modules)
+    q3_ctx = build_q3_project_context(modules, root)
     for path in files:
         if path in errors:
             yield path, ScanResult(error=errors[path])
         else:
             source, tree = modules[path]
-            yield path, ScanResult(_scan_module(source, path, tree, paths, exports, mod_imports, summaries, schemas))
+            yield path, ScanResult(_scan_module(source, path, tree, paths, exports, mod_imports, summaries, schemas, q3_ctx=q3_ctx))
 
 
 def scan_file(path: Path) -> ScanResult:

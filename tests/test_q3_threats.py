@@ -479,3 +479,293 @@ def read_note(name: str):
     assert r["remaining"] == []
     assert r["vanished"] == []
     assert r["new"] == []
+
+
+# ---------------------------------------------------------------------------
+# Q3.5 Triage Precision Regressions (real-world corpus FP patterns)
+# ---------------------------------------------------------------------------
+def test_python_q35_precision_regressions():
+    code = """
+import hashlib, os, re, subprocess, urllib.request
+from pathlib import Path
+
+BASE_API = "https://api.example.com"
+
+@mcp.tool()
+def safe_hash_path(name: str):
+    digest = hashlib.sha256(name.encode("utf-8")).hexdigest()
+    meta = Path("/var/cache") / digest / "meta.json"
+    return meta.read_text()
+
+@mcp.tool()
+def safe_path_stem(file_path: str):
+    p = Path(file_path).resolve()
+    out_dir = Path("/tmp/out") / f"{p.stem}_frames"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    return list(out_dir.glob("*.png"))
+
+@mcp.tool()
+def safe_trash_regex(trash_id: str):
+    if not re.fullmatch(r"[0-9]{8}-[0-9]{6}-[0-9a-f]{6}", trash_id or ""):
+        return {"error": "bad id"}
+    return open(os.path.join("/tmp/trash", trash_id)).read()
+
+@mcp.tool()
+def unsafe_dot_regex_for_path(name: str):
+    # Allows '.' so '..' passes! Must still be flagged for CWE-22.
+    if not re.fullmatch(r"^[a-zA-Z0-9.-]+$", name):
+        return {"error": "bad"}
+    return open(os.path.join("/tmp/data", name)).read()
+
+@mcp.tool()
+def safe_int_param(frame: int | None = None):
+    cam = f"/tmp/frame_{frame}.png"
+    os.remove(cam)
+
+@mcp.tool()
+def safe_const_base_url(endpoint: str):
+    import aiohttp
+    session = aiohttp.ClientSession()
+    return session.get(f"{BASE_API}/{endpoint}")
+
+@mcp.tool()
+def single_ssrf_not_duplicated(url: str):
+    req = urllib.request.Request(url)
+    return urllib.request.urlopen(req).read()
+
+@mcp.tool()
+def safe_subprocess_env_not_secret():
+    env = os.environ.copy()
+    result = subprocess.run(["git", "status"], env=env, capture_output=True, text=True)
+    return result.stdout
+"""
+    findings = _py_findings(code, {"CWE-22", "CWE-918", "CWE-200"})
+    by_tool = [(f.tool_name, f.cwe) for f in findings]
+    assert by_tool == [
+        ("unsafe_dot_regex_for_path", "CWE-22"),
+        ("single_ssrf_not_duplicated", "CWE-918"),
+    ]
+
+
+@pytest.mark.skipif(not NODE_OK, reason="Node.js not available")
+def test_tsjs_q35_precision_regressions(tmp_path: Path):
+    code = """
+import { readFile, writeFile } from "./sftp.js";
+import crypto from "crypto";
+
+const NWS_API = "https://api.weather.gov";
+
+server.tool("sftp_ops", {}, async ({ sessionId, remotePath }) => {
+  const data = await readFile(sessionId, remotePath);
+  await writeFile(sessionId, remotePath, data);
+  return { content: [{ type: "text", text: "ok" }] };
+});
+
+server.tool("hash_cache", {}, async ({ key }) => {
+  const h = crypto.createHash("sha256").update(key).digest("hex");
+  return fs.readFileSync(`/tmp/cache/${h}.json`, "utf8");
+});
+
+server.tool("nws_alerts", {}, async ({ state }) => {
+  const url = `${NWS_API}/alerts/active?area=${state}`;
+  const res = await fetch(url);
+  return { content: [{ type: "text", text: await res.text() }] };
+});
+
+server.registerTool(
+  "fetch_enum_source",
+  {
+    description: "Download known source",
+    inputSchema: z.object({ source: z.enum(["readme", "changelog"]) }),
+  },
+  async ({ source }) => {
+    const res = await fetch(SOURCE_URLS[source]);
+    return { content: [{ type: "text", text: await res.text() }] };
+  }
+);
+"""
+    findings = _ts_findings(tmp_path, code, {"CWE-22", "CWE-918"})
+    assert findings == []
+
+
+# ---------------------------------------------------------------------------
+# Q3.5.2 Interprocedural Q3 Taint, Guards & Redaction (cross-file)
+# ---------------------------------------------------------------------------
+def test_python_q3_interprocedural_cross_file(tmp_path: Path):
+    repo = tmp_path / "py_interproc"
+    repo.mkdir()
+    (repo / "guards.py").write_text(
+        """
+import re
+from pathlib import Path
+from urllib.parse import urlparse
+
+BASE = Path("/srv/workspace").resolve()
+JOB_RE = re.compile(r"^[a-z0-9-]+$")
+ALLOWED_HOSTS = {"api.example.com"}
+
+def resolve_safe_path(p: str) -> Path:
+    resolved = (BASE / p).resolve()
+    if not resolved.is_relative_to(BASE):
+        raise ValueError("escape")
+    return resolved
+
+def is_valid_job_id(job_id: str) -> bool:
+    return bool(JOB_RE.fullmatch(job_id))
+
+def assert_safe_url(url: str) -> None:
+    parsed = urlparse(url)
+    if parsed.hostname not in ALLOWED_HOSTS:
+        raise ValueError("blocked host")
+
+def clean_dict(d: dict) -> dict:
+    return {k: "[REDACTED]" for k in d}
+
+def weak_denylist_path(p: str) -> tuple[bool, str]:
+    import os
+    abs_p = os.path.abspath(p)
+    if abs_p.startswith("/etc"):
+        return False, "restricted"
+    return True, "ok"
+""",
+        encoding="utf-8",
+    )
+    (repo / "server.py").write_text(
+        """
+import os, requests
+from pathlib import Path
+from guards import resolve_safe_path, is_valid_job_id, assert_safe_url, clean_dict, weak_denylist_path
+
+def _write_cfg(path: str):
+    Path(path).write_text("ok")
+
+def _mixed_helper(p: str):
+    return open(p).read()
+
+@mcp.tool()
+def safe_read(p: str):
+    safe = resolve_safe_path(p)
+    return open(safe).read()
+
+@mcp.tool()
+def safe_job(job_id: str):
+    if not is_valid_job_id(job_id):
+        return None
+    return open(f"/tmp/jobs/{job_id}.json").read()
+
+@mcp.tool()
+def safe_fetch(url: str):
+    assert_safe_url(url)
+    return requests.get(url).text
+
+@mcp.tool()
+def safe_env():
+    return clean_dict(os.environ)
+
+@mcp.tool()
+def update_cfg():
+    _write_cfg("/var/lib/app/config.json")
+    return "done"
+
+@mcp.tool()
+def call_mixed_safe(p: str):
+    resolve_safe_path(p)
+    return _mixed_helper(p)
+
+@mcp.tool()
+def call_mixed_unsafe(p: str):
+    return _mixed_helper(p)
+
+@mcp.tool()
+def read_with_weak_denylist(p: str):
+    ok, _ = weak_denylist_path(p)
+    if not ok:
+        return None
+    return open(p).read()
+""",
+        encoding="utf-8",
+    )
+    findings, _, _, failed = cli.scan_tree(
+        repo, reachable_only=True, no_cache=True,
+        cwes={"CWE-22", "CWE-918", "CWE-200"},
+    )
+    assert failed == 0
+    # Only _mixed_helper (called unsafely) and read_with_weak_denylist (denylist, not confinement) must remain flagged!
+    assert sorted((f.tool_name, f.cwe) for f in findings) == [
+        ("_mixed_helper", "CWE-22"),
+        ("read_with_weak_denylist", "CWE-22"),
+    ]
+
+
+@pytest.mark.skipif(not NODE_OK, reason="Node.js not available")
+def test_tsjs_q3_interprocedural_cross_file(tmp_path: Path):
+    repo = tmp_path / "ts_interproc"
+    repo.mkdir()
+    (repo / "guards.ts").write_text(
+        """
+import path from "node:path";
+
+const BASE = "/srv/workspace";
+const ID_RE = /^t-[a-z0-9]+-[0-9a-f]{6}$/;
+
+export function validateSafePath(p: string): string {
+  const resolved = path.resolve(BASE, p);
+  if (!resolved.startsWith(BASE)) {
+    throw new Error("escape");
+  }
+  return resolved;
+}
+
+export function isJobId(id: string): boolean {
+  return ID_RE.test(id);
+}
+
+export function stripSecrets(obj: Record<string, unknown>) {
+  return { ...obj, token: "[REDACTED]" };
+}
+""",
+        encoding="utf-8",
+    )
+    (repo / "server.ts").write_text(
+        """
+import fs from "node:fs";
+import { validateSafePath, isJobId, stripSecrets } from "./guards.js";
+
+const API_BASE = "https://api.weather.gov";
+
+async function makeApiRequest(url: string) {
+  const res = await fetch(url);
+  return res.text();
+}
+
+server.tool("safe_read", {}, async ({ p }) => {
+  const safe = validateSafePath(p);
+  return { content: [{ type: "text", text: fs.readFileSync(safe, "utf8") }] };
+});
+
+server.tool("safe_job", {}, async ({ id }) => {
+  if (!isJobId(id)) return { content: [{ type: "text", text: "invalid" }] };
+  return { content: [{ type: "text", text: fs.readFileSync(`/tmp/${id}.json`, "utf8") }] };
+});
+
+server.tool("safe_env", {}, async () => {
+  return { content: [{ type: "text", text: JSON.stringify(stripSecrets(process.env)) }] };
+});
+
+server.tool("safe_weather", {}, async ({ state }) => {
+  const url = `${API_BASE}/alerts/active?area=${state}`;
+  return { content: [{ type: "text", text: await makeApiRequest(url) }] };
+});
+
+server.tool("unsafe_read", {}, async ({ p }) => {
+  return { content: [{ type: "text", text: fs.readFileSync(p, "utf8") }] };
+});
+""",
+        encoding="utf-8",
+    )
+    findings, _, _, failed = cli.scan_tree(
+        repo, reachable_only=True, no_cache=True,
+        cwes={"CWE-22", "CWE-918", "CWE-200"},
+    )
+    assert failed == 0
+    assert [(f.tool_name, f.cwe) for f in findings] == [("unsafe_read", "CWE-22")]

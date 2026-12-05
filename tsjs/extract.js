@@ -1825,6 +1825,8 @@ let RETURN_DEPS = {};
 // name -> { reachable: bool, grade: "resolved"|"ambiguous", chain: [names] } for
 // the functions defined in THIS file, computed cross-file by the Python layer.
 let REACHABLE = {};
+let Q3_HELPERS = {};
+let Q3_CALLER_SAFE = {};
 
 // Compute guards inherited by private (non-exported) top-level functions when
 // EVERY call site in this file passes an argument already dominated by a
@@ -1983,7 +1985,10 @@ function collectOne(filePath) {
   let reach;
   try { reach = collectReachability(ast); }
   catch (e) { reach = { file: FILE, fnDefs: [], fnEdges: {}, imports: {}, entries: [], reachError: String(e) }; }
-  return { file: FILE, ...res, reach };
+  let q3Info;
+  try { q3Info = q3Extract.collectFileQ3Info(ast, code); }
+  catch (e) { q3Info = { helpers: {}, calls: [] }; }
+  return { file: FILE, ...res, reach, q3Info };
 }
 
 function analyzeOne(filePath, fixedWrappers) {
@@ -2000,10 +2005,11 @@ function analyzeOne(filePath, fixedWrappers) {
   const fixedCalls = new WeakMap();
   const inheritedGuards = computePrivateInheritedGuards(ast);
   const fileSchemas = collectFileSchemas(ast);
+  const fileQ3Ctx = q3Extract.collectFileQ3Context(ast);
   for (const { fn, isMcpTool } of collectHandlers(ast, fixedWrappers || {}, fixedCalls)) {
     try {
       out.push(...analyzeFunction(code, fn, isMcpTool, fixedCalls, inheritedGuards.get(fn) || [], fileSchemas));
-      out.push(...q3Extract.analyzeFunctionQ3(code, fn, isMcpTool, filePath, REACHABLE, fileSchemas));
+      out.push(...q3Extract.analyzeFunctionQ3(code, fn, isMcpTool, filePath, REACHABLE, fileSchemas, fileQ3Ctx, Q3_HELPERS, Q3_CALLER_SAFE));
     }
     catch (e) { fnErrors.push(`${fn.__name || "<fn>"}: ${String(e)}`); }
   }
@@ -2025,6 +2031,8 @@ function main() {
       GUARD_WRAPPERS = req.guard_wrappers || {};
       ARGV_HELPERS = req.argv_helpers || {};
       RETURN_DEPS = req.return_deps || {};
+      Q3_HELPERS = req.q3_helpers || {};
+      Q3_CALLER_SAFE = req.q3_caller_safe || {};
       const reachByFile = req.reachable || {};
       const fixedByFile = req.fixed_wrappers || {};
       for (const f of files) {

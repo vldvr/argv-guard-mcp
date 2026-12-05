@@ -236,7 +236,7 @@ def _analyze_cwe78(cand: Candidate) -> list[ElemVerdict]:
                 reason="schema enum/Literal constraint on the parameter",
             ))
             continue
-        m = _has_mitigation(cand, {"allowlist", "shlex_quote", "regex_strict"}, el.source_param)
+        m = _has_mitigation(cand, {"allowlist", "shlex_quote", "regex_strict", "regex_path_safe"}, el.source_param)
         if m is not None:
             out.append(ElemVerdict(
                 el.source_param, role, target, cand.subcommand, "cleared",
@@ -293,7 +293,7 @@ def _analyze_cwe22(cand: Candidate) -> list[ElemVerdict]:
             continue
         m = _has_mitigation(
             cand,
-            {"allowlist", "path_confinement", "path_basename", "traversal_check"},
+            {"allowlist", "path_confinement", "path_basename", "traversal_check", "regex_path_safe"},
             el.source_param,
         )
         if m is not None:
