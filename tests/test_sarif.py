@@ -31,7 +31,8 @@ def test_sarif_schema_and_result_structure():
         "argv-guard/cwe-88/option-form",
     } <= rule_ids
     for rule in driver["rules"]:
-        assert "external/cwe/cwe-88" in rule["properties"]["tags"]
+        tags = rule["properties"]["tags"]
+        assert any(t.startswith("external/cwe/cwe-") for t in tags)
         assert float(rule["properties"]["security-severity"]) > 0
 
     results = run["results"]
@@ -58,7 +59,7 @@ def test_sarif_clean_scan_and_incomplete_invocation():
     clean = sarif_report.build_sarif([], analyzed=3, failed=0, root=str(FIX))
     run = clean["runs"][0]
     assert run["results"] == []
-    assert len(run["tool"]["driver"]["rules"]) == 3
+    assert len(run["tool"]["driver"]["rules"]) == 8
     assert run["invocations"][0]["executionSuccessful"] is True
 
     incomplete = sarif_report.build_sarif([], analyzed=5, failed=2, root=str(FIX))

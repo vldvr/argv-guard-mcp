@@ -15,6 +15,7 @@ class Effect(str, Enum):
     FILE_WRITE = "file_write"
     FILE_READ = "file_read"
     SSRF = "ssrf"
+    INFO_LEAK = "info_leak"
     CONFIG_OVERRIDE = "config_override"
 
 
@@ -24,6 +25,7 @@ EFFECT_RANK = {
     Effect.FILE_WRITE: 4,
     Effect.SSRF: 3,
     Effect.FILE_READ: 2,
+    Effect.INFO_LEAK: 2,
     Effect.CONFIG_OVERRIDE: 1,
 }
 
@@ -32,6 +34,11 @@ class Role(str, Enum):
     POSITIONAL = "positional"          # bare token; a leading '-' is read as an option
     OPTION_VALUE = "option_value"      # value right after an explicit literal flag
     OPTION_FORM = "option_form"        # tainted value spliced into an option (f"--x={v}")
+    SHELL_CMD = "shell_cmd"            # CWE-78: tainted shell command string
+    PATH_ARG = "path_arg"              # CWE-22: tainted filesystem path
+    URL_ARG = "url_arg"                # CWE-918: tainted outbound URL / host
+    SECRET_LEAK = "secret_leak"        # CWE-200: sensitive env/secret returned to caller
+    ERROR_LEAK = "error_leak"          # CWE-209: raw traceback/stack returned to caller
     UNKNOWN = "unknown"
 
 
@@ -148,6 +155,7 @@ class Finding:
             Effect.FILE_WRITE: "high",
             Effect.SSRF: "high",
             Effect.FILE_READ: "medium",
+            Effect.INFO_LEAK: "medium",
             Effect.CONFIG_OVERRIDE: "medium",
         }[self.effect]
         if self.confidence == Confidence.LOW:

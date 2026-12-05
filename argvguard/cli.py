@@ -11,6 +11,7 @@ from .report import sarif_report
 from .static import cache as scan_cache
 from .static import detect
 from .static import tsjs_backend
+from .static.base import SUPPORTED_CWES, normalize_cwes
 from .static.python_backend import scan_files as scan_python_files
 
 _SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".tox", "dist", "build"}
@@ -52,7 +53,7 @@ def _is_reachable(cand) -> bool:
 
 def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
               reachable_only: bool = False, cache_dir: Path | None = None,
-              no_cache: bool = False):
+              no_cache: bool = False, cwes: set[str] | None = None):
     """Scan a file or directory. Returns (findings, candidates, analyzed, failed).
 
     TS/JS is a two-pass project scan: pass 1 discovers project-local exec wrappers
@@ -101,6 +102,8 @@ def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
         failed += py_failed
         candidates.extend(py_cands)
         for cand in py_cands:
+            if cwes is not None and cand.cwe not in cwes:
+                continue
             if reachable_only and not _is_reachable(cand):
                 continue
             findings.extend(detect.detect(cand))
@@ -143,6 +146,8 @@ def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
         failed += ts_failed
         candidates.extend(ts_cands)
         for cand in ts_cands:
+            if cwes is not None and cand.cwe not in cwes:
+                continue
             if reachable_only and not _is_reachable(cand):
                 continue
             findings.extend(detect.detect(cand))
@@ -170,22 +175,30 @@ def cmd_scan(args) -> int:
         return 2
     fmt = args.format or ("json" if args.json else "text")
     reachable_only = getattr(args, "reachable_only", False)
+    try:
+        cwes = normalize_cwes(getattr(args, "cwe", None))
+    except ValueError as e:
+        print(f"argv-guard: {e}", file=sys.stderr)
+        return 2
 
     findings, cands, analyzed, failed = scan_tree(
         root, warn=lambda m: print(m, file=sys.stderr),
         include_tests=args.include_tests,
         reachable_only=reachable_only,
         cache_dir=Path(args.cache_dir) if getattr(args, "cache_dir", None) else None,
-        no_cache=getattr(args, "no_cache", False))
+        no_cache=getattr(args, "no_cache", False),
+        cwes=cwes)
 
     if fmt == "json":
         # machine-readable: findings + cleared count + exec-site binary histogram.
         # Warnings still go to stderr so stdout stays valid JSON.
         rendered = json_report.render(
-            cands, analyzed, failed, root=str(root), reachable_only=reachable_only)
+            cands, analyzed, failed, root=str(root),
+            reachable_only=reachable_only, cwes=cwes)
     elif fmt == "sarif":
         rendered = sarif_report.render(
-            cands, analyzed, failed, root=str(root), reachable_only=reachable_only)
+            cands, analyzed, failed, root=str(root),
+            reachable_only=reachable_only, cwes=cwes)
     else:
         rendered = console.render(findings)
     _write_output(rendered, getattr(args, "output", None))
@@ -311,16 +324,22 @@ def _is_review_only(finding) -> bool:
 
 def verify_fix(before: Path, after: Path, warn=lambda m: None,
                include_tests: bool = False, reachable_only: bool = False,
-               cache_dir: Path | None = None, no_cache: bool = False) -> dict:
+               cache_dir: Path | None = None, no_cache: bool = False,
+               cwes: set[str] | None = None) -> dict:
     """Scan both trees and classify every pre-fix finding by what the fix did to
     it. Classification is from the AFTER tree's CANDIDATES (not just its findings),
     so a 'cleared' site is distinguished from one that simply vanished from view."""
     bf, bc, _ba, bfail = scan_tree(before, warn=warn, include_tests=include_tests,
                                    reachable_only=reachable_only,
-                                   cache_dir=cache_dir, no_cache=no_cache)
+                                   cache_dir=cache_dir, no_cache=no_cache,
+                                   cwes=cwes)
     af, ac, _aa, afail = scan_tree(after, warn=warn, include_tests=include_tests,
                                    reachable_only=reachable_only,
-                                   cache_dir=cache_dir, no_cache=no_cache)
+                                   cache_dir=cache_dir, no_cache=no_cache,
+                                   cwes=cwes)
+    if cwes is not None:
+        bc = [c for c in bc if c.cwe in cwes]
+        ac = [c for c in ac if c.cwe in cwes]
     if reachable_only:
         bc = [c for c in bc if _is_reachable(c)]
         ac = [c for c in ac if _is_reachable(c)]
@@ -366,11 +385,18 @@ def cmd_verify_fix(args) -> int:
             print(f"argv-guard: path not found: {p}", file=sys.stderr)
             return 2
 
+    try:
+        cwes = normalize_cwes(getattr(args, "cwe", None))
+    except ValueError as e:
+        print(f"argv-guard: {e}", file=sys.stderr)
+        return 2
+
     r = verify_fix(before, after, warn=lambda m: print(m, file=sys.stderr),
                    include_tests=args.include_tests,
                    reachable_only=getattr(args, "reachable_only", False),
                    cache_dir=Path(args.cache_dir) if getattr(args, "cache_dir", None) else None,
-                   no_cache=getattr(args, "no_cache", False))
+                   no_cache=getattr(args, "no_cache", False),
+                   cwes=cwes)
     remaining, unproven, vanished, new = r["remaining"], r["unproven"], r["vanished"], r["new"]
     bfail, afail = r["bfail"], r["afail"]
 
@@ -408,7 +434,11 @@ def cmd_ui(args) -> int:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="argv-guard",
-        description="Find argument-injection (CWE-88) in MCP servers that wrap CLI tools.",
+        description=(
+            "Static security analyzer for MCP servers: CWE-88 (argument injection), "
+            "CWE-78 (command injection), CWE-22 (path traversal), CWE-918 (SSRF), "
+            "and CWE-200/209 (sensitive data & error leaks)."
+        ),
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -420,6 +450,9 @@ def main(argv=None) -> int:
                     help="alias for --format json (findings + cleared count + exec-site binary histogram)")
     sc.add_argument("-o", "--output", default=None,
                     help="write report to file instead of stdout")
+    sc.add_argument("--cwe", action="append", default=None,
+                    help=f"filter to specific CWE(s), comma-separated or repeatable "
+                         f"(supported: {', '.join(SUPPORTED_CWES)}; default: all)")
     sc.add_argument("--reachable-only", action="store_true",
                     help="only report findings reachable from MCP tool entry points")
     sc.add_argument("--strict", action="store_true",
@@ -442,6 +475,9 @@ def main(argv=None) -> int:
                     help="diff report format (default: text)")
     vf.add_argument("-o", "--output", default=None,
                     help="write diff report to file instead of stdout")
+    vf.add_argument("--cwe", action="append", default=None,
+                    help=f"filter to specific CWE(s), comma-separated or repeatable "
+                         f"(supported: {', '.join(SUPPORTED_CWES)}; default: all)")
     vf.add_argument("--reachable-only", action="store_true",
                     help="only compare findings reachable from MCP tool entry points")
     vf.add_argument("--strict", action="store_true",

@@ -27,5 +27,6 @@ packages = ["argvguard"]
 # Ship the Node extractor source (but not node_modules — the installer runs
 # `npm install` in the installed tsjs/ dir to enable TS/JS scanning).
 "tsjs/extract.js" = "tsjs/extract.js"
+"tsjs/q3_extract.js" = "tsjs/q3_extract.js"
 "tsjs/package.json" = "tsjs/package.json"
 "tsjs/package-lock.json" = "tsjs/package-lock.json"

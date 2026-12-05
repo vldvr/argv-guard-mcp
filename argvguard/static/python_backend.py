@@ -17,6 +17,7 @@ from typing import Optional
 
 from ..model import ArgvElem, ExecSite, Mitigation, Role, Tool
 from .base import Candidate, ScanResult
+from .python_q3 import scan_function_q3
 from .python_reach import (
     FUNCTIONS,
     resolve_expr_target,
@@ -1230,6 +1231,9 @@ def _scan_module(source, path, tree, paths, exports=None, mod_imports=None, summ
                 summaries=summaries, schemas=schemas,
             )
             out.extend(analyzer.run(is_tool, reach_chain))
+            out.extend(scan_function_q3(
+                node, source, str(path), is_tool, reach_chain, set(analyzer.constrained),
+            ))
     return out
 
 

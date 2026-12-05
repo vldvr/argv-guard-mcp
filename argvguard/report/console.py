@@ -19,7 +19,7 @@ _SEV_COLOR = {
 
 def render(findings: list[Finding]) -> str:
     if not findings:
-        return _c("32", "argv-guard: no argument-injection findings") + "\n"
+        return _c("32", "argv-guard: no findings") + "\n"
 
     order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
     findings = sorted(findings, key=lambda f: (order.get(f.severity, 9), f.exec_site))
@@ -32,7 +32,9 @@ def render(findings: list[Finding]) -> str:
         lines.append(f"  tool      : {f.tool_name}  (param '{f.source_param}')")
         lines.append(f"  at        : {f.exec_site}")
         lines.append(f"  role      : {f.role.value}   confidence: {f.confidence.value}")
-        lines.append(f"  reachable : {', '.join(f.dangerous_options)}")
+        if f.dangerous_options:
+            label = "reachable" if f.cwe == "CWE-88" else "sink     "
+            lines.append(f"  {label} : {', '.join(f.dangerous_options)}")
         if f.mitigations_seen:
             ms = ", ".join(f"{m.kind}" for m in f.mitigations_seen)
             lines.append(f"  mitigations seen: {ms}")

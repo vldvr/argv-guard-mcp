@@ -1,0 +1,711 @@
+"use strict";
+// Q3 static extractors for TypeScript / JavaScript MCP servers:
+//   - CWE-78: OS Command Injection (exec, execSync, spawn/execFile with shell: true, sh -c)
+//   - CWE-22: Path Traversal (fs read/write/delete sinks)
+//   - CWE-918: SSRF (fetch, axios, http/https, got, undici)
+//   - CWE-200 / CWE-209: Trust boundaries & sensitive data / stack trace leaks in MCP tool outputs
+
+const SKIP_PARAMS = new Set(["req", "res", "ctx", "context", "extra", "signal", "_"]);
+const SHELL_SINKS = new Set(["exec", "execSync", "execAsync"]);
+const SHELL_OPT_SINKS = new Set(["spawn", "spawnSync", "execFile", "execFileSync", "execa", "execaSync"]);
+const SHELL_BINARIES = new Set(["sh", "bash", "zsh", "dash", "cmd", "cmd.exe", "powershell", "pwsh"]);
+const SHELL_C_FLAGS = new Set(["-c", "/c", "/C", "-Command", "-command"]);
+const SHELL_QUOTE_FNS = new Set(["shellEscape", "escapeShellArg", "shellQuote", "quote"]);
+const FS_READ_SINKS = new Set(["readFile", "readFileSync", "readdir", "readdirSync", "createReadStream"]);
+const FS_WRITE_SINKS = new Set([
+  "writeFile", "writeFileSync", "appendFile", "appendFileSync",
+  "unlink", "unlinkSync", "rm", "rmSync", "rmdir", "rmdirSync",
+  "mkdir", "mkdirSync", "rename", "renameSync", "copyFile", "copyFileSync",
+  "createWriteStream",
+]);
+const HTTP_METHODS = new Set(["get", "post", "put", "delete", "patch", "head", "request"]);
+const HTTP_CLIENTS = new Set(["axios", "got", "http", "https", "undici", "superagent", "ky"]);
+const HARDCODED_HOST_RE = /^https?:\/\/[^/\s{}$]+\//i;
+const SECRET_ENV_KEY_RE = /(SECRET|TOKEN|API_?KEY|PASSWORD|PASSWD|PRIVATE_?KEY|CREDENTIAL|AUTH_?KEY|ACCESS_?KEY|DATABASE_?URL)/i;
+const SENSITIVE_FILE_RE = /(^|\/)(\.env(\.[a-z0-9_-]+)?|id_rsa|id_ed25519|\.aws\/credentials|\/etc\/shadow|\.npmrc|\.netrc)$/i;
+const REDACT_FN_RE = /(redact|mask|sanitize|scrub|filterEnv|safeEnv)/i;
+
+function isFunctionNode(n) {
+  return (
+    n &&
+    (n.type === "FunctionDeclaration" ||
+      n.type === "FunctionExpression" ||
+      n.type === "ArrowFunctionExpression" ||
+      n.type === "ObjectMethod" ||
+      n.type === "ClassMethod")
+  );
+}
+
+// Walk AST nodes belonging to `fn` without descending into nested function bodies.
+function walkScope(node, visit) {
+  if (!node || typeof node !== "object") return;
+  visit(node);
+  for (const key of Object.keys(node)) {
+    if (key === "loc" || key === "start" || key === "end" || key === "extra" || key === "tokens" || key === "comments") {
+      continue;
+    }
+    const val = node[key];
+    if (Array.isArray(val)) {
+      for (const item of val) {
+        if (item && typeof item === "object" && typeof item.type === "string") {
+          if (isFunctionNode(item)) continue;
+          walkScope(item, visit);
+        }
+      }
+    } else if (val && typeof val === "object" && typeof val.type === "string") {
+      if (isFunctionNode(val)) continue;
+      walkScope(val, visit);
+    }
+  }
+}
+
+function snippet(code, node, maxLen = 80) {
+  if (!node || typeof node.start !== "number" || typeof node.end !== "number") return "";
+  const s = code.slice(node.start, node.end).replace(/\s+/g, " ").trim();
+  return s.length <= maxLen ? s : s.slice(0, maxLen - 3) + "...";
+}
+
+function constStr(node) {
+  if (!node) return null;
+  if (node.type === "StringLiteral") return node.value;
+  if (node.type === "TemplateLiteral" && node.expressions.length === 0 && node.quasis.length === 1) {
+    return node.quasis[0].value.cooked;
+  }
+  return null;
+}
+
+function memberChain(node) {
+  const parts = [];
+  let cur = node;
+  while (cur && cur.type === "MemberExpression" && !cur.computed) {
+    if (cur.property && cur.property.type === "Identifier") parts.push(cur.property.name);
+    cur = cur.object;
+  }
+  if (cur && cur.type === "Identifier") parts.push(cur.name);
+  else if (cur && cur.type === "ThisExpression") parts.push("this");
+  return parts.reverse().join(".");
+}
+
+function extractParams(fn) {
+  const params = [];
+  const collectPat = (p) => {
+    if (!p) return;
+    if (p.type === "Identifier") {
+      if (!SKIP_PARAMS.has(p.name)) params.push(p.name);
+    } else if (p.type === "AssignmentPattern") {
+      collectPat(p.left);
+    } else if (p.type === "RestElement") {
+      collectPat(p.argument);
+    } else if (p.type === "ObjectPattern") {
+      for (const prop of p.properties || []) {
+        if (prop.type === "ObjectProperty") collectPat(prop.value);
+        else if (prop.type === "RestElement") collectPat(prop.argument);
+      }
+    } else if (p.type === "ArrayPattern") {
+      for (const el of p.elements || []) collectPat(el);
+    }
+  };
+  for (const p of fn.params || []) collectPat(p);
+  return params;
+}
+
+function hasShellTrueOpt(args) {
+  for (const a of args) {
+    if (a && a.type === "ObjectExpression") {
+      for (const prop of a.properties || []) {
+        if (prop.type === "ObjectProperty") {
+          const k = prop.key && (prop.key.name || prop.key.value);
+          if (k === "shell" && prop.value && prop.value.type === "BooleanLiteral" && prop.value.value === true) {
+            return true;
+          }
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function isStrictSafeRegex(pattern) {
+  if (!pattern || !pattern.startsWith("^") || !pattern.endsWith("$")) return false;
+  for (const bad of [".*", ".+", ";", "|", "&", "`", "$", "(", ")", "<", ">", " ", "\\s"]) {
+    if (pattern.slice(1, -1).includes(bad)) return false;
+  }
+  return /^\^\[?[a-zA-Z0-9_.\-\\w\\d]+\]?[*+?{0-9,}]*\$$/.test(pattern);
+}
+
+function isShellQuoteCall(node) {
+  if (!node || node.type !== "CallExpression") return false;
+  const chain = memberChain(node.callee);
+  const last = chain.split(".").pop();
+  return SHELL_QUOTE_FNS.has(last);
+}
+
+function isPathBasenameCall(node) {
+  if (!node || node.type !== "CallExpression") return false;
+  const chain = memberChain(node.callee);
+  return chain === "path.basename" || chain === "basename";
+}
+
+function isPathResolveCall(node) {
+  if (!node || node.type !== "CallExpression") return false;
+  const chain = memberChain(node.callee);
+  return (
+    chain === "path.resolve" ||
+    chain === "path.normalize" ||
+    chain === "fs.realpathSync" ||
+    chain === "fs.promises.realpath" ||
+    chain === "realpathSync" ||
+    chain === "realpath" ||
+    chain === "resolve"
+  );
+}
+
+function analyzeFunctionQ3(code, fn, isMcpTool, filePath, reachableMap, fileSchemas) {
+  const params = extractParams(fn);
+  const fnName = fn.__name || (fn.id && fn.id.name) || "<anonymous>";
+  const fnLine = (fn.loc && fn.loc.start && fn.loc.start.line) || 1;
+  const reachInfo = (reachableMap && reachableMap[fnName]) || null;
+  const tool = {
+    name: fnName,
+    params,
+    is_mcp_tool: Boolean(isMcpTool),
+    file: filePath,
+    line: fnLine,
+    tool_reachable: Boolean(isMcpTool || (reachInfo && reachInfo.reachable)),
+    reach_grade: (reachInfo && reachInfo.grade) || "",
+    reach_chain: (reachInfo && reachInfo.chain) || [],
+  };
+
+  // Collect Zod/enum constrained params if available
+  const constrained = new Set();
+  if (fileSchemas && fileSchemas.enumParams) {
+    for (const p of fileSchemas.enumParams) constrained.add(p);
+  }
+
+  // Intraprocedural taint map: varName -> originating param
+  const taint = new Map();
+  for (const p of params) taint.set(p, p);
+  const shellSafeVars = new Set();
+  const pathSafeVars = new Set();
+  const resolvedPathVars = new Set();
+  const hardcodedHostVars = new Set();
+  const parsedUrlVars = new Map();
+  const secretVars = new Map();
+  const errorVars = new Map();
+  const mitigations = [];
+
+  function isRedactionCall(node) {
+    if (!node || node.type !== "CallExpression") return false;
+    const chain = memberChain(node.callee);
+    const last = chain.split(".").pop();
+    return REDACT_FN_RE.test(last);
+  }
+
+  function secretSource(node) {
+    if (!node || isRedactionCall(node)) return null;
+    if (node.type === "Identifier") return secretVars.get(node.name) || null;
+    if (node.type === "MemberExpression") {
+      const ch = memberChain(node);
+      if (ch === "process.env") return "process.env";
+      if (ch.startsWith("process.env.")) {
+        const key = ch.slice("process.env.".length);
+        if (SECRET_ENV_KEY_RE.test(key)) return `env:${key}`;
+        return null;
+      }
+      if (node.computed && memberChain(node.object) === "process.env") {
+        const key = constStr(node.property);
+        if (key && SECRET_ENV_KEY_RE.test(key)) return `env:${key}`;
+        return null;
+      }
+      return secretSource(node.object);
+    }
+    if (node.type === "CallExpression") {
+      const chain = memberChain(node.callee);
+      const last = chain.split(".").pop();
+      if ((FS_READ_SINKS.has(last)) && node.arguments && node.arguments.length >= 1) {
+        const p = constStr(node.arguments[0]);
+        if (p && SENSITIVE_FILE_RE.test(p)) return `secret_file:${p}`;
+      }
+      for (const a of node.arguments || []) {
+        const s = secretSource(a);
+        if (s) return s;
+      }
+      if (node.callee && node.callee.type === "MemberExpression") {
+        return secretSource(node.callee.object);
+      }
+      return null;
+    }
+    if (node.type === "TemplateLiteral") {
+      for (const ex of node.expressions || []) {
+        const s = secretSource(ex);
+        if (s) return s;
+      }
+      return null;
+    }
+    if (node.type === "BinaryExpression" || node.type === "LogicalExpression") {
+      return secretSource(node.left) || secretSource(node.right);
+    }
+    if (node.type === "ObjectExpression") {
+      for (const prop of node.properties || []) {
+        if (prop.type === "ObjectProperty") {
+          const s = secretSource(prop.value);
+          if (s) return s;
+        } else if (prop.type === "SpreadElement") {
+          const s = secretSource(prop.argument);
+          if (s) return s;
+        }
+      }
+      return null;
+    }
+    if (node.type === "ArrayExpression") {
+      for (const el of node.elements || []) {
+        const s = secretSource(el);
+        if (s) return s;
+      }
+      return null;
+    }
+    if (node.type === "AwaitExpression" || node.type === "TSAsExpression" || node.type === "TSNonNullExpression") {
+      return secretSource(node.argument || node.expression);
+    }
+    return null;
+  }
+
+  function errorStackSource(node) {
+    if (!node || isRedactionCall(node)) return null;
+    if (node.type === "Identifier") return errorVars.get(node.name) || null;
+    if (node.type === "MemberExpression" && !node.computed) {
+      if (node.property && node.property.name === "stack") {
+        return `${memberChain(node.object) || "err"}.stack`;
+      }
+      return errorStackSource(node.object);
+    }
+    if (node.type === "TemplateLiteral") {
+      for (const ex of node.expressions || []) {
+        const e = errorStackSource(ex);
+        if (e) return e;
+      }
+      return null;
+    }
+    if (node.type === "BinaryExpression" || node.type === "LogicalExpression") {
+      return errorStackSource(node.left) || errorStackSource(node.right);
+    }
+    if (node.type === "ObjectExpression") {
+      for (const prop of node.properties || []) {
+        if (prop.type === "ObjectProperty") {
+          const e = errorStackSource(prop.value);
+          if (e) return e;
+        }
+      }
+      return null;
+    }
+    if (node.type === "ArrayExpression") {
+      for (const el of node.elements || []) {
+        const e = errorStackSource(el);
+        if (e) return e;
+      }
+      return null;
+    }
+    if (node.type === "CallExpression") {
+      for (const a of node.arguments || []) {
+        const e = errorStackSource(a);
+        if (e) return e;
+      }
+      return null;
+    }
+    if (node.type === "AwaitExpression" || node.type === "TSAsExpression" || node.type === "TSNonNullExpression") {
+      return errorStackSource(node.argument || node.expression);
+    }
+    return null;
+  }
+
+  function isHardcodedHostUrl(node) {
+    if (!node) return false;
+    if (node.type === "Identifier" && hardcodedHostVars.has(node.name)) return true;
+    if (node.type === "TemplateLiteral" && node.quasis && node.quasis.length > 0) {
+      const prefix = node.quasis[0].value && node.quasis[0].value.cooked;
+      if (prefix && HARDCODED_HOST_RE.test(prefix)) return true;
+    }
+    if (node.type === "BinaryExpression" && node.operator === "+") {
+      const left = constStr(node.left);
+      if (left && HARDCODED_HOST_RE.test(left)) return true;
+    }
+    return false;
+  }
+
+  function exprTaint(node, opts = {}) {
+    if (!node) return null;
+    if (opts.ignoreShellSafe && isShellQuoteCall(node)) return null;
+    switch (node.type) {
+      case "Identifier":
+        if (opts.ignoreShellSafe && shellSafeVars.has(node.name)) return null;
+        return taint.get(node.name) || null;
+      case "MemberExpression":
+        return exprTaint(node.object, opts) || (node.computed ? exprTaint(node.property, opts) : null);
+      case "TemplateLiteral":
+        for (const ex of node.expressions || []) {
+          const t = exprTaint(ex, opts);
+          if (t) return t;
+        }
+        return null;
+      case "BinaryExpression":
+      case "LogicalExpression":
+        return exprTaint(node.left, opts) || exprTaint(node.right, opts);
+      case "ConditionalExpression":
+        return exprTaint(node.consequent, opts) || exprTaint(node.alternate, opts);
+      case "AwaitExpression":
+      case "TSAsExpression":
+      case "TSNonNullExpression":
+      case "TypeCastExpression":
+        return exprTaint(node.expression || node.argument, opts);
+      case "CallExpression":
+      case "NewExpression": {
+        if (opts.ignoreShellSafe && isShellQuoteCall(node)) return null;
+        if (node.callee && node.callee.type === "MemberExpression") {
+          const bt = exprTaint(node.callee.object, opts);
+          if (bt) return bt;
+        }
+        for (const a of node.arguments || []) {
+          const t = exprTaint(a, opts);
+          if (t) return t;
+        }
+        return null;
+      }
+      case "ArrayExpression":
+        for (const el of node.elements || []) {
+          const t = exprTaint(el, opts);
+          if (t) return t;
+        }
+        return null;
+      case "SpreadElement":
+        return exprTaint(node.argument, opts);
+      default:
+        return null;
+    }
+  }
+
+  // Pass 1: collect local variable assignments & guards
+  walkScope(fn.body, (node) => {
+    if (node.type === "VariableDeclarator" && node.init) {
+      if (node.id.type === "Identifier") {
+        if (isShellQuoteCall(node.init)) {
+          shellSafeVars.add(node.id.name);
+          taint.delete(node.id.name);
+          const rawT = exprTaint(node.init, { ignoreShellSafe: false });
+          if (rawT) {
+            mitigations.push({
+              kind: "shlex_quote",
+              detail: snippet(code, node.init),
+              param: rawT,
+              line: node.loc ? node.loc.start.line : 0,
+            });
+          }
+        } else if (isPathBasenameCall(node.init)) {
+          pathSafeVars.add(node.id.name);
+          const rawT = exprTaint(node.init);
+          if (rawT) {
+            taint.set(node.id.name, rawT);
+            mitigations.push({
+              kind: "path_basename",
+              detail: snippet(code, node.init),
+              param: rawT,
+              line: node.loc ? node.loc.start.line : 0,
+            });
+          }
+        } else {
+          const t = exprTaint(node.init);
+          if (t) {
+            taint.set(node.id.name, t);
+            shellSafeVars.delete(node.id.name);
+            if (isPathResolveCall(node.init)) resolvedPathVars.add(node.id.name);
+            if (isHardcodedHostUrl(node.init)) hardcodedHostVars.add(node.id.name);
+            else hardcodedHostVars.delete(node.id.name);
+            if (
+              node.init.type === "NewExpression" &&
+              node.init.callee &&
+              node.init.callee.type === "Identifier" &&
+              node.init.callee.name === "URL"
+            ) {
+              parsedUrlVars.set(node.id.name, t);
+            }
+          }
+          const sec = secretSource(node.init);
+          if (sec) secretVars.set(node.id.name, sec);
+          else if (isRedactionCall(node.init)) {
+            secretVars.delete(node.id.name);
+            errorVars.delete(node.id.name);
+          }
+          const errS = errorStackSource(node.init);
+          if (errS) errorVars.set(node.id.name, errS);
+        }
+      } else if (node.id.type === "ObjectPattern") {
+        const baseT = exprTaint(node.init);
+        if (baseT) {
+          for (const prop of node.id.properties || []) {
+            if (prop.type === "ObjectProperty" && prop.value && prop.value.type === "Identifier") {
+              taint.set(prop.value.name, prop.value.name);
+            }
+          }
+        }
+      }
+    }
+
+    if (node.type === "IfStatement" && node.test) {
+      const test = node.test.type === "UnaryExpression" && node.test.operator === "!" ? node.test.argument : node.test;
+      // Allowlist: ALLOWED.includes(p) / ALLOWED.has(p) / [...].includes(p)
+      if (test.type === "CallExpression" && test.callee && test.callee.type === "MemberExpression") {
+        const prop = test.callee.property && test.callee.property.name;
+        if ((prop === "includes" || prop === "has") && test.arguments.length >= 1) {
+          const t = exprTaint(test.arguments[0]);
+          const obj = test.callee.object;
+          const isAllowObj =
+            obj.type === "ArrayExpression" ||
+            (obj.type === "Identifier" && (/^[A-Z0-9_]+$/.test(obj.name) || /allow|valid|safe|whitelist/i.test(obj.name)));
+          if (t && isAllowObj) {
+            // Check if checking hostname of a parsed URL -> url_host_allowlist
+            const arg0 = test.arguments[0];
+            const isHostCheck =
+              arg0.type === "MemberExpression" &&
+              arg0.property &&
+              (arg0.property.name === "hostname" || arg0.property.name === "host" || arg0.property.name === "origin");
+            mitigations.push({
+              kind: isHostCheck ? "url_host_allowlist" : "allowlist",
+              detail: snippet(code, test),
+              param: t,
+              line: node.loc ? node.loc.start.line : 0,
+            });
+          }
+        }
+        // Strict regex: /^[a-zA-Z0-9_-]+$/.test(p)
+        if (prop === "test" && test.arguments.length >= 1 && test.callee.object.type === "RegExpLiteral") {
+          const t = exprTaint(test.arguments[0]);
+          if (t && isStrictSafeRegex(test.callee.object.pattern)) {
+            mitigations.push({
+              kind: "regex_strict",
+              detail: snippet(code, test),
+              param: t,
+              line: node.loc ? node.loc.start.line : 0,
+            });
+          }
+        }
+        // Path confinement: resolved.startsWith(base) or path.relative(base, resolved).startsWith("..")
+        if (prop === "startsWith" && test.arguments.length >= 1) {
+          const recv = test.callee.object;
+          if (
+            recv.type === "CallExpression" &&
+            (memberChain(recv.callee) === "path.relative" || memberChain(recv.callee) === "relative")
+          ) {
+            const t = exprTaint(recv);
+            if (t && constStr(test.arguments[0]) === "..") {
+              mitigations.push({
+                kind: "path_confinement",
+                detail: snippet(code, test),
+                param: t,
+                line: node.loc ? node.loc.start.line : 0,
+              });
+            }
+          } else {
+            const isResolved =
+              (recv.type === "Identifier" && resolvedPathVars.has(recv.name)) ||
+              isPathResolveCall(recv);
+            const t = exprTaint(recv);
+            if (t && isResolved) {
+              mitigations.push({
+                kind: "path_confinement",
+                detail: snippet(code, test),
+                param: t,
+                line: node.loc ? node.loc.start.line : 0,
+              });
+            }
+          }
+        }
+      }
+      // Traversal check: p.includes("..") || path.isAbsolute(p)
+      if (node.test.type === "LogicalExpression" && node.test.operator === "||") {
+        const sides = [node.test.left, node.test.right];
+        let dotdot = null, isAbs = null;
+        for (const s of sides) {
+          if (s.type === "CallExpression" && s.callee && s.callee.type === "MemberExpression") {
+            const m = s.callee.property && s.callee.property.name;
+            if (m === "includes" && constStr(s.arguments[0]) === "..") dotdot = exprTaint(s.callee.object);
+            if (m === "isAbsolute" && s.arguments.length >= 1) isAbs = exprTaint(s.arguments[0]);
+            if (m === "startsWith" && constStr(s.arguments[0]) === "/") isAbs = exprTaint(s.callee.object);
+          } else if (s.type === "CallExpression" && memberChain(s.callee) === "isAbsolute" && s.arguments.length >= 1) {
+            isAbs = exprTaint(s.arguments[0]);
+          }
+        }
+        if (dotdot && isAbs && dotdot === isAbs) {
+          mitigations.push({
+            kind: "traversal_check",
+            detail: snippet(code, node.test),
+            param: dotdot,
+            line: node.loc ? node.loc.start.line : 0,
+          });
+        }
+      }
+      // Private IP / metadata SSRF guard check
+      const testSrc = snippet(code, node.test, 200);
+      if (/(isPrivate|isLoopback|169\.254\.|127\.0\.0\.|isInternalHost|blockPrivate)/i.test(testSrc)) {
+        const t = exprTaint(node.test);
+        mitigations.push({
+          kind: "private_ip_block",
+          detail: testSrc,
+          param: t,
+          line: node.loc ? node.loc.start.line : 0,
+        });
+      }
+    }
+  });
+
+  function mitigsBefore(line) {
+    return mitigations.filter((m) => !m.line || m.line <= line);
+  }
+
+  function makeCandidate(cwe, sinkKind, target, subcommand, role, param, exprNode, line, extraMitigs = []) {
+    return {
+      cwe,
+      tool,
+      site: {
+        kind: sinkKind,
+        binary: target,
+        binary_dynamic: false,
+        file: filePath,
+        line,
+        argv: [
+          { index: 0, is_literal: true, literal_value: target, tainted: false, source_param: null, role: "unknown", src: target },
+          {
+            index: 1,
+            is_literal: false,
+            literal_value: null,
+            tainted: true,
+            source_param: param,
+            role,
+            src: snippet(code, exprNode),
+          },
+        ],
+      },
+      subcommand,
+      subcommand_index: null,
+      mitigations: [...mitigsBefore(line), ...extraMitigs],
+      constrained_params: [...constrained],
+      via_wrapper: null,
+    };
+  }
+
+  const out = [];
+
+  // Pass 2: detect sinks
+  walkScope(fn.body, (node) => {
+    // --- CWE-200 / CWE-209: Trust boundaries & sensitive data / stack trace leaks ---
+    if (node.type === "ReturnStatement" && node.argument) {
+      const line = (node.loc && node.loc.start && node.loc.start.line) || fnLine;
+      const sec = secretSource(node.argument);
+      if (sec) {
+        const target = sec.startsWith("secret_file:") ? "secret_file" : "env";
+        out.push(makeCandidate("CWE-200", "return", target, null, "secret_leak", sec, node.argument, line));
+      }
+      const errS = errorStackSource(node.argument);
+      if (errS) {
+        out.push(makeCandidate("CWE-209", "return", "traceback", null, "error_leak", errS, node.argument, line));
+      }
+      return;
+    }
+
+    if (node.type !== "CallExpression") return;
+    const line = (node.loc && node.loc.start && node.loc.start.line) || fnLine;
+    const chain = memberChain(node.callee);
+    const last = chain.split(".").pop();
+    const args = node.arguments || [];
+
+    // --- CWE-78: Command Injection ---
+    // 1. child_process.exec / execSync / execAsync
+    if (SHELL_SINKS.has(last) && args.length >= 1) {
+      // Only treat bare `exec(...)` or `child_process/cp/childProcess.exec(...)` as shell exec;
+      // avoid RegExp.exec(str), db.exec(sql), mongoose Query.exec(), etc.
+      const isShellExec =
+        last !== "exec" ||
+        node.callee.type === "Identifier" ||
+        /^(child_process|childProcess|cp)\./.test(chain);
+      if (isShellExec) {
+        const cmdNode = args[0];
+        const rawT = exprTaint(cmdNode, { ignoreShellSafe: false });
+        const effT = exprTaint(cmdNode, { ignoreShellSafe: true });
+        if (rawT) {
+          const extra = effT ? [] : [{ kind: "shlex_quote", detail: "shell escape applied", param: rawT, line }];
+          out.push(makeCandidate("CWE-78", chain || last, "shell", null, "shell_cmd", rawT, cmdNode, line, extra));
+        }
+      }
+    }
+
+    // 2. spawn / execFile / execa with { shell: true }
+    if (SHELL_OPT_SINKS.has(last) && args.length >= 1) {
+      if (hasShellTrueOpt(args)) {
+        const taintedNode = args.find((a) => exprTaint(a, { ignoreShellSafe: false }));
+        if (taintedNode) {
+          const rawT = exprTaint(taintedNode, { ignoreShellSafe: false });
+          const effT = exprTaint(taintedNode, { ignoreShellSafe: true });
+          const extra = effT ? [] : [{ kind: "shlex_quote", detail: "shell escape applied", param: rawT, line }];
+          out.push(makeCandidate("CWE-78", `${chain || last}(shell: true)`, "shell", null, "shell_cmd", rawT, taintedNode, line, extra));
+        }
+      }
+      // 3. spawn("sh", ["-c", tainted])
+      const bin = constStr(args[0]);
+      if (bin && SHELL_BINARIES.has(bin.split("/").pop()) && args[1] && args[1].type === "ArrayExpression") {
+        const els = args[1].elements || [];
+        if (els.length >= 2 && SHELL_C_FLAGS.has(constStr(els[0]))) {
+          const cmdNode = els[1];
+          const rawT = exprTaint(cmdNode, { ignoreShellSafe: false });
+          const effT = exprTaint(cmdNode, { ignoreShellSafe: true });
+          if (rawT) {
+            const extra = effT ? [] : [{ kind: "shlex_quote", detail: "shell escape applied", param: rawT, line }];
+            out.push(makeCandidate("CWE-78", `${chain || last}(${bin} ${constStr(els[0])})`, "shell", null, "shell_cmd", rawT, cmdNode, line, extra));
+          }
+        }
+      }
+    }
+    // --- CWE-22: Path Traversal ---
+    const isFsObj =
+      node.callee.type === "Identifier" ||
+      /^(fs|fsp|fsPromises|fs\.promises|nodeFs|promises)\./.test(chain);
+    if (isFsObj && (FS_READ_SINKS.has(last) || FS_WRITE_SINKS.has(last)) && args.length >= 1) {
+      const op = FS_WRITE_SINKS.has(last) ? "write" : "read";
+      const targetArg = args[0];
+      const t = exprTaint(targetArg);
+      if (t) {
+        const extra =
+          isPathBasenameCall(targetArg) || (targetArg.type === "Identifier" && pathSafeVars.has(targetArg.name))
+            ? [{ kind: "path_basename", detail: "basename applied", param: t, line }]
+            : [];
+        out.push(makeCandidate("CWE-22", chain || last, "filesystem", op, "path_arg", t, targetArg, line, extra));
+      }
+    }
+    // --- CWE-918: SSRF ---
+    let ssrfUrlNode = null;
+    let ssrfKind = null;
+    if (
+      (node.callee.type === "Identifier" && (last === "fetch" || last === "nodeFetch" || last === "axios" || last === "got")) ||
+      chain === "globalThis.fetch" ||
+      chain === "window.fetch"
+    ) {
+      if (args.length >= 1) {
+        ssrfUrlNode = args[0];
+        ssrfKind = chain || last;
+      }
+    } else if (node.callee.type === "MemberExpression" && HTTP_METHODS.has(last)) {
+      const rootObj = chain.split(".")[0];
+      if (HTTP_CLIENTS.has(rootObj) && args.length >= 1) {
+        ssrfUrlNode = args[0];
+        ssrfKind = chain;
+      }
+    }
+    if (ssrfUrlNode && ssrfKind && !isHardcodedHostUrl(ssrfUrlNode)) {
+      const t = exprTaint(ssrfUrlNode);
+      if (t) {
+        out.push(makeCandidate("CWE-918", ssrfKind, "http", null, "url_arg", t, ssrfUrlNode, line));
+      }
+    }
+  });
+
+  return out;
+}
+
+module.exports = { analyzeFunctionQ3 };

@@ -15,6 +15,7 @@ const fs = require("fs");
 const parser = require("@babel/parser");
 const traverseMod = require("@babel/traverse");
 const traverse = traverseMod.default || traverseMod;
+const q3Extract = require("./q3_extract");
 
 const SINKS = {
   // callee name -> index of the argv array argument
@@ -2000,7 +2001,10 @@ function analyzeOne(filePath, fixedWrappers) {
   const inheritedGuards = computePrivateInheritedGuards(ast);
   const fileSchemas = collectFileSchemas(ast);
   for (const { fn, isMcpTool } of collectHandlers(ast, fixedWrappers || {}, fixedCalls)) {
-    try { out.push(...analyzeFunction(code, fn, isMcpTool, fixedCalls, inheritedGuards.get(fn) || [], fileSchemas)); }
+    try {
+      out.push(...analyzeFunction(code, fn, isMcpTool, fixedCalls, inheritedGuards.get(fn) || [], fileSchemas));
+      out.push(...q3Extract.analyzeFunctionQ3(code, fn, isMcpTool, filePath, REACHABLE, fileSchemas));
+    }
     catch (e) { fnErrors.push(`${fn.__name || "<fn>"}: ${String(e)}`); }
   }
   return { candidates: out, fnErrors };

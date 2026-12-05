@@ -201,8 +201,272 @@ class ElemVerdict:
     reason: str = ""                  # why cleared (for verify-fix / audit)
 
 
+def _reach_confidence(cand: Candidate) -> Confidence:
+    reachable = cand.tool.is_mcp_tool or cand.tool.tool_reachable
+    resolved = cand.tool.is_mcp_tool or cand.tool.reach_grade == "resolved"
+    return Confidence.HIGH if (reachable and resolved) else Confidence.MEDIUM
+
+
+def _append_reach_chain(cand: Candidate, taint_path: list[str]) -> None:
+    if not cand.tool.is_mcp_tool and cand.tool.tool_reachable and cand.tool.reach_chain:
+        taint_path.append(
+            f"reachable from tool: {' -> '.join(cand.tool.reach_chain)} "
+            f"[{cand.tool.reach_grade}]"
+        )
+
+
+def _has_mitigation(cand: Candidate, kinds: set[str], source_param: Optional[str]) -> Optional[Mitigation]:
+    for m in cand.mitigations:
+        if m.kind in kinds and (m.param is None or m.param == source_param):
+            return m
+    return None
+
+
+def _analyze_cwe78(cand: Candidate) -> list[ElemVerdict]:
+    """CWE-78: OS Command Injection via shell invocation or string interpolation."""
+    out: list[ElemVerdict] = []
+    target = cand.site.binary or "shell"
+    for el in cand.site.argv:
+        if not el.tainted or el.index == 0:
+            continue
+        role = el.role if el.role != Role.UNKNOWN else Role.SHELL_CMD
+        if el.source_param in cand.constrained_params:
+            out.append(ElemVerdict(
+                el.source_param, role, target, cand.subcommand, "cleared",
+                reason="schema enum/Literal constraint on the parameter",
+            ))
+            continue
+        m = _has_mitigation(cand, {"allowlist", "shlex_quote", "regex_strict"}, el.source_param)
+        if m is not None:
+            out.append(ElemVerdict(
+                el.source_param, role, target, cand.subcommand, "cleared",
+                reason=f"command injection guard ({m.kind}): {m.detail or m.kind}",
+            ))
+            continue
+
+        conf = _reach_confidence(cand)
+        taint_path = [
+            f"param '{el.source_param}'",
+            f"command ({role.value}) = {el.src}",
+            f"{cand.site.kind}(...)",
+        ]
+        _append_reach_chain(cand, taint_path)
+        fix = (
+            "pass an argument list with shell=False (Python) or execFile/spawn without "
+            "shell: true (Node.js) instead of interpolating untrusted input into a shell command"
+        )
+        out.append(ElemVerdict(
+            el.source_param, role, target, cand.subcommand, "finding",
+            finding=Finding(
+                tool_name=cand.tool.name,
+                source_param=el.source_param,
+                exec_site=f"{cand.site.file}:{cand.site.line}",
+                binary=target,
+                subcommand=cand.subcommand,
+                dangerous_options=[cand.site.kind],
+                effect=Effect.CODE_EXEC,
+                role=role,
+                mitigations_seen=list(cand.mitigations),
+                confidence=conf,
+                evidence=Evidence(taint_path=taint_path),
+                suggested_fix=fix,
+                cwe="CWE-78",
+            ),
+        ))
+    return out
+
+
+def _analyze_cwe22(cand: Candidate) -> list[ElemVerdict]:
+    """CWE-22: Path Traversal on filesystem sinks."""
+    out: list[ElemVerdict] = []
+    target = cand.site.binary or "filesystem"
+    effect = Effect.FILE_WRITE if cand.subcommand == "write" else Effect.FILE_READ
+    for el in cand.site.argv:
+        if not el.tainted or el.index == 0:
+            continue
+        role = el.role if el.role != Role.UNKNOWN else Role.PATH_ARG
+        if el.source_param in cand.constrained_params:
+            out.append(ElemVerdict(
+                el.source_param, role, target, cand.subcommand, "cleared",
+                reason="schema enum/Literal constraint on the parameter",
+            ))
+            continue
+        m = _has_mitigation(
+            cand,
+            {"allowlist", "path_confinement", "path_basename", "traversal_check"},
+            el.source_param,
+        )
+        if m is not None:
+            out.append(ElemVerdict(
+                el.source_param, role, target, cand.subcommand, "cleared",
+                reason=f"path traversal guard ({m.kind}): {m.detail or m.kind}",
+            ))
+            continue
+
+        conf = _reach_confidence(cand)
+        taint_path = [
+            f"param '{el.source_param}'",
+            f"path ({role.value}) = {el.src}",
+            f"{cand.site.kind}(...)",
+        ]
+        _append_reach_chain(cand, taint_path)
+        fix = (
+            "resolve the path against an explicit allowed base directory and verify "
+            "containment (e.g. resolved.is_relative_to(base) in Python or "
+            "path.resolve(base, p).startsWith(base + path.sep) in Node.js)"
+        )
+        out.append(ElemVerdict(
+            el.source_param, role, target, cand.subcommand, "finding",
+            finding=Finding(
+                tool_name=cand.tool.name,
+                source_param=el.source_param,
+                exec_site=f"{cand.site.file}:{cand.site.line}",
+                binary=target,
+                subcommand=cand.subcommand,
+                dangerous_options=[cand.site.kind],
+                effect=effect,
+                role=role,
+                mitigations_seen=list(cand.mitigations),
+                confidence=conf,
+                evidence=Evidence(taint_path=taint_path),
+                suggested_fix=fix,
+                cwe="CWE-22",
+            ),
+        ))
+    return out
+
+
+def _analyze_cwe918(cand: Candidate) -> list[ElemVerdict]:
+    """CWE-918: Server-Side Request Forgery (SSRF) on outbound HTTP sinks."""
+    out: list[ElemVerdict] = []
+    target = cand.site.binary or "http"
+    for el in cand.site.argv:
+        if not el.tainted or el.index == 0:
+            continue
+        role = el.role if el.role != Role.UNKNOWN else Role.URL_ARG
+        if el.source_param in cand.constrained_params:
+            out.append(ElemVerdict(
+                el.source_param, role, target, cand.subcommand, "cleared",
+                reason="schema enum/Literal constraint on the parameter",
+            ))
+            continue
+        m = _has_mitigation(
+            cand,
+            {"allowlist", "url_host_allowlist", "private_ip_block"},
+            el.source_param,
+        )
+        if m is not None:
+            out.append(ElemVerdict(
+                el.source_param, role, target, cand.subcommand, "cleared",
+                reason=f"SSRF guard ({m.kind}): {m.detail or m.kind}",
+            ))
+            continue
+
+        conf = _reach_confidence(cand)
+        taint_path = [
+            f"param '{el.source_param}'",
+            f"url ({role.value}) = {el.src}",
+            f"{cand.site.kind}(...)",
+        ]
+        _append_reach_chain(cand, taint_path)
+        fix = (
+            "validate the URL scheme (https only) and enforce an explicit hostname allowlist "
+            "or block private/loopback/link-local IP ranges after DNS resolution"
+        )
+        out.append(ElemVerdict(
+            el.source_param, role, target, cand.subcommand, "finding",
+            finding=Finding(
+                tool_name=cand.tool.name,
+                source_param=el.source_param,
+                exec_site=f"{cand.site.file}:{cand.site.line}",
+                binary=target,
+                subcommand=cand.subcommand,
+                dangerous_options=[cand.site.kind],
+                effect=Effect.SSRF,
+                role=role,
+                mitigations_seen=list(cand.mitigations),
+                confidence=conf,
+                evidence=Evidence(taint_path=taint_path),
+                suggested_fix=fix,
+                cwe="CWE-918",
+            ),
+        ))
+    return out
+
+
+def _analyze_info_leak(cand: Candidate) -> list[ElemVerdict]:
+    """CWE-200 / CWE-209: Sensitive data or raw error/traceback leak in MCP tool output."""
+    # Only flag leaks at the MCP trust boundary (the MCP tool handler itself),
+    # not internal helpers that return tokens/clients to other server functions.
+    if not cand.tool.is_mcp_tool:
+        return []
+    out: list[ElemVerdict] = []
+    target = cand.site.binary or ("traceback" if cand.cwe == "CWE-209" else "sensitive_data")
+    default_role = Role.ERROR_LEAK if cand.cwe == "CWE-209" else Role.SECRET_LEAK
+    for el in cand.site.argv:
+        if not el.tainted or el.index == 0:
+            continue
+        role = el.role if el.role != Role.UNKNOWN else default_role
+        m = _has_mitigation(cand, {"secret_redaction", "allowlist"}, el.source_param)
+        if m is not None:
+            out.append(ElemVerdict(
+                el.source_param, role, target, cand.subcommand, "cleared",
+                reason=f"data-boundary guard ({m.kind}): {m.detail or m.kind}",
+            ))
+            continue
+
+        conf = _reach_confidence(cand)
+        if cand.cwe == "CWE-209" and conf == Confidence.HIGH:
+            conf = Confidence.MEDIUM
+        taint_path = [
+            f"source '{el.source_param or target}'",
+            f"output ({role.value}) = {el.src}",
+            f"{cand.site.kind}(...)",
+        ]
+        _append_reach_chain(cand, taint_path)
+        if cand.cwe == "CWE-209":
+            fix = (
+                "log detailed stack traces server-side and return a generic, "
+                "sanitized error message to the MCP client/model"
+            )
+        else:
+            fix = (
+                "do not return raw environment maps, credentials, or secret files "
+                "to the MCP client; expose only an explicit allowlist of non-sensitive fields "
+                "and redact secrets before returning"
+            )
+        out.append(ElemVerdict(
+            el.source_param, role, target, cand.subcommand, "finding",
+            finding=Finding(
+                tool_name=cand.tool.name,
+                source_param=el.source_param,
+                exec_site=f"{cand.site.file}:{cand.site.line}",
+                binary=target,
+                subcommand=cand.subcommand,
+                dangerous_options=[cand.site.kind],
+                effect=Effect.INFO_LEAK,
+                role=role,
+                mitigations_seen=list(cand.mitigations),
+                confidence=conf,
+                evidence=Evidence(taint_path=taint_path),
+                suggested_fix=fix,
+                cwe=cand.cwe,
+            ),
+        ))
+    return out
+
+
 def analyze(cand: Candidate) -> list[ElemVerdict]:
-    """Per tainted argv element: a finding, or a cleared verdict with its reason."""
+    """Per tainted sink element: a finding, or a cleared verdict with its reason."""
+    if cand.cwe == "CWE-78":
+        return _analyze_cwe78(cand)
+    if cand.cwe == "CWE-22":
+        return _analyze_cwe22(cand)
+    if cand.cwe == "CWE-918":
+        return _analyze_cwe918(cand)
+    if cand.cwe in ("CWE-200", "CWE-209"):
+        return _analyze_info_leak(cand)
+
     spec = kb.lookup(cand.site.binary or "")
     if spec is None:
         return []
@@ -375,5 +639,5 @@ def detect(cand: Candidate) -> list[Finding]:
     findings = [v.finding for v in analyze(cand) if v.status == "finding" and v.finding]
     seen = {}
     for f in findings:
-        seen[(f.exec_site, f.source_param, f.role)] = f
+        seen[(f.cwe, f.exec_site, f.source_param, f.role)] = f
     return list(seen.values())

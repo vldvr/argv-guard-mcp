@@ -94,6 +94,7 @@ def _candidate_from_json(d: dict) -> Candidate:
         subcommand_index=d.get("subcommand_index"),
         mitigations=mitig, constrained_params=set(d.get("constrained_params", [])),
         wrapper=_policy_from_json(d.get("via_wrapper")),
+        cwe=d.get("cwe", "CWE-88"),
     )
 
 

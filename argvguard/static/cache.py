@@ -20,7 +20,7 @@ from typing import Optional
 from ..model import ArgvElem, ExecSite, Mitigation, Role, Tool, WrapperPolicy
 from .base import Candidate
 
-_CACHE_SCHEMA_VERSION = 1
+_CACHE_SCHEMA_VERSION = 2
 
 
 @lru_cache(maxsize=1)
@@ -33,9 +33,11 @@ def engine_fingerprint() -> str:
     watched = [
         pkg_root / "static" / "python_backend.py",
         pkg_root / "static" / "python_reach.py",
+        pkg_root / "static" / "python_q3.py",
         pkg_root / "static" / "tsjs_backend.py",
         pkg_root / "static" / "detect.py",
         repo_root / "tsjs" / "extract.js",
+        repo_root / "tsjs" / "q3_extract.js",
     ]
     kb_dir = pkg_root / "kb" / "data"
     if kb_dir.is_dir():
@@ -106,6 +108,7 @@ def _cand_to_dict(c: Candidate) -> dict:
             for m in c.mitigations
         ],
         "constrained_params": sorted(c.constrained_params),
+        "cwe": c.cwe,
         "wrapper": (
             {
                 "name": c.wrapper.name,
@@ -182,6 +185,7 @@ def _cand_from_dict(d: dict) -> Candidate:
         mitigations=mitigs,
         constrained_params=set(d.get("constrained_params", [])),
         wrapper=wrapper,
+        cwe=d.get("cwe", "CWE-88"),
     )
 
 

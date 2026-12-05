@@ -126,7 +126,169 @@ _RULES = {
             "security-severity": "7.5",
         },
     },
+    "shell_cmd": {
+        "id": "argv-guard/cwe-78/shell-injection",
+        "name": "CommandInjectionShell",
+        "shortDescription": {
+            "text": "OS command injection via shell invocation or string interpolation (CWE-78)",
+        },
+        "fullDescription": {
+            "text": (
+                "A tool-controlled value flows into a shell-executed command "
+                "(such as subprocess with shell=True, os.system, child_process.exec, "
+                "or sh -c) without safe quoting or an allowlist."
+            ),
+        },
+        "help": {
+            "text": (
+                "Pass an argv array with shell=False (Python) or execFile/spawn "
+                "without shell: true (Node.js) instead of invoking a shell."
+            ),
+            "markdown": (
+                "Pass an argument list with `shell=False` (Python) or `execFile`/`spawn` "
+                "without `shell: true` (Node.js) instead of invoking a shell."
+            ),
+        },
+        "defaultConfiguration": {"level": "error"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-78", "mcp"],
+            "precision": "high",
+            "problem.severity": "error",
+            "security-severity": "9.0",
+        },
+    },
+    "path_arg": {
+        "id": "argv-guard/cwe-22/path-traversal",
+        "name": "PathTraversal",
+        "shortDescription": {
+            "text": "Path traversal via unvalidated filesystem path parameter (CWE-22)",
+        },
+        "fullDescription": {
+            "text": (
+                "A tool-controlled value reaches a filesystem read, write, or delete "
+                "operation without path confinement against an allowed base directory."
+            ),
+        },
+        "help": {
+            "text": (
+                "Resolve the target path against an allowed base directory and verify "
+                "containment before accessing the filesystem."
+            ),
+            "markdown": (
+                "Resolve the target path against an allowed base directory and verify "
+                "containment (e.g. `resolved.is_relative_to(base)` or `path.resolve`)."
+            ),
+        },
+        "defaultConfiguration": {"level": "error"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-22", "mcp"],
+            "precision": "high",
+            "problem.severity": "error",
+            "security-severity": "7.5",
+        },
+    },
+    "url_arg": {
+        "id": "argv-guard/cwe-918/ssrf",
+        "name": "ServerSideRequestForgery",
+        "shortDescription": {
+            "text": "Server-Side Request Forgery (SSRF) via unvalidated URL parameter (CWE-918)",
+        },
+        "fullDescription": {
+            "text": (
+                "A tool-controlled URL or host reaches an outbound HTTP client without "
+                "an explicit host allowlist or private/loopback IP blocking."
+            ),
+        },
+        "help": {
+            "text": (
+                "Restrict outbound requests to an explicit hostname allowlist or block "
+                "private, loopback, and link-local IP addresses."
+            ),
+            "markdown": (
+                "Restrict outbound requests to an explicit hostname allowlist or block "
+                "private, loopback, and link-local IP addresses."
+            ),
+        },
+        "defaultConfiguration": {"level": "error"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-918", "mcp"],
+            "precision": "high",
+            "problem.severity": "error",
+            "security-severity": "7.5",
+        },
+    },
+    "secret_leak": {
+        "id": "argv-guard/cwe-200/sensitive-data-leak",
+        "name": "SensitiveDataLeak",
+        "shortDescription": {
+            "text": "Sensitive environment or credential data returned by MCP tool (CWE-200)",
+        },
+        "fullDescription": {
+            "text": (
+                "An MCP tool handler returns raw environment variables, credentials, "
+                "or sensitive files to the model/client across a trust boundary without redaction."
+            ),
+        },
+        "help": {
+            "text": (
+                "Expose only an explicit allowlist of non-sensitive fields and redact "
+                "secrets before returning tool output."
+            ),
+            "markdown": (
+                "Expose only an explicit allowlist of non-sensitive fields and redact "
+                "secrets before returning tool output."
+            ),
+        },
+        "defaultConfiguration": {"level": "warning"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-200", "mcp"],
+            "precision": "high",
+            "problem.severity": "warning",
+            "security-severity": "6.5",
+        },
+    },
+    "error_leak": {
+        "id": "argv-guard/cwe-209/error-info-leak",
+        "name": "ErrorInfoLeak",
+        "shortDescription": {
+            "text": "Raw stack trace or internal error details returned by MCP tool (CWE-209)",
+        },
+        "fullDescription": {
+            "text": (
+                "An MCP tool handler returns a raw traceback or exception stack to the "
+                "client/model, exposing internal paths, implementation details, or secrets."
+            ),
+        },
+        "help": {
+            "text": (
+                "Log full tracebacks server-side and return a generic, sanitized error "
+                "message from the MCP tool."
+            ),
+            "markdown": (
+                "Log full tracebacks server-side and return a generic, sanitized error "
+                "message from the MCP tool."
+            ),
+        },
+        "defaultConfiguration": {"level": "warning"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-209", "mcp"],
+            "precision": "medium",
+            "problem.severity": "warning",
+            "security-severity": "5.0",
+        },
+    },
 }
+
+_CANONICAL_RULE_ORDER = (
+    "positional",
+    "option_value",
+    "option_form",
+    "shell_cmd",
+    "path_arg",
+    "url_arg",
+    "secret_leak",
+    "error_leak",
+)
 
 
 def _split_exec_site(exec_site: str) -> tuple[str, int]:
@@ -156,6 +318,7 @@ def _relative_uri(file_path: str, root: Optional[str]) -> str:
 
 
 def _fingerprint(uri: str, d: dict) -> str:
+    cwe = d.get("cwe", "CWE-88")
     parts = [
         uri,
         str(d.get("tool") or ""),
@@ -164,15 +327,43 @@ def _fingerprint(uri: str, d: dict) -> str:
         str(d.get("subcommand") or ""),
         str(d.get("role") or ""),
     ]
+    if cwe != "CWE-88":
+        parts.append(str(cwe))
     return hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()[:32]
 
 
 def _format_message(d: dict) -> str:
-    sub = f" {d['subcommand']}" if d.get("subcommand") else ""
-    opts = ", ".join(d.get("dangerous_options") or [])
+    cwe = d.get("cwe", "CWE-88")
     param = d.get("param") or "<unknown>"
+    opts = ", ".join(d.get("dangerous_options") or [])
+    if cwe == "CWE-78":
+        return (
+            f"Command injection ({cwe}) in '{d['tool']}': "
+            f"parameter '{param}' reaches shell sink '{opts or d['binary']}'. "
+            f"Fix: {d['suggested_fix']}"
+        )
+    if cwe == "CWE-22":
+        return (
+            f"Path traversal ({cwe}) in '{d['tool']}': "
+            f"parameter '{param}' reaches filesystem sink '{opts or d['binary']}' ({d['effect']}). "
+            f"Fix: {d['suggested_fix']}"
+        )
+    if cwe == "CWE-918":
+        return (
+            f"SSRF ({cwe}) in '{d['tool']}': "
+            f"parameter '{param}' controls outbound request target in '{opts or d['binary']}'. "
+            f"Fix: {d['suggested_fix']}"
+        )
+    if cwe in ("CWE-200", "CWE-209"):
+        label = "Error info leak" if cwe == "CWE-209" else "Sensitive data leak"
+        return (
+            f"{label} ({cwe}) in '{d['tool']}': "
+            f"'{param}' flows into tool output via '{opts or d['binary']}'. "
+            f"Fix: {d['suggested_fix']}"
+        )
+    sub = f" {d['subcommand']}" if d.get("subcommand") else ""
     return (
-        f"Argument injection ({d.get('cwe', 'CWE-88')}) in '{d['tool']}': "
+        f"Argument injection ({cwe}) in '{d['tool']}': "
         f"parameter '{param}' reaches '{d['binary']}{sub}' as {d['role']}. "
         f"Dangerous options: {opts} ({d['effect']}). "
         f"Fix: {d['suggested_fix']}"
@@ -181,10 +372,12 @@ def _format_message(d: dict) -> str:
 
 def build_sarif(candidates: list[Candidate], analyzed: int, failed: int,
                 root: Optional[str] = None,
-                reachable_only: bool = False) -> dict:
+                reachable_only: bool = False,
+                cwes: Optional[set[str]] = None) -> dict:
     """Build a SARIF 2.1.0 log dict from scan candidates."""
     report = json_report.build_report(
-        candidates, analyzed, failed, root=root, reachable_only=reachable_only
+        candidates, analyzed, failed, root=root,
+        reachable_only=reachable_only, cwes=cwes,
     )
 
     results: list[dict] = []
@@ -235,7 +428,7 @@ def build_sarif(candidates: list[Candidate], analyzed: int, failed: int,
 
     # Always include all canonical rules so Code Scanning sees a stable taxonomy
     # even on clean scans with 0 findings.
-    rules = [_RULES[k] for k in ("positional", "option_value", "option_form")]
+    rules = [_RULES[k] for k in _CANONICAL_RULE_ORDER]
 
     invocation: dict = {
         "executionSuccessful": failed == 0,
@@ -271,8 +464,12 @@ def build_sarif(candidates: list[Candidate], analyzed: int, failed: int,
 
 def render(candidates: list[Candidate], analyzed: int, failed: int,
            root: Optional[str] = None, indent: Optional[int] = 2,
-           reachable_only: bool = False) -> str:
+           reachable_only: bool = False,
+           cwes: Optional[set[str]] = None) -> str:
     return json.dumps(
-        build_sarif(candidates, analyzed, failed, root=root, reachable_only=reachable_only),
+        build_sarif(
+            candidates, analyzed, failed, root=root,
+            reachable_only=reachable_only, cwes=cwes,
+        ),
         indent=indent,
     )

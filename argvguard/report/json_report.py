@@ -62,7 +62,8 @@ def _binary_key(cand: Candidate) -> str:
 
 def build_report(candidates: list[Candidate], analyzed: int, failed: int,
                  root: Optional[str] = None,
-                 reachable_only: bool = False) -> dict:
+                 reachable_only: bool = False,
+                 cwes: Optional[set[str]] = None) -> dict:
     """Aggregate a scan into a JSON-serializable dict.
 
     `failed > 0` means some files could not be fully analyzed — the harness must
@@ -70,19 +71,22 @@ def build_report(candidates: list[Candidate], analyzed: int, failed: int,
     """
     findings: list[dict] = []
     cleared = 0
-    # exec-site histogram: binary -> (total sites, is-KB-covered, tool sites)
+    # exec-site histogram (CWE-88 subprocess sites): binary -> counts
     site_counts: Counter[str] = Counter()
     tool_site_counts: Counter[str] = Counter()      # exec site IS in a tool entry point
     reachable_site_counts: Counter[str] = Counter()  # entry point OR reached from one
 
     for c in candidates:
-        key = _binary_key(c)
-        site_counts[key] += 1
+        if cwes is not None and c.cwe not in cwes:
+            continue
         is_reachable = c.tool.is_mcp_tool or c.tool.tool_reachable
-        if c.tool.is_mcp_tool:
-            tool_site_counts[key] += 1
-        if is_reachable:
-            reachable_site_counts[key] += 1
+        if c.cwe == "CWE-88":
+            key = _binary_key(c)
+            site_counts[key] += 1
+            if c.tool.is_mcp_tool:
+                tool_site_counts[key] += 1
+            if is_reachable:
+                reachable_site_counts[key] += 1
         if reachable_only and not is_reachable:
             continue
         for v in detect.analyze(c):
@@ -96,15 +100,17 @@ def build_report(candidates: list[Candidate], analyzed: int, failed: int,
             elif v.status == "cleared":
                 cleared += 1
 
-    # dedupe findings the same way detect.detect does (exec_site, param, role),
+    # dedupe findings the same way detect.detect does (cwe, exec_site, param, role),
     # keeping the first — analyze can emit the same site twice across candidates.
     seen = {}
     for d in findings:
-        seen.setdefault((d["exec_site"], d["param"], d["role"]), d)
+        seen.setdefault((d["cwe"], d["exec_site"], d["param"], d["role"]), d)
     deduped = list(seen.values())
 
     sev_order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
     deduped.sort(key=lambda d: (sev_order.get(d["severity"], 9), d["exec_site"]))
+
+    cwe_counts = Counter(d["cwe"] for d in deduped)
 
     exec_binaries = []
     for b, n in site_counts.most_common():
@@ -125,6 +131,7 @@ def build_report(candidates: list[Candidate], analyzed: int, failed: int,
         "findings": deduped,
         "finding_count": len(deduped),
         "cleared_count": cleared,
+        "cwe_counts": dict(sorted(cwe_counts.items())),
         "exec_binaries": exec_binaries,
     }
     if root is not None:
@@ -134,8 +141,12 @@ def build_report(candidates: list[Candidate], analyzed: int, failed: int,
 
 def render(candidates: list[Candidate], analyzed: int, failed: int,
            root: Optional[str] = None, indent: Optional[int] = 2,
-           reachable_only: bool = False) -> str:
+           reachable_only: bool = False,
+           cwes: Optional[set[str]] = None) -> str:
     return json.dumps(
-        build_report(candidates, analyzed, failed, root, reachable_only=reachable_only),
+        build_report(
+            candidates, analyzed, failed, root,
+            reachable_only=reachable_only, cwes=cwes,
+        ),
         indent=indent,
     )
