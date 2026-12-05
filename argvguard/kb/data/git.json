@@ -36,6 +36,58 @@
         {"flag": "--output", "forms": ["--output="], "effect": "file_write",
          "note": "writes diff output to an arbitrary path (verified: git diff --output=)"}
       ]
+    },
+    "checkout": {
+      "dangerous_options": [
+        {"flag": "--force", "forms": ["-f", "--force"], "effect": "file_write",
+         "note": "overwrites local uncommitted changes/files in the working tree"},
+        {"flag": "--pathspec-from-file", "forms": ["--pathspec-from-file="], "effect": "file_read",
+         "note": "reads pathspecs from an attacker-chosen local file (verified: git 2.50.1)"}
+      ]
+    },
+    "branch": {
+      "dangerous_options": [
+        {"flag": "--delete", "forms": ["-d", "-D", "--delete"], "effect": "config_override",
+         "note": "deletes branches when injected into a branch command"},
+        {"flag": "--force", "forms": ["-f", "--force"], "effect": "config_override",
+         "note": "forces branch reset/overwrite"},
+        {"flag": "--move", "forms": ["-m", "-M", "--move"], "effect": "config_override",
+         "note": "renames or overwrites existing branches"}
+      ]
+    },
+    "grep": {
+      "dangerous_options": [
+        {"flag": "--open-files-in-pager", "forms": ["-O", "--open-files-in-pager="], "effect": "code_exec",
+         "note": "executes an attacker-chosen pager command on matched files (verified: git 2.50.1)"},
+        {"flag": "--file", "forms": ["-f", "--file="], "effect": "file_read",
+         "note": "reads search patterns from an attacker-chosen local file"}
+      ]
+    },
+    "archive": {
+      "dangerous_options": [
+        {"flag": "--exec", "forms": ["--exec="], "effect": "code_exec",
+         "note": "runs an arbitrary command as git-upload-archive with --remote (verified: git 2.50.1)"},
+        {"flag": "--output", "forms": ["-o", "--output="], "effect": "file_write",
+         "note": "writes archive output to an attacker-chosen file (verified: git 2.50.1)"}
+      ]
+    },
+    "push": {
+      "dangerous_options": [
+        {"flag": "--receive-pack", "forms": ["--receive-pack=", "--exec="], "effect": "code_exec",
+         "note": "runs an arbitrary command as git-receive-pack (verified: git 2.50.1)"}
+      ]
+    },
+    "pull": {
+      "dangerous_options": [
+        {"flag": "--upload-pack", "forms": ["--upload-pack="], "effect": "code_exec",
+         "note": "runs an arbitrary command as git-upload-pack (verified: git 2.50.1)"}
+      ]
+    },
+    "ls-remote": {
+      "dangerous_options": [
+        {"flag": "--upload-pack", "forms": ["--upload-pack=", "--exec="], "effect": "code_exec",
+         "note": "runs an arbitrary command as git-upload-pack (verified: git 2.50.1)"}
+      ]
     }
   },
   "global_tricks": [
@@ -54,6 +106,13 @@
     "commit": ["-m", "--message"],
     "log": ["-n", "--max-count", "-L", "--since", "--until", "--author", "--committer"],
     "show": ["-L"],
-    "diff": ["-L"]
+    "diff": ["-L"],
+    "checkout": ["-b", "-B", "--orphan", "--conflict", "--pathspec-from-file"],
+    "branch": ["--format", "--sort", "--contains", "--no-contains", "--merged", "--no-merged", "--points-at", "-u", "--set-upstream-to"],
+    "grep": ["-e", "-f", "--max-depth", "-A", "-B", "-C", "--threads", "--parent-basename"],
+    "archive": ["-o", "--output", "--format", "--prefix", "--remote", "--exec"],
+    "push": ["--receive-pack", "--exec", "-o", "--push-option", "--repo"],
+    "pull": ["--upload-pack", "--depth", "-s", "--strategy", "-X", "--strategy-option"],
+    "ls-remote": ["--upload-pack", "--exec", "--sort"]
   }
 }

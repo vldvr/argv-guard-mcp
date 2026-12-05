@@ -11,7 +11,6 @@ import json
 import os.path
 import shutil
 import subprocess
-import tempfile
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -98,7 +97,8 @@ def _candidate_from_json(d: dict) -> Candidate:
     )
 
 
-def _run_extractor(args: list[str]) -> tuple[Optional[dict], Optional[str]]:
+def _run_extractor(args: list[str], stdin_data: Optional[str] = None,
+                   timeout: int = 60) -> tuple[Optional[dict], Optional[str]]:
     node = node_available()
     if not node:
         return None, "Node.js not found on PATH"
@@ -109,7 +109,8 @@ def _run_extractor(args: list[str]) -> tuple[Optional[dict], Optional[str]]:
     try:
         proc = subprocess.run(
             [node, str(_EXTRACTOR), *args],
-            capture_output=True, text=True, timeout=60,
+            input=stdin_data,
+            capture_output=True, text=True, timeout=timeout,
             cwd=str(_EXTRACTOR.parent),  # so require() resolves node_modules
         )
     except (OSError, subprocess.TimeoutExpired) as e:
@@ -294,15 +295,36 @@ def collect_registry(paths: list[Path]) -> dict:
     WEAKEST is kept, so a validated copy never masks an unvalidated one. `errors`
     counts files whose collect pass failed (a lost wrapper could hide a sink).
     """
+    if not paths:
+        return {"wrappers": {}, "guards": {}, "errors": 0,
+                "reachable": {}, "fixed_wrappers": {},
+                "guard_wrappers": {}, "argv_helpers": {}, "return_deps": {}}
+
     raw: dict[str, list[dict]] = {}   # name -> [ {binIdx, argvIdx, forwards, ownPolicy}, ... ]
     guards: dict[str, dict] = {}
+    guard_calls_raw: dict[str, list[list[dict]]] = {}
+    argv_helpers_raw: dict[str, list[dict]] = {}
+    return_deps_raw: dict[str, list[list[int]]] = {}
     reach_by_file: list[dict] = []
     fixed_by_file: dict[str, dict] = {}
     errors = 0
-    for p in paths:
-        data, err = _run_extractor([str(p.resolve()), "--collect"])
+    resolved = [str(p.resolve()) for p in paths]
+    batch_timeout = max(60, min(300, len(resolved) * 2))
+    batch, _err = _run_extractor(
+        ["--batch"],
+        stdin_data=json.dumps({"mode": "collect", "files": resolved}),
+        timeout=batch_timeout,
+    )
+    if batch is None:
+        errors = len(resolved)
+        results: dict[str, dict] = {}
+    else:
+        results = batch.get("results") or {}
+    for rpath in resolved:
+        data = results.get(rpath)
         if data is None or data.get("error"):
-            errors += 1
+            if batch is not None:
+                errors += 1
             continue
         for name, w in (data.get("wrappers") or {}).items():
             raw.setdefault(name, []).append(w)
@@ -313,7 +335,13 @@ def collect_registry(paths: list[Path]) -> dict:
         if data.get("reach"):
             reach_by_file.append(data["reach"])
         if data.get("fixedWrappers"):
-            fixed_by_file[str(p.resolve())] = data["fixedWrappers"]
+            fixed_by_file[rpath] = data["fixedWrappers"]
+        for name, calls in (data.get("guardCalls") or {}).items():
+            guard_calls_raw.setdefault(name, []).append(calls)
+        for name, helper in (data.get("argvHelpers") or {}).items():
+            argv_helpers_raw.setdefault(name, []).append(helper)
+        for name, deps in (data.get("returnDeps") or {}).items():
+            return_deps_raw.setdefault(name, []).append(deps)
 
     memo: dict[str, Optional[dict]] = {}
 
@@ -366,8 +394,72 @@ def collect_registry(paths: list[Path]) -> dict:
                     local[binding["offset"]] = wrapper
         if local:
             fixed_wrappers[file] = local
+    # Transitive fixpoint for custom guard wrappers (e.g. assertOperandsNotFlagLike
+    # calling assertNotFlagLike on params.name, params.chart, ...).
+    # Seed from direct deny_dash guards; intersect on name collisions (weakest-wins).
+    guarded_targets: dict[str, set[tuple[int, Optional[str]]]] = {}
+    for name, g in guards.items():
+        if g.get("kind") == "deny_dash" and g.get("testsParam") is not None:
+            guarded_targets[name] = {(int(g["testsParam"]), None)}
+
+    changed = True
+    while changed:
+        changed = False
+        for name, call_lists in guard_calls_raw.items():
+            if name in wrappers:
+                continue
+            per_def_sets = []
+            for calls in call_lists:
+                s: set[tuple[int, Optional[str]]] = set()
+                for c in calls:
+                    callee_targets = guarded_targets.get(c.get("callee"))
+                    if not callee_targets:
+                        continue
+                    aidx = c.get("argIdx")
+                    pidx = c.get("paramIdx")
+                    prop = c.get("prop")
+                    if (aidx, None) in callee_targets and pidx is not None:
+                        s.add((int(pidx), prop))
+                per_def_sets.append(s)
+            if not per_def_sets:
+                continue
+            merged = set.intersection(*per_def_sets)
+            if not merged:
+                continue
+            prev = guarded_targets.get(name, set())
+            if not merged.issubset(prev):
+                guarded_targets[name] = prev | merged
+                changed = True
+
+    guard_wrappers = {
+        name: [{"paramIdx": p, "prop": prop} for p, prop in sorted(targets, key=lambda x: (x[0], x[1] or ""))]
+        for name, targets in guarded_targets.items()
+        if name not in guards and targets
+    }
+
+    # Merge argv-template helpers (drop on conflicting templates)
+    argv_helpers = {}
+    for name, defs in argv_helpers_raw.items():
+        if not defs:
+            continue
+        first_json = json.dumps(defs[0], sort_keys=True)
+        if all(json.dumps(d, sort_keys=True) == first_json for d in defs[1:]):
+            argv_helpers[name] = defs[0]
+
+    # Merge returnDeps (union on name collisions = fail-closed)
+    return_deps = {}
+    for name, dep_lists in return_deps_raw.items():
+        if not dep_lists:
+            continue
+        merged_deps: set[int] = set()
+        for dl in dep_lists:
+            merged_deps.update(int(i) for i in dl)
+        return_deps[name] = sorted(merged_deps)
+
     return {"wrappers": wrappers, "guards": guards, "errors": errors,
-            "reachable": reachable, "fixed_wrappers": fixed_wrappers}
+            "reachable": reachable, "fixed_wrappers": fixed_wrappers,
+            "guard_wrappers": guard_wrappers, "argv_helpers": argv_helpers,
+            "return_deps": return_deps}
 
 
 # back-compat alias (older callers)
@@ -375,34 +467,50 @@ def collect_wrappers(paths: list[Path]) -> dict[str, dict]:
     return collect_registry(paths)["wrappers"]
 
 
-def scan_file(path: Path, registry: Optional[dict] = None) -> ScanResult:
-    """Scan one TS/JS file. If `registry` is None, wrappers/guards defined in this
-    same file are auto-discovered first (so a self-contained fixture works); for a
-    project scan the caller passes the merged registry from collect_registry()."""
-    args = [str(path.resolve())]
-    tmps: list[str] = []
-    reg = registry if registry is not None else collect_registry([path])
-    wrappers = reg.get("wrappers") or {}
-    guards = reg.get("guards") or {}
-    reach_map = (reg.get("reachable") or {}).get(str(path.resolve()), {})
-    fixed_wrappers = (reg.get("fixed_wrappers") or {}).get(str(path.resolve()), {})
-    try:
-        for flag, config in (("--wrappers", wrappers), ("--guards", guards),
-                             ("--tool-reachable", reach_map), ("--fixed-wrappers", fixed_wrappers)):
-            if config:
-                with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tmp:
-                    tmps.append(tmp.name)
-                    json.dump(config, tmp)
-                args.extend([flag, tmp.name])
-        data, err = _run_extractor(args)
-    finally:
-        for t in tmps:
-            Path(t).unlink(missing_ok=True)
+def _result_from_data(data: Optional[dict], err: Optional[str]) -> ScanResult:
     if data is None:
-        return ScanResult([], err)
+        return ScanResult([], err or "extractor returned no result")
     if data.get("error"):
         return ScanResult([], f"parse error: {data['error'][:200]}")
     cands = [_candidate_from_json(c) for c in data.get("candidates", [])]
     fn_errors = data.get("fnErrors") or []
-    err = f"{len(fn_errors)} function(s) not analyzed" if fn_errors else None
-    return ScanResult(cands, err)
+    err_msg = f"{len(fn_errors)} function(s) not analyzed" if fn_errors else None
+    return ScanResult(cands, err_msg)
+
+
+def scan_files(paths: list[Path], registry: Optional[dict] = None):
+    """Scan a list of TS/JS files in a single Node batch invocation."""
+    if not paths:
+        return
+    reg = registry if registry is not None else collect_registry(paths)
+    resolved = [str(p.resolve()) for p in paths]
+    payload = {
+        "mode": "analyze",
+        "files": resolved,
+        "wrappers": reg.get("wrappers") or {},
+        "guards": reg.get("guards") or {},
+        "guard_wrappers": reg.get("guard_wrappers") or {},
+        "argv_helpers": reg.get("argv_helpers") or {},
+        "return_deps": reg.get("return_deps") or {},
+        "reachable": reg.get("reachable") or {},
+        "fixed_wrappers": reg.get("fixed_wrappers") or {},
+    }
+    batch_timeout = max(60, min(300, len(resolved) * 2))
+    batch, err = _run_extractor(
+        ["--batch"],
+        stdin_data=json.dumps(payload),
+        timeout=batch_timeout,
+    )
+    results = (batch.get("results") or {}) if batch is not None else {}
+    for p, rpath in zip(paths, resolved):
+        if batch is None:
+            yield p, ScanResult([], err)
+        else:
+            yield p, _result_from_data(results.get(rpath), err)
+
+
+def scan_file(path: Path, registry: Optional[dict] = None) -> ScanResult:
+    """Scan one TS/JS file. If `registry` is None, wrappers/guards defined in this
+    same file are auto-discovered first (so a self-contained fixture works); for a
+    project scan the caller passes the merged registry from collect_registry()."""
+    return next(scan_files([path], registry=registry))[1]

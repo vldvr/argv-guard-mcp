@@ -1,0 +1,122 @@
+{
+  "binary": "terraform",
+  "aliases": ["terraform", "tofu"],
+  "separators": ["--"],
+  "separator_fix": "--",
+  "separator_note": "terraform (Go flag package) honors -- to stop option parsing",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "-chdir", "forms": ["-chdir="], "effect": "config_override",
+         "note": "switches working directory before running subcommand, loading attacker-controlled .tf configs"}
+      ]
+    },
+    "init": {
+      "dangerous_options": [
+        {"flag": "-plugin-dir", "forms": ["-plugin-dir="], "effect": "code_exec",
+         "note": "loads provider plugin binaries from an attacker-chosen directory"},
+        {"flag": "-from-module", "forms": ["-from-module="], "effect": "ssrf",
+         "note": "copies and initializes a module from an attacker-controlled remote source or path"},
+        {"flag": "-backend-config", "forms": ["-backend-config="], "effect": "file_read",
+         "note": "loads backend configuration from an attacker-chosen file or overrides backend settings"}
+      ]
+    },
+    "plan": {
+      "dangerous_options": [
+        {"flag": "-out", "forms": ["-out="], "effect": "file_write",
+         "note": "writes generated execution plan to an attacker-chosen filesystem path"},
+        {"flag": "-var-file", "forms": ["-var-file="], "effect": "file_read",
+         "note": "reads Terraform variable values from an attacker-chosen file"},
+        {"flag": "-state", "forms": ["-state="], "effect": "file_read",
+         "note": "reads Terraform state from an attacker-chosen path"},
+        {"flag": "-state-out", "forms": ["-state-out="], "effect": "file_write",
+         "note": "writes Terraform state to an attacker-chosen path"},
+        {"flag": "-backup", "forms": ["-backup="], "effect": "file_write",
+         "note": "writes state backup to an attacker-chosen path"}
+      ]
+    },
+    "apply": {
+      "dangerous_options": [
+        {"flag": "-var-file", "forms": ["-var-file="], "effect": "file_read",
+         "note": "reads Terraform variable values from an attacker-chosen file"},
+        {"flag": "-state", "forms": ["-state="], "effect": "file_read",
+         "note": "reads Terraform state from an attacker-chosen path"},
+        {"flag": "-state-out", "forms": ["-state-out="], "effect": "file_write",
+         "note": "writes Terraform state to an attacker-chosen path"},
+        {"flag": "-backup", "forms": ["-backup="], "effect": "file_write",
+         "note": "writes state backup to an attacker-chosen path"},
+        {"flag": "-auto-approve", "forms": ["-auto-approve"], "effect": "config_override",
+         "note": "skips interactive approval before applying infrastructure changes"}
+      ]
+    },
+    "destroy": {
+      "dangerous_options": [
+        {"flag": "-var-file", "forms": ["-var-file="], "effect": "file_read",
+         "note": "reads Terraform variable values from an attacker-chosen file"},
+        {"flag": "-state", "forms": ["-state="], "effect": "file_read",
+         "note": "reads Terraform state from an attacker-chosen path"},
+        {"flag": "-state-out", "forms": ["-state-out="], "effect": "file_write",
+         "note": "writes Terraform state to an attacker-chosen path"},
+        {"flag": "-backup", "forms": ["-backup="], "effect": "file_write",
+         "note": "writes state backup to an attacker-chosen path"},
+        {"flag": "-auto-approve", "forms": ["-auto-approve"], "effect": "config_override",
+         "note": "skips interactive approval before destroying infrastructure"}
+      ]
+    },
+    "import": {
+      "dangerous_options": [
+        {"flag": "-var-file", "forms": ["-var-file="], "effect": "file_read",
+         "note": "reads Terraform variable values from an attacker-chosen file"},
+        {"flag": "-config", "forms": ["-config="], "effect": "file_read",
+         "note": "loads Terraform configuration from an attacker-chosen directory"},
+        {"flag": "-state", "forms": ["-state="], "effect": "file_read",
+         "note": "reads Terraform state from an attacker-chosen path"},
+        {"flag": "-state-out", "forms": ["-state-out="], "effect": "file_write",
+         "note": "writes Terraform state to an attacker-chosen path"},
+        {"flag": "-backup", "forms": ["-backup="], "effect": "file_write",
+         "note": "writes state backup to an attacker-chosen path"}
+      ]
+    },
+    "refresh": {
+      "dangerous_options": [
+        {"flag": "-var-file", "forms": ["-var-file="], "effect": "file_read",
+         "note": "reads Terraform variable values from an attacker-chosen file"},
+        {"flag": "-state", "forms": ["-state="], "effect": "file_read",
+         "note": "reads Terraform state from an attacker-chosen path"},
+        {"flag": "-state-out", "forms": ["-state-out="], "effect": "file_write",
+         "note": "writes Terraform state to an attacker-chosen path"},
+        {"flag": "-backup", "forms": ["-backup="], "effect": "file_write",
+         "note": "writes state backup to an attacker-chosen path"}
+      ]
+    },
+    "output": {
+      "dangerous_options": [
+        {"flag": "-state", "forms": ["-state="], "effect": "file_read",
+         "note": "reads Terraform state from an attacker-chosen path"}
+      ]
+    },
+    "state": {
+      "dangerous_options": [
+        {"flag": "-state", "forms": ["-state="], "effect": "file_read",
+         "note": "reads Terraform state from an attacker-chosen path"},
+        {"flag": "-state-out", "forms": ["-state-out="], "effect": "file_write",
+         "note": "writes Terraform state to an attacker-chosen path"},
+        {"flag": "-backup", "forms": ["-backup="], "effect": "file_write",
+         "note": "writes state backup to an attacker-chosen path"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": ["-chdir"],
+    "init": ["-backend-config", "-from-module", "-plugin-dir", "-lock-timeout", "-lockfile", "-test-directory"],
+    "plan": ["-out", "-var", "-var-file", "-target", "-replace", "-state", "-state-out", "-backup", "-lock-timeout", "-parallelism"],
+    "apply": ["-var", "-var-file", "-target", "-replace", "-state", "-state-out", "-backup", "-lock-timeout", "-parallelism"],
+    "destroy": ["-var", "-var-file", "-target", "-state", "-state-out", "-backup", "-lock-timeout", "-parallelism"],
+    "import": ["-var", "-var-file", "-config", "-state", "-state-out", "-backup", "-lock-timeout", "-parallelism"],
+    "refresh": ["-var", "-var-file", "-target", "-state", "-state-out", "-backup", "-lock-timeout", "-parallelism"],
+    "output": ["-state"],
+    "state": ["-state", "-state-out", "-backup", "-lock-timeout"],
+    "validate": ["-test-directory"]
+  }
+}

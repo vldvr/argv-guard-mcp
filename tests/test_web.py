@@ -48,11 +48,11 @@ def test_web_endpoints():
         assert "text/html" in ctype, ctype
         assert b"argv-guard" in body
 
-        # kb: all 10 binaries, with real stats
+        # kb: all 13 binaries, with real stats
         status, ctype, body = _get(base, "/api/kb")
         assert status == 200
         kb = json.loads(body)
-        assert len(kb["binaries"]) == 10, len(kb["binaries"])
+        assert len(kb["binaries"]) == 13, len(kb["binaries"])
         assert kb["stats"]["options"] > 0 and kb["stats"]["subcommands"] > 0
         assert set(kb["effect_order"]) >= {"code_exec", "file_write", "ssrf"}
 

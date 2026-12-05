@@ -245,3 +245,102 @@ def test_git_show_not_code_exec_after_subcommand():
     show = next(x for x in f if x.tool_name == "git_show")
     assert "-c" not in show.dangerous_options
     assert show.effect == Effect.FILE_WRITE
+
+
+def test_python_truthy_and_dash_guard_and_return_clear():
+    from argvguard.static.python_backend import scan_source
+
+    src = '''
+import subprocess
+
+ALLOWED_MODES = ("values", "chart", "readme")
+
+@mcp.tool()
+def guarded_and_raise(ref: str | None = None):
+    if ref and ref.startswith("-"):
+        raise ValueError("bad ref")
+    subprocess.run(["git", "branch", ref])
+
+@mcp.tool()
+def guarded_is_not_none_return(ref: str | None = None):
+    if ref is not None and ref.startswith("-"):
+        return {"error": "bad ref"}
+    subprocess.run(["git", "branch", ref])
+
+@mcp.tool()
+def unguarded_other_conjunct(ref: str, strict: bool):
+    if strict and ref.startswith("-"):
+        raise ValueError("bad ref")
+    subprocess.run(["git", "branch", ref])
+
+@mcp.tool()
+def module_allowlist_return(what: str):
+    if what not in ALLOWED_MODES:
+        return {"error": "bad mode"}
+    subprocess.run(["helm", "show", what, "mychart"])
+'''
+    findings = []
+    for c in scan_source(src, "guards.py"):
+        findings.extend(detect.detect(c))
+    flagged = {(x.tool_name, x.source_param) for x in findings}
+    assert ("guarded_and_raise", "ref") not in flagged
+    assert ("guarded_is_not_none_return", "ref") not in flagged
+    assert ("module_allowlist_return", "what") not in flagged
+    assert ("unguarded_other_conjunct", "ref") in flagged
+
+
+def test_literal_non_dash_prefix_not_flag_injectable():
+    from argvguard.static.python_backend import scan_source
+
+    src = '''
+import subprocess
+
+@mcp.tool()
+def prefixed_safe(name: str):
+    subprocess.run(["kubectl", "get", f"pod/{name}"])
+
+@mcp.tool()
+def unprefixed_vuln(kind: str, name: str):
+    subprocess.run(["kubectl", "port-forward", f"{kind}/{name}"])
+
+@mcp.tool()
+def prefixed_option_value_still_vuln(path: str):
+    subprocess.run(["ffmpeg", "-i", f"http://{path}", "out.mp4"])
+'''
+    findings = []
+    for c in scan_source(src, "prefix.py"):
+        findings.extend(detect.detect(c))
+    flagged = {(x.tool_name, x.source_param, x.role) for x in findings}
+    assert ("prefixed_safe", "name", Role.POSITIONAL) not in flagged
+    assert ("unprefixed_vuln", "kind", Role.POSITIONAL) in flagged
+    assert ("prefixed_option_value_still_vuln", "path", Role.OPTION_VALUE) in flagged
+
+
+def test_ts_truthy_and_dash_guard_and_literal_prefix():
+    if not _node():
+        return
+    import tempfile
+    src = '''
+import { execFile } from "child_process";
+
+export function guardedReturn(ref?: string) {
+  if (ref && ref.startsWith("-")) {
+    return { error: "bad" };
+  }
+  execFile("git", ["branch", ref || "main"]);
+}
+
+export function prefixedOperand(name: string) {
+  execFile("kubectl", ["get", `pod/${name}`]);
+}
+'''
+    with tempfile.NamedTemporaryFile("w", suffix=".ts", delete=False) as tf:
+        tf.write(src)
+        path = Path(tf.name)
+    try:
+        findings = []
+        for c in tsjs_backend.scan_file(path).candidates:
+            findings.extend(detect.detect(c))
+        assert not findings, findings
+    finally:
+        path.unlink(missing_ok=True)

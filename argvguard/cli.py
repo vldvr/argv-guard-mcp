@@ -7,65 +7,156 @@ from pathlib import Path
 
 from .report import console
 from .report import json_report
+from .report import sarif_report
+from .static import cache as scan_cache
 from .static import detect
 from .static import tsjs_backend
 from .static.python_backend import scan_files as scan_python_files
 
 _SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".tox", "dist", "build"}
+_TEST_DIRS = {"tests", "test", "__tests__"}
 _PY_EXT = {".py"}
 _TS_EXT = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
 
 
-def _iter_files(root: Path):
+def _is_test_file(rel_path: Path) -> bool:
+    if any(part in _TEST_DIRS for part in rel_path.parts[:-1]):
+        return True
+    name = rel_path.name
+    stem = rel_path.stem
+    if rel_path.suffix in _PY_EXT:
+        return name.startswith("test_") or stem.endswith("_test")
+    if rel_path.suffix in _TS_EXT:
+        return stem.endswith(".test") or stem.endswith(".spec")
+    return False
+
+
+def _iter_files(root: Path, include_tests: bool = False):
     if root.is_file():
         yield root
         return
     for p in root.rglob("*"):
-        if p.suffix not in (_PY_EXT | _TS_EXT):
+        if p.suffix not in (_PY_EXT | _TS_EXT) or not p.is_file():
             continue
-        if any(part in _SKIP_DIRS for part in p.parts):
+        rel = p.relative_to(root)
+        if any(part in _SKIP_DIRS for part in rel.parts[:-1]):
+            continue
+        if not include_tests and _is_test_file(rel):
             continue
         yield p
 
 
-def scan_tree(root: Path, warn=lambda m: None):
+def _is_reachable(cand) -> bool:
+    return bool(cand.tool.is_mcp_tool or cand.tool.tool_reachable)
+
+
+def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
+              reachable_only: bool = False, cache_dir: Path | None = None,
+              no_cache: bool = False):
     """Scan a file or directory. Returns (findings, candidates, analyzed, failed).
 
     TS/JS is a two-pass project scan: pass 1 discovers project-local exec wrappers
     across every file, pass 2 scans each file knowing those wrappers (so a call
     through a custom wrapper is analyzed, not silently skipped). Python also
     links direct calls across modules for tool reachability.
-    """
-    py_files = [f for f in _iter_files(root) if f.suffix in _PY_EXT]
-    ts_files = [f for f in _iter_files(root) if f.suffix in _TS_EXT]
 
-    registry = tsjs_backend.collect_registry(ts_files) if ts_files else {}
+    When `cache_dir` (or `ARGV_GUARD_CACHE_DIR`) is set, per-language Candidate
+    lists are cached on disk keyed by content hashes of all scanned files + engine
+    fingerprint.
+    """
+    files = list(_iter_files(root, include_tests=include_tests))
+    py_files = [f for f in files if f.suffix in _PY_EXT]
+    ts_files = [f for f in files if f.suffix in _TS_EXT]
+    eff_cache = scan_cache.resolve_cache_dir(cache_dir, no_cache=no_cache)
+    scan_root = root.parent if root.is_file() else root
 
     findings, candidates = [], []
     analyzed = failed = 0
-    collect_errs = registry.get("errors", 0) if registry else 0
-    if collect_errs:
-        failed += collect_errs
-        warn(f"argv-guard: wrapper/guard collect pass failed on {collect_errs} file(s) "
-             f"(a missed wrapper can hide a sink; results may be incomplete)")
-    for f, res in scan_python_files(py_files, root.parent if root.is_file() else root):
-        analyzed += 1
-        if res.error:
-            failed += 1
-            warn(f"argv-guard: could not fully analyze {f}: {res.error}")
-        candidates.extend(res.candidates)
-        for cand in res.candidates:
+
+    # --- Python ---
+    if py_files:
+        py_hit = None
+        py_key = None
+        if eff_cache is not None:
+            py_key = scan_cache.files_fingerprint("py", py_files, scan_root)
+            py_hit = scan_cache.load_cached(eff_cache, py_key)
+        if py_hit is not None:
+            py_cands, py_analyzed, py_failed, py_warns = py_hit
+            for m in py_warns:
+                warn(m)
+        else:
+            py_cands, py_warns = [], []
+            py_analyzed = py_failed = 0
+            for f, res in scan_python_files(py_files, scan_root):
+                py_analyzed += 1
+                if res.error:
+                    py_failed += 1
+                    msg = f"argv-guard: could not fully analyze {f}: {res.error}"
+                    py_warns.append(msg)
+                    warn(msg)
+                py_cands.extend(res.candidates)
+            if eff_cache is not None and py_key is not None:
+                scan_cache.save_cached(eff_cache, py_key, py_cands, py_analyzed, py_failed, py_warns)
+        analyzed += py_analyzed
+        failed += py_failed
+        candidates.extend(py_cands)
+        for cand in py_cands:
+            if reachable_only and not _is_reachable(cand):
+                continue
             findings.extend(detect.detect(cand))
-    for f in ts_files:
-        res = tsjs_backend.scan_file(f, registry=registry)
-        analyzed += 1
-        if res.error:
-            failed += 1
-            warn(f"argv-guard: could not fully analyze {f}: {res.error}")
-        candidates.extend(res.candidates)
-        for cand in res.candidates:
+
+    # --- TypeScript / JavaScript ---
+    if ts_files:
+        ts_hit = None
+        ts_key = None
+        if eff_cache is not None:
+            ts_key = scan_cache.files_fingerprint("tsjs", ts_files, scan_root)
+            ts_hit = scan_cache.load_cached(eff_cache, ts_key)
+        if ts_hit is not None:
+            ts_cands, ts_analyzed, ts_failed, ts_warns = ts_hit
+            for m in ts_warns:
+                warn(m)
+        else:
+            ts_cands, ts_warns = [], []
+            ts_analyzed = ts_failed = 0
+            registry = tsjs_backend.collect_registry(ts_files)
+            collect_errs = registry.get("errors", 0) if registry else 0
+            if collect_errs:
+                ts_failed += collect_errs
+                msg = (
+                    f"argv-guard: wrapper/guard collect pass failed on {collect_errs} file(s) "
+                    f"(a missed wrapper can hide a sink; results may be incomplete)"
+                )
+                ts_warns.append(msg)
+                warn(msg)
+            for f, res in tsjs_backend.scan_files(ts_files, registry=registry):
+                ts_analyzed += 1
+                if res.error:
+                    ts_failed += 1
+                    msg = f"argv-guard: could not fully analyze {f}: {res.error}"
+                    ts_warns.append(msg)
+                    warn(msg)
+                ts_cands.extend(res.candidates)
+            if eff_cache is not None and ts_key is not None:
+                scan_cache.save_cached(eff_cache, ts_key, ts_cands, ts_analyzed, ts_failed, ts_warns)
+        analyzed += ts_analyzed
+        failed += ts_failed
+        candidates.extend(ts_cands)
+        for cand in ts_cands:
+            if reachable_only and not _is_reachable(cand):
+                continue
             findings.extend(detect.detect(cand))
+
     return findings, candidates, analyzed, failed
+
+
+def _write_output(text: str, output_path: str | None) -> None:
+    if output_path:
+        out = Path(output_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8")
+    else:
+        print(text, end="" if text.endswith("\n") else "\n")
 
 
 def cmd_scan(args) -> int:
@@ -74,15 +165,31 @@ def cmd_scan(args) -> int:
         print(f"argv-guard: path not found: {root}", file=sys.stderr)
         return 2
 
-    findings, cands, analyzed, failed = scan_tree(
-        root, warn=lambda m: print(m, file=sys.stderr))
+    if args.json and args.format and args.format != "json":
+        print(f"argv-guard: --json conflicts with --format {args.format}", file=sys.stderr)
+        return 2
+    fmt = args.format or ("json" if args.json else "text")
+    reachable_only = getattr(args, "reachable_only", False)
 
-    if args.json:
+    findings, cands, analyzed, failed = scan_tree(
+        root, warn=lambda m: print(m, file=sys.stderr),
+        include_tests=args.include_tests,
+        reachable_only=reachable_only,
+        cache_dir=Path(args.cache_dir) if getattr(args, "cache_dir", None) else None,
+        no_cache=getattr(args, "no_cache", False))
+
+    if fmt == "json":
         # machine-readable: findings + cleared count + exec-site binary histogram.
         # Warnings still go to stderr so stdout stays valid JSON.
-        print(json_report.render(cands, analyzed, failed, root=str(root)))
+        rendered = json_report.render(
+            cands, analyzed, failed, root=str(root), reachable_only=reachable_only)
+    elif fmt == "sarif":
+        rendered = sarif_report.render(
+            cands, analyzed, failed, root=str(root), reachable_only=reachable_only)
     else:
-        print(console.render(findings), end="")
+        rendered = console.render(findings)
+    _write_output(rendered, getattr(args, "output", None))
+
     if failed:
         print(f"argv-guard: {failed}/{analyzed} file(s) not fully analyzed "
               f"(results may be incomplete)", file=sys.stderr)
@@ -93,15 +200,102 @@ def cmd_scan(args) -> int:
     return 0
 
 
-def _verdict_index(candidates):
-    """key (tool, param, binary, subcommand, role) -> {"finding":[...], "cleared":[...]}."""
+def _rel_file(file_path: str, root: Path) -> str:
+    """Normalize a candidate file path relative to the scanned root (or filename if single-file)."""
+    try:
+        p = Path(file_path).resolve()
+        r = root.resolve()
+        if r.is_file():
+            return p.name
+        return str(p.relative_to(r))
+    except (OSError, ValueError):
+        return Path(file_path).name
+
+
+def _verdict_index(candidates, root: Path):
+    """key (tool, param, binary, subcommand, role) -> {"finding":[...], "cleared":[...], "files": set()}."""
     from collections import defaultdict
-    idx = defaultdict(lambda: {"finding": [], "cleared": []})
+    idx = defaultdict(lambda: {"finding": [], "cleared": [], "files": set()})
     for c in candidates:
+        rel = _rel_file(c.site.file, root)
         for v in detect.analyze(c):
             key = (c.tool.name, v.source_param, v.binary, v.subcommand, v.role.value)
             idx[key][v.status].append(v)
+            idx[key]["files"].add(rel)
     return idx
+
+
+def _refactor_note(bk: tuple, ak: tuple) -> str:
+    parts = []
+    if bk[0] != ak[0]:
+        parts.append(f"tool '{bk[0]}' -> '{ak[0]}'")
+    if bk[1] != ak[1]:
+        parts.append(f"param '{bk[1]}' -> '{ak[1]}'")
+    if bk[4] != ak[4]:
+        parts.append(f"role '{bk[4]}' -> '{ak[4]}'")
+    return ", ".join(parts)
+
+
+def _match_after_keys(bidx: dict, aidx: dict, before_keys: set[tuple]):
+    """Pair each pre-fix finding key with an after-tree key in 3 deterministic tiers:
+      1. Exact key match: (tool, param, binary, subcommand, role)
+      2. Unique param/role refactor in the same function: same (tool, binary, subcommand)
+      3. Unique function rename/extract in the same relative file: same (rel_file, param, binary, subcommand)
+
+    Returns (matches: dict[bk, ak], refactors: dict[bk, {"after_key", "tier", "note"}]).
+    Ambiguous candidates (>1) are never guessed (fail-closed -> vanished + new).
+    """
+    matches: dict[tuple, tuple] = {}
+    refactors: dict[tuple, dict] = {}
+    claimed_after: set[tuple] = set()
+
+    # Tier 1: exact key match
+    for bk in sorted(before_keys):
+        if bk in aidx:
+            matches[bk] = bk
+            claimed_after.add(bk)
+
+    unmatched_before = [bk for bk in sorted(before_keys) if bk not in matches]
+    available_after = [ak for ak in sorted(aidx) if ak not in claimed_after]
+
+    # Tier 2: same (tool, binary, subcommand) — parameter renamed or role changed
+    still_unmatched = []
+    for bk in unmatched_before:
+        b_tool, _b_param, b_bin, b_sub, _b_role = bk
+        b_files = bidx[bk]["files"]
+        cands = [
+            ak for ak in available_after
+            if ak not in claimed_after and ak[0] == b_tool and ak[2] == b_bin and ak[3] == b_sub
+        ]
+        # Prefer same-file candidate when multiple files contain a same-named tool
+        same_file = [ak for ak in cands if aidx[ak]["files"] & b_files]
+        if len(same_file) == 1:
+            cands = same_file
+        if len(cands) == 1:
+            ak = cands[0]
+            matches[bk] = ak
+            claimed_after.add(ak)
+            refactors[bk] = {"after_key": ak, "tier": "param_or_role_refactor", "note": _refactor_note(bk, ak)}
+        else:
+            still_unmatched.append(bk)
+
+    # Tier 3: same relative file + (param, binary, subcommand) — function renamed/extracted
+    for bk in still_unmatched:
+        _b_tool, b_param, b_bin, b_sub, _b_role = bk
+        b_files = bidx[bk]["files"]
+        cands = [
+            ak for ak in available_after
+            if ak not in claimed_after
+            and ak[1] == b_param and ak[2] == b_bin and ak[3] == b_sub
+            and (aidx[ak]["files"] & b_files)
+        ]
+        if len(cands) == 1:
+            ak = cands[0]
+            matches[bk] = ak
+            claimed_after.add(ak)
+            refactors[bk] = {"after_key": ak, "tier": "function_refactor", "note": _refactor_note(bk, ak)}
+
+    return matches, refactors, claimed_after
 
 
 def _is_unproven(finding) -> bool:
@@ -115,18 +309,29 @@ def _is_review_only(finding) -> bool:
     return any(m.kind == "residual_subcommand_unresolved" for m in finding.mitigations_seen)
 
 
-def verify_fix(before: Path, after: Path, warn=lambda m: None) -> dict:
+def verify_fix(before: Path, after: Path, warn=lambda m: None,
+               include_tests: bool = False, reachable_only: bool = False,
+               cache_dir: Path | None = None, no_cache: bool = False) -> dict:
     """Scan both trees and classify every pre-fix finding by what the fix did to
     it. Classification is from the AFTER tree's CANDIDATES (not just its findings),
     so a 'cleared' site is distinguished from one that simply vanished from view."""
-    bf, bc, _ba, bfail = scan_tree(before, warn=warn)
-    af, ac, _aa, afail = scan_tree(after, warn=warn)
-    bidx, aidx = _verdict_index(bc), _verdict_index(ac)
+    bf, bc, _ba, bfail = scan_tree(before, warn=warn, include_tests=include_tests,
+                                   reachable_only=reachable_only,
+                                   cache_dir=cache_dir, no_cache=no_cache)
+    af, ac, _aa, afail = scan_tree(after, warn=warn, include_tests=include_tests,
+                                   reachable_only=reachable_only,
+                                   cache_dir=cache_dir, no_cache=no_cache)
+    if reachable_only:
+        bc = [c for c in bc if _is_reachable(c)]
+        ac = [c for c in ac if _is_reachable(c)]
+    bidx, aidx = _verdict_index(bc, before), _verdict_index(ac, after)
 
     before_keys = {k for k, v in bidx.items() if v["finding"]}
+    matches, refactors, claimed_after = _match_after_keys(bidx, aidx, before_keys)
     fixed, remaining, review, unproven, vanished = [], [], [], [], []
     for k in sorted(before_keys):
-        a = aidx.get(k)
+        ak = matches.get(k)
+        a = aidx.get(ak) if ak is not None else None
         if a and a["finding"]:
             fnd = a["finding"][0].finding
             if _is_unproven(fnd):
@@ -141,75 +346,54 @@ def verify_fix(before: Path, after: Path, warn=lambda m: None) -> dict:
             vanished.append(k)
 
     new = [(k, v["finding"][0].finding) for k, v in sorted(aidx.items())
-           if v["finding"] and k not in before_keys]
+           if v["finding"] and k not in claimed_after]
     return {
         "before_findings": len(bf), "after_findings": len(af),
         "before_keys": before_keys,
         "fixed": fixed, "remaining": remaining, "review": review,
         "unproven": unproven, "vanished": vanished, "new": new,
+        "matched_refactors": refactors,
         "bfail": bfail, "afail": afail,
     }
 
 
 def cmd_verify_fix(args) -> int:
+    from .report import verify_report
+
     before, after = Path(args.before), Path(args.after)
     for p in (before, after):
         if not p.exists():
             print(f"argv-guard: path not found: {p}", file=sys.stderr)
             return 2
 
-    r = verify_fix(before, after, warn=lambda m: print(m, file=sys.stderr))
-    bf_n, af_n = r["before_findings"], r["after_findings"]
-    before_keys = r["before_keys"]
-    fixed, remaining, review, unproven, vanished, new = (
-        r["fixed"], r["remaining"], r["review"], r["unproven"], r["vanished"], r["new"])
+    r = verify_fix(before, after, warn=lambda m: print(m, file=sys.stderr),
+                   include_tests=args.include_tests,
+                   reachable_only=getattr(args, "reachable_only", False),
+                   cache_dir=Path(args.cache_dir) if getattr(args, "cache_dir", None) else None,
+                   no_cache=getattr(args, "no_cache", False))
+    remaining, unproven, vanished, new = r["remaining"], r["unproven"], r["vanished"], r["new"]
     bfail, afail = r["bfail"], r["afail"]
 
-    def _keyline(k):
-        tool, param, binary, sub, role = k
-        return f"{tool}  param '{param}'  [{binary}{'/' + sub if sub else ''}, {role}]"
+    fmt = getattr(args, "format", None) or "text"
+    if fmt == "json":
+        rendered = verify_report.render_json(r, before, after)
+    elif fmt == "markdown":
+        rendered = verify_report.render_markdown(r, before, after)
+    else:
+        rendered = verify_report.render_text(r, before, after)
 
-    out = []
-    out.append(f"argv-guard verify-fix")
-    out.append(f"  before : {before}  ->  {bf_n} finding(s), {len(before_keys)} distinct vuln key(s)")
-    out.append(f"  after  : {after}  ->  {af_n} finding(s)")
-    out.append("")
-    out.append(f"FIXED ({len(fixed)}): cleared — the guard covers the KB-listed flags")
-    for k, reason in fixed:
-        out.append(f"  ✓ {_keyline(k)}")
-        out.append(f"      {reason}")
-    out.append("")
-    out.append(f"REMAINING ({len(remaining)}): findings still present after the change")
-    for k, f in remaining:
-        out.append(f"  ✗ {_keyline(k)}  -> still injectable: {', '.join(f.dangerous_options)} ({f.effect.value})")
-    out.append("")
-    out.append(f"UNPROVEN ({len(unproven)}): routed through a wrapper argv-guard could not read — unverified")
-    for k, f in unproven:
-        note = next((m.detail for m in f.mitigations_seen if m.kind == "wrapper_unproven"), "")
-        out.append(f"  ? {_keyline(k)}  -> {', '.join(f.dangerous_options)}: {note}")
-    out.append("")
-    out.append(f"RESIDUAL / REVIEW ({len(review)}): low-confidence, needs a human — not a CVE claim")
-    for k, f in review:
-        note = next((m.detail for m in f.mitigations_seen
-                     if m.kind in ("residual_subcommand_unresolved", "wrapper_unproven")), "")
-        out.append(f"  ? {_keyline(k)}  -> {', '.join(f.dangerous_options)}: {note}")
-    out.append("")
-    out.append(f"VANISHED ({len(vanished)}): no candidate seen in 'after' — site moved/removed, NOT verified safe")
-    for k in vanished:
-        out.append(f"  · {_keyline(k)}")
-    if new:
-        out.append("")
-        out.append(f"NEW ({len(new)}): regressions introduced by the fix")
-        for k, f in new:
-            out.append(f"  ! {_keyline(k)}  -> {', '.join(f.dangerous_options)} ({f.effect.value})")
-    print("\n".join(out))
+    out_path = getattr(args, "output", None)
+    if out_path:
+        Path(out_path).write_text(rendered + "\n", encoding="utf-8")
+    else:
+        print(rendered)
 
     if bfail or afail:
         print(f"argv-guard: incomplete analysis (before={bfail}, after={afail} file(s))", file=sys.stderr)
     # strict: fail on an incomplete fix, an unproven wrapper, an unverified vanish,
-    # or incomplete analysis. The low-confidence subcommand-unresolved review bucket
-    # is intentionally lenient.
-    if args.strict and (remaining or unproven or vanished or bfail or afail):
+    # a new regression, or incomplete analysis. The low-confidence subcommand-unresolved
+    # review bucket is intentionally lenient.
+    if args.strict and (remaining or unproven or vanished or new or bfail or afail):
         return 1
     return 0
 
@@ -228,13 +412,24 @@ def main(argv=None) -> int:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    sc = sub.add_parser("scan", help="scan a file or directory of Python MCP server code")
+    sc = sub.add_parser("scan", help="scan a file or directory of Python/TS/JS MCP server code")
     sc.add_argument("path", help="file or directory to scan")
+    sc.add_argument("--format", choices=("text", "json", "sarif"), default=None,
+                    help="output format (default: text; sarif emits SARIF 2.1.0)")
     sc.add_argument("--json", action="store_true",
-                    help="emit a machine-readable JSON report on stdout "
-                         "(findings + cleared count + exec-site binary histogram)")
+                    help="alias for --format json (findings + cleared count + exec-site binary histogram)")
+    sc.add_argument("-o", "--output", default=None,
+                    help="write report to file instead of stdout")
+    sc.add_argument("--reachable-only", action="store_true",
+                    help="only report findings reachable from MCP tool entry points")
     sc.add_argument("--strict", action="store_true",
                     help="exit non-zero when findings are present (for CI)")
+    sc.add_argument("--include-tests", action="store_true",
+                    help="include test directories and test files when scanning a directory")
+    sc.add_argument("--cache-dir", default=None,
+                    help="directory for content-addressed scan cache (or set ARGV_GUARD_CACHE_DIR)")
+    sc.add_argument("--no-cache", action="store_true",
+                    help="disable scan cache even if ARGV_GUARD_CACHE_DIR is set")
     sc.set_defaults(func=cmd_scan)
 
     vf = sub.add_parser(
@@ -243,8 +438,20 @@ def main(argv=None) -> int:
              "fixed / remaining / residual-review / vanished")
     vf.add_argument("before", help="pre-fix file or directory")
     vf.add_argument("after", help="post-fix file or directory")
+    vf.add_argument("--format", choices=("text", "json", "markdown"), default="text",
+                    help="diff report format (default: text)")
+    vf.add_argument("-o", "--output", default=None,
+                    help="write diff report to file instead of stdout")
+    vf.add_argument("--reachable-only", action="store_true",
+                    help="only compare findings reachable from MCP tool entry points")
     vf.add_argument("--strict", action="store_true",
                     help="exit non-zero on a remaining finding, a vanished site, or incomplete analysis")
+    vf.add_argument("--include-tests", action="store_true",
+                    help="include test directories and test files when scanning directories")
+    vf.add_argument("--cache-dir", default=None,
+                    help="directory for content-addressed scan cache (or set ARGV_GUARD_CACHE_DIR)")
+    vf.add_argument("--no-cache", action="store_true",
+                    help="disable scan cache even if ARGV_GUARD_CACHE_DIR is set")
     vf.set_defaults(func=cmd_verify_fix)
 
     ui = sub.add_parser(

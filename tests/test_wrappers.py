@@ -196,3 +196,47 @@ def test_verify_fix_buckets():
     assert "get_remaining" in remaining    # still a raw execFileSync
     assert "get_vanished" in vanished      # exec site gone -> unverified, not "fixed"
     assert not r["new"]                    # no regressions introduced
+
+
+def test_fixed_wrapper_options_arg_and_cross_spawn():
+    if not _node():
+        return
+    from tempfile import TemporaryDirectory
+    from textwrap import dedent
+
+    with TemporaryDirectory() as temp:
+        root = Path(temp)
+        (root / "git_runner.ts").write_text(dedent("""\
+            import spawn from "cross-spawn";
+            import { execFile } from "node:child_process";
+
+            export function runGitCrossSpawn(args: string[], cwd = ".") {
+              return spawn("git", args, { cwd, stdio: "pipe" });
+            }
+
+            export function runGitWithOpts(args: string[], opts: any) {
+              return execFile("git", args, opts);
+            }
+        """), encoding="utf-8")
+        (root / "server.ts").write_text(dedent("""\
+            import { runGitCrossSpawn, runGitWithOpts } from "./git_runner";
+            declare const server: any;
+
+            server.tool("cross_clone", ({ url }: { url: string }) => {
+              return runGitCrossSpawn(["clone", url]);
+            });
+
+            server.tool("opts_show", ({ rev }: { rev: string }) => {
+              return runGitWithOpts(["show", rev], { timeout: 5000 });
+            });
+        """), encoding="utf-8")
+
+        findings, _c, _a, failed = cli.scan_tree(root)
+
+    assert failed == 0
+    by_tool = {f.tool_name: f for f in findings}
+    assert "cross_clone" in by_tool and by_tool["cross_clone"].binary == "git"
+    assert by_tool["cross_clone"].subcommand == "clone"
+    assert "opts_show" in by_tool and by_tool["opts_show"].binary == "git"
+    assert by_tool["opts_show"].subcommand == "show"
+

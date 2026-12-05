@@ -131,6 +131,48 @@ def test_ts_lowercase_denylist_does_not_clear_uppercase_flag():
     assert any(x.effect == Effect.CODE_EXEC for x in scp)
 
 
+def test_helm_rg_ffmpeg_and_git_subcommands():
+    by = _by_tool()
+
+    # helm: subcommand-scoped code_exec on install, _default ssrf on list, safe controls
+    assert by["helm_install"].subcommand == "install"
+    assert by["helm_install"].effect == Effect.CODE_EXEC
+    assert by["helm_list_release"].subcommand == "list"
+    assert by["helm_list_release"].effect == Effect.SSRF
+    assert "helm_namespace_safe" not in by
+    assert "helm_separator_safe" not in by
+
+    # rg + ripgrep alias: subcommandless code_exec via --pre, safe controls
+    for tool in ("rg_search", "ripgrep_alias_search"):
+        assert by[tool].subcommand is None
+        assert by[tool].effect == Effect.CODE_EXEC
+    assert "rg_glob_safe" not in by
+    assert "rg_separator_safe" not in by
+
+    # ffmpeg: subcommandless file_write on positional, ssrf on -i option value, safe controls
+    assert by["ffmpeg_convert"].subcommand is None
+    assert by["ffmpeg_convert"].effect == Effect.FILE_WRITE
+    assert by["ffmpeg_input_ssrf"].effect == Effect.SSRF
+    assert by["ffmpeg_input_ssrf"].role == Role.OPTION_VALUE
+    assert "ffmpeg_format_safe" not in by
+    assert "ffmpeg_separator_safe" not in by
+
+    # git additional subcommands
+    expected_git = {
+        "git_checkout_ref": ("checkout", Effect.FILE_WRITE),
+        "git_branch_name": ("branch", Effect.CONFIG_OVERRIDE),
+        "git_grep_pattern": ("grep", Effect.CODE_EXEC),
+        "git_archive_ref": ("archive", Effect.CODE_EXEC),
+        "git_push_remote": ("push", Effect.CODE_EXEC),
+        "git_pull_remote": ("pull", Effect.CODE_EXEC),
+        "git_ls_remote_repo": ("ls-remote", Effect.CODE_EXEC),
+    }
+    for tool, (sub, eff) in expected_git.items():
+        assert tool in by, f"{tool} produced no finding"
+        assert by[tool].subcommand == sub, (tool, by[tool].subcommand)
+        assert by[tool].effect == eff, (tool, by[tool].effect)
+
+
 def test_no_alias_collisions():
     import json
     seen = {}
@@ -142,5 +184,40 @@ def test_no_alias_collisions():
     # sanity: the binaries we expect are all loaded
     kb = load_kb()
     for b in ["git", "kubectl", "curl", "wget", "tar", "ssh", "scp",
-              "rsync", "psql", "docker"]:
+              "rsync", "psql", "docker", "helm", "rg", "ripgrep", "ffmpeg"]:
         assert b in kb, b
+
+
+def test_single_dash_long_and_helm_subcommand_value_taking():
+    kb = load_kb()
+    ffmpeg = kb["ffmpeg"]
+    assert ffmpeg.takes_value("-vf")
+    assert ffmpeg.takes_value("-framerate")
+    assert not ffmpeg.takes_value("-ojson")
+
+    helm = kb["helm"]
+    assert helm.takes_value("--version", "show")
+    assert helm.takes_value("--jsonpath", "show")
+    assert helm.takes_value("--version", "search")
+    assert helm.takes_value("--username", "repo")
+    assert helm.takes_value("--starter", "create")
+    assert helm.takes_value("--set", "lint")
+
+    src = '''
+import subprocess
+
+@mcp.tool()
+def safe_ffmpeg_opts(fps: int):
+    subprocess.run(["ffmpeg", "-y", "-framerate", str(fps), "-vf", f"fps={fps}", "out.mp4"])
+
+@mcp.tool()
+def safe_helm_opts(ver: str, user: str, starter: str):
+    subprocess.run(["helm", "show", "values", "mychart", "--version", ver])
+    subprocess.run(["helm", "repo", "add", "myrepo", "https://example.com", "--username", user])
+    subprocess.run(["helm", "create", "mychart", "--starter", starter])
+'''
+    from argvguard.static.python_backend import scan_source
+    findings = []
+    for c in scan_source(src, "opts.py"):
+        findings.extend(detect.detect(c))
+    assert not findings, findings

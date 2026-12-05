@@ -1,0 +1,32 @@
+{
+  "binary": "rg",
+  "aliases": ["rg", "ripgrep"],
+  "separators": ["--"],
+  "separator_fix": "--",
+  "separator_note": "rg honors -- to stop option parsing; subsequent tokens are treated as pattern and paths (verified: ripgrep 15.2.0)",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--pre", "forms": ["--pre="], "effect": "code_exec",
+         "note": "runs an arbitrary preprocessor command on every searched file (verified: ripgrep 15.2.0)"},
+        {"flag": "--file", "forms": ["-f", "--file="], "effect": "file_read",
+         "note": "reads search patterns from an attacker-chosen file path"},
+        {"flag": "--ignore-file", "forms": ["--ignore-file="], "effect": "file_read",
+         "note": "reads ignore rules from an attacker-chosen file path"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": [
+      "-e", "--regexp", "-f", "--file", "-g", "--glob", "--iglob",
+      "-t", "--type", "-T", "--type-not", "--type-add", "--type-clear",
+      "-A", "--after-context", "-B", "--before-context", "-C", "--context",
+      "-m", "--max-count", "-d", "--max-depth", "-M", "--max-columns",
+      "-j", "--threads", "-E", "--encoding", "-r", "--replace",
+      "--pre", "--pre-glob", "--ignore-file", "--color", "--colors",
+      "--sort", "--sortr", "--path-separator", "--field-context-separator",
+      "--field-match-separator", "--context-separator"
+    ]
+  }
+}

@@ -1,0 +1,166 @@
+name: "argv-guard MCP Security Scan"
+description: "Detect argument injection (CWE-88) in Python and TypeScript/JavaScript MCP servers with SARIF 2.1.0 and PR fix verification."
+author: "argv-guard"
+
+branding:
+  icon: "shield"
+  color: "red"
+
+inputs:
+  mode:
+    description: "Execution mode: 'scan' (full tree scan) or 'verify-fix' (compare PR base vs head)."
+    required: false
+    default: "scan"
+  path:
+    description: "File or directory to scan (relative to repository root)."
+    required: false
+    default: "."
+  base-ref:
+    description: "Git ref/SHA for the 'before' tree in verify-fix mode (defaults to PR base SHA or HEAD~1)."
+    required: false
+    default: ""
+  format:
+    description: "Output format for scan mode: 'sarif', 'json', or 'text'."
+    required: false
+    default: "sarif"
+  output-file:
+    description: "Output file path for scan reports (used for SARIF upload when format is 'sarif')."
+    required: false
+    default: "argv-guard.sarif"
+  upload-sarif:
+    description: "Upload SARIF report to GitHub Code Scanning (requires security-events: write)."
+    required: false
+    default: "true"
+  reachable-only:
+    description: "Only report findings reachable from MCP tool entry points."
+    required: false
+    default: "true"
+  strict:
+    description: "Fail the workflow step when findings or incomplete analysis are detected."
+    required: false
+    default: "true"
+  include-tests:
+    description: "Include test directories and test files when scanning."
+    required: false
+    default: "false"
+  python-version:
+    description: "Python version to set up."
+    required: false
+    default: "3.12"
+  node-version:
+    description: "Node.js version to set up (used by the TypeScript/JavaScript analyzer)."
+    required: false
+    default: "20"
+
+outputs:
+  sarif-file:
+    description: "Path to the generated SARIF 2.1.0 report (empty when not in SARIF scan mode)."
+    value: ${{ steps.run-argv-guard.outputs.sarif_file }}
+  exit-code:
+    description: "Exit code returned by argv-guard."
+    value: ${{ steps.run-argv-guard.outputs.exit_code }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Install argv-guard TS/JS extractor dependencies
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        if [ -f "$ACTION_PATH/tsjs/package-lock.json" ]; then
+          npm ci --prefix "$ACTION_PATH/tsjs" --no-audit --no-fund
+        fi
+
+    - name: Run argv-guard
+      id: run-argv-guard
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_BASE_REF: ${{ inputs.base-ref }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_OUTPUT_FILE: ${{ inputs.output-file }}
+        INPUT_REACHABLE_ONLY: ${{ inputs.reachable-only }}
+        INPUT_STRICT: ${{ inputs.strict }}
+        INPUT_INCLUDE_TESTS: ${{ inputs.include-tests }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      run: |
+        set -euo pipefail
+        export PYTHONPATH="$ACTION_PATH${PYTHONPATH:+:$PYTHONPATH}"
+
+        common_flags=()
+        if [ "$INPUT_REACHABLE_ONLY" = "true" ]; then
+          common_flags+=(--reachable-only)
+        fi
+        if [ "$INPUT_STRICT" = "true" ]; then
+          common_flags+=(--strict)
+        fi
+        if [ "$INPUT_INCLUDE_TESTS" = "true" ]; then
+          common_flags+=(--include-tests)
+        fi
+
+        rc=0
+        sarif_file=""
+
+        if [ "$INPUT_MODE" = "scan" ]; then
+          scan_flags=(--format "$INPUT_FORMAT")
+          if [ -n "$INPUT_OUTPUT_FILE" ] && [ "$INPUT_FORMAT" != "text" ]; then
+            scan_flags+=(--output "$INPUT_OUTPUT_FILE")
+            if [ "$INPUT_FORMAT" = "sarif" ]; then
+              sarif_file="$INPUT_OUTPUT_FILE"
+            fi
+          fi
+          set +e
+          python3 -m argvguard.cli scan "$INPUT_PATH" "${scan_flags[@]}" "${common_flags[@]}"
+          rc=$?
+          set -e
+        elif [ "$INPUT_MODE" = "verify-fix" ]; then
+          base_ref="$INPUT_BASE_REF"
+          if [ -z "$base_ref" ]; then
+            base_ref="${PR_BASE_SHA:-HEAD~1}"
+          fi
+          tmp_base="$(mktemp -d)"
+          cleanup() {
+            git worktree remove --force "$tmp_base" >/dev/null 2>&1 || rm -rf "$tmp_base"
+          }
+          trap cleanup EXIT
+          git worktree add --detach "$tmp_base" "$base_ref" >/dev/null
+          before_target="$tmp_base/$INPUT_PATH"
+          set +e
+          python3 -m argvguard.cli verify-fix "$before_target" "$INPUT_PATH" "${common_flags[@]}"
+          rc=$?
+          set -e
+        else
+          echo "argv-guard action: unsupported mode '$INPUT_MODE' (expected 'scan' or 'verify-fix')" >&2
+          exit 2
+        fi
+
+        echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+        echo "sarif_file=$sarif_file" >> "$GITHUB_OUTPUT"
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: inputs.mode == 'scan' && inputs.format == 'sarif' && inputs.upload-sarif == 'true' && steps.run-argv-guard.outputs.sarif_file != ''
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.run-argv-guard.outputs.sarif_file }}
+        category: argv-guard
+
+    - name: Enforce exit status
+      shell: bash
+      env:
+        EXIT_CODE: ${{ steps.run-argv-guard.outputs.exit_code }}
+      run: |
+        exit "$EXIT_CODE"

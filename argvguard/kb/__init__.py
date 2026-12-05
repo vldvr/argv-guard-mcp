@@ -67,15 +67,18 @@ class BinarySpec:
     # fail-closed direction.
     value_long: set[str] = field(default_factory=set)           # global long names
     value_short: set[str] = field(default_factory=set)          # global short letters
+    value_single_long: set[str] = field(default_factory=set)    # global single-dash long flags (-vf, -framerate)
     sub_value_long: dict[str, set[str]] = field(default_factory=dict)
     sub_value_short: dict[str, set[str]] = field(default_factory=dict)
+    sub_value_single_long: dict[str, set[str]] = field(default_factory=dict)
 
     def takes_value(self, literal: str, subcommand: Optional[str] = None) -> bool:
         """Does this literal flag consume the NEXT argv token as its value, under
         the given subcommand? An attached value (`--out=x`, a multi-letter short
         cluster `-ojson`) keeps its value inside the token, so the following token
-        is NOT consumed. With subcommand=None only global value-takers count
-        (used while locating the subcommand itself)."""
+        is NOT consumed. Explicitly listed single-dash long flags (`-vf`,
+        `-framerate`) ARE recognized. With subcommand=None only global
+        value-takers count (used while locating the subcommand itself)."""
         s = literal.strip()
         if not s.startswith("-") or "=" in s:
             return False
@@ -84,9 +87,9 @@ class BinarySpec:
             return name in self.value_long or (
                 subcommand is not None and name in self.sub_value_long.get(subcommand, set()))
         body = s[1:]
-        # only a lone short flag (`-n`) takes the next token; `-ojson` is attached
         if len(body) != 1:
-            return False
+            return s in self.value_single_long or (
+                subcommand is not None and s in self.sub_value_single_long.get(subcommand, set()))
         return body in self.value_short or (
             subcommand is not None and body in self.sub_value_short.get(subcommand, set()))
 
@@ -131,29 +134,35 @@ def _parse(raw: dict) -> BinarySpec:
         seps = [seps]
 
     def _norm_set(spellings):
-        longs, shorts = set(), set()
+        longs, shorts, single_longs = set(), set(), set()
         for spelling in spellings:
+            s = spelling.strip()
+            if s.startswith("-") and not s.startswith("--") and "=" not in s and len(s) > 2:
+                single_longs.add(s)
+                continue
             nl, ns = _norm_flag(spelling)
             if nl:
                 longs.add(nl)
             if ns:
                 shorts.add(ns)
-        return longs, shorts
+        return longs, shorts, single_longs
 
     # value_taking may be a flat list (all global) or a map {"_global": [...],
     # "<subcommand>": [...]}. Unlisted => treated as boolean (fail closed).
     vt = raw.get("value_taking", [])
     if isinstance(vt, list):
         vt = {"_global": vt}
-    value_long, value_short = _norm_set(vt.get("_global", []))
+    value_long, value_short, value_single_long = _norm_set(vt.get("_global", []))
     sub_value_long: dict[str, set[str]] = {}
     sub_value_short: dict[str, set[str]] = {}
+    sub_value_single_long: dict[str, set[str]] = {}
     for name, spellings in vt.items():
         if name == "_global":
             continue
-        sl, ss = _norm_set(spellings)
+        sl, ss, ssl = _norm_set(spellings)
         sub_value_long[name] = sl
         sub_value_short[name] = ss
+        sub_value_single_long[name] = ssl
 
     # a dangerous option whose spelling has an '=' form takes a value, so include
     # it automatically (no need to repeat --server/--token/... in value_taking).
@@ -178,8 +187,10 @@ def _parse(raw: dict) -> BinarySpec:
         management_commands=set(raw.get("management_commands", [])),
         value_long=value_long,
         value_short=value_short,
+        value_single_long=value_single_long,
         sub_value_long=sub_value_long,
         sub_value_short=sub_value_short,
+        sub_value_single_long=sub_value_single_long,
     )
 
 

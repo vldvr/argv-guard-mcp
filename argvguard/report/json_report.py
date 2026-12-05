@@ -61,7 +61,8 @@ def _binary_key(cand: Candidate) -> str:
 
 
 def build_report(candidates: list[Candidate], analyzed: int, failed: int,
-                 root: Optional[str] = None) -> dict:
+                 root: Optional[str] = None,
+                 reachable_only: bool = False) -> dict:
     """Aggregate a scan into a JSON-serializable dict.
 
     `failed > 0` means some files could not be fully analyzed — the harness must
@@ -77,15 +78,18 @@ def build_report(candidates: list[Candidate], analyzed: int, failed: int,
     for c in candidates:
         key = _binary_key(c)
         site_counts[key] += 1
+        is_reachable = c.tool.is_mcp_tool or c.tool.tool_reachable
         if c.tool.is_mcp_tool:
             tool_site_counts[key] += 1
-        if c.tool.is_mcp_tool or c.tool.tool_reachable:
+        if is_reachable:
             reachable_site_counts[key] += 1
+        if reachable_only and not is_reachable:
+            continue
         for v in detect.analyze(c):
             if v.status == "finding" and v.finding is not None:
                 d = _finding_dict(v.finding)
                 d["is_mcp_tool"] = c.tool.is_mcp_tool
-                d["tool_reachable"] = c.tool.is_mcp_tool or c.tool.tool_reachable
+                d["tool_reachable"] = is_reachable
                 d["reach_grade"] = c.tool.reach_grade
                 d["reach_chain"] = list(c.tool.reach_chain)
                 findings.append(d)
@@ -129,5 +133,9 @@ def build_report(candidates: list[Candidate], analyzed: int, failed: int,
 
 
 def render(candidates: list[Candidate], analyzed: int, failed: int,
-           root: Optional[str] = None, indent: Optional[int] = 2) -> str:
-    return json.dumps(build_report(candidates, analyzed, failed, root), indent=indent)
+           root: Optional[str] = None, indent: Optional[int] = 2,
+           reachable_only: bool = False) -> str:
+    return json.dumps(
+        build_report(candidates, analyzed, failed, root, reachable_only=reachable_only),
+        indent=indent,
+    )

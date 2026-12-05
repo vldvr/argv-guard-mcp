@@ -34,11 +34,29 @@ Python 3.10+ is required. For JavaScript and TypeScript, install Node.js and run
 
 ```sh
 python3 -m argvguard.cli ui
-python3 -m argvguard.cli scan path/to/project --json
+python3 -m argvguard.cli scan path/to/project --format json
+python3 -m argvguard.cli scan path/to/project --format sarif --output argv-guard.sarif --reachable-only
 python3 -m argvguard.cli verify-fix tests/fixtures/verifyfix/before tests/fixtures/verifyfix/after
 ```
 
 The web console runs on localhost. Use **Scan** for a local source tree and **Verify fix** to compare two revisions. The CLI and console share the analysis pipeline.
+
+## GitHub Actions (SARIF 2.1.0)
+
+Run `argv-guard` in CI with the composite action in [action.yml](action.yml). It scans Python and TypeScript/JavaScript repositories, uploads SARIF 2.1.0 alerts to GitHub Code Scanning, and supports `mode: verify-fix` on Pull Requests.
+
+```yaml
+- uses: vldvr/argv-guard-mcp@main
+  with:
+    mode: scan
+    path: .
+    format: sarif
+    upload-sarif: "true"
+    reachable-only: "true"
+    strict: "true"
+```
+
+See [docs/github-action.md](docs/github-action.md) for full workflow examples (`scan` and `verify-fix`) and input options.
 
 ## Docker
 

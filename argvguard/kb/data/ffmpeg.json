@@ -1,0 +1,38 @@
+{
+  "binary": "ffmpeg",
+  "aliases": ["ffmpeg"],
+  "separators": ["--"],
+  "separator_fix": "--",
+  "separator_note": "ffmpeg honors -- to stop option parsing for subsequent output file arguments (verified: ffmpeg 8.0)",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "-progress", "forms": ["-progress"], "effect": "ssrf",
+         "note": "sends program-readable progress to an attacker-chosen URL or writes to a local file (verified: ffmpeg 8.0)"},
+        {"flag": "-i", "forms": ["-i"], "effect": "ssrf",
+         "note": "adds an arbitrary input URL or local file (SSRF / local file read via http://, concat:, subfile:)"},
+        {"flag": "-sdp_file", "forms": ["-sdp_file"], "effect": "file_write",
+         "note": "writes SDP stream metadata to an attacker-chosen file (verified: ffmpeg 8.0)"},
+        {"flag": "-vstats_file", "forms": ["-vstats_file"], "effect": "file_write",
+         "note": "writes video coding statistics to an attacker-chosen file (verified: ffmpeg 8.0)"},
+        {"flag": "-passlogfile", "forms": ["-passlogfile"], "effect": "file_write",
+         "note": "writes two-pass log files to an attacker-chosen path prefix (verified: ffmpeg 8.0)"},
+        {"flag": "-report", "forms": ["-report"], "effect": "file_write",
+         "note": "dumps full command line and console output to a log file in the current directory (verified: ffmpeg 8.0)"},
+        {"flag": "-filter_complex_script", "forms": ["-filter_complex_script", "-filter_script"], "effect": "file_read",
+         "note": "reads filtergraph description from an attacker-chosen file (verified: ffmpeg 8.0)"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": [
+      "-i", "-f", "-t", "-r", "-s", "-c", "-b", "-q", "-v", "-a", "-d", "-g",
+      "-vf", "-af", "-filter_complex", "-filter_complex_script", "-filter_script",
+      "-framerate", "-loglevel", "-c:v", "-c:a", "-codec:v", "-codec:a",
+      "-crf", "-preset", "-movflags", "-loop", "-pix_fmt", "-map", "-ss", "-to",
+      "-threads", "-profile:v", "-level", "-b:v", "-b:a", "-ar", "-ac",
+      "-progress", "-sdp_file", "-vstats_file", "-passlogfile"
+    ]
+  }
+}

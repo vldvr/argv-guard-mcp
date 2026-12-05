@@ -1,0 +1,110 @@
+{
+  "binary": "helm",
+  "aliases": ["helm"],
+  "separators": ["--"],
+  "separator_fix": "--",
+  "separator_note": "helm (cobra/pflag) honors -- to stop option parsing",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--kube-apiserver", "forms": ["--kube-apiserver="], "effect": "ssrf",
+         "note": "redirects Kubernetes API calls to an attacker-controlled server; can exfiltrate bearer token"},
+        {"flag": "--kube-token", "forms": ["--kube-token="], "effect": "config_override",
+         "note": "overrides Kubernetes bearer token credentials"},
+        {"flag": "--kubeconfig", "forms": ["--kubeconfig="], "effect": "file_read",
+         "note": "loads an attacker-chosen kubeconfig file"},
+        {"flag": "--kube-as-user", "forms": ["--kube-as-user="], "effect": "config_override",
+         "note": "impersonates another Kubernetes user"},
+        {"flag": "--kube-insecure-skip-tls-verify", "forms": ["--kube-insecure-skip-tls-verify"], "effect": "ssrf",
+         "note": "disables TLS verification for API server requests"},
+        {"flag": "--registry-config", "forms": ["--registry-config="], "effect": "file_read",
+         "note": "reads registry credentials/config from an attacker-chosen path"},
+        {"flag": "--repository-config", "forms": ["--repository-config="], "effect": "file_read",
+         "note": "reads repository config from an attacker-chosen path"}
+      ]
+    },
+    "install": {
+      "dangerous_options": [
+        {"flag": "--post-renderer", "forms": ["--post-renderer="], "effect": "code_exec",
+         "note": "executes an arbitrary binary/script to post-process rendered manifests"},
+        {"flag": "--values", "forms": ["-f", "--values="], "effect": "file_read",
+         "note": "loads chart values from an attacker-chosen local file or URL"},
+        {"flag": "--repo", "forms": ["--repo="], "effect": "ssrf",
+         "note": "fetches chart from an attacker-controlled repository URL"}
+      ]
+    },
+    "upgrade": {
+      "dangerous_options": [
+        {"flag": "--post-renderer", "forms": ["--post-renderer="], "effect": "code_exec",
+         "note": "executes an arbitrary binary/script to post-process rendered manifests"},
+        {"flag": "--values", "forms": ["-f", "--values="], "effect": "file_read",
+         "note": "loads chart values from an attacker-chosen local file or URL"},
+        {"flag": "--repo", "forms": ["--repo="], "effect": "ssrf",
+         "note": "fetches chart from an attacker-controlled repository URL"}
+      ]
+    },
+    "template": {
+      "dangerous_options": [
+        {"flag": "--post-renderer", "forms": ["--post-renderer="], "effect": "code_exec",
+         "note": "executes an arbitrary binary/script to post-process rendered manifests"},
+        {"flag": "--output-dir", "forms": ["--output-dir="], "effect": "file_write",
+         "note": "writes rendered chart templates to an attacker-chosen directory"},
+        {"flag": "--values", "forms": ["-f", "--values="], "effect": "file_read",
+         "note": "loads chart values from an attacker-chosen local file or URL"},
+        {"flag": "--repo", "forms": ["--repo="], "effect": "ssrf",
+         "note": "fetches chart from an attacker-controlled repository URL"}
+      ]
+    },
+    "pull": {
+      "dangerous_options": [
+        {"flag": "--destination", "forms": ["-d", "--destination="], "effect": "file_write",
+         "note": "writes downloaded chart archive to an attacker-chosen directory"},
+        {"flag": "--repo", "forms": ["--repo="], "effect": "ssrf",
+         "note": "fetches chart from an attacker-controlled repository URL"}
+      ]
+    },
+    "package": {
+      "dangerous_options": [
+        {"flag": "--destination", "forms": ["-d", "--destination="], "effect": "file_write",
+         "note": "writes packaged chart archive to an attacker-chosen directory"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": [
+      "-n", "--namespace", "--kube-context", "--kubeconfig", "--kube-apiserver",
+      "--kube-token", "--kube-as-user", "--kube-as-group", "--kube-ca-file",
+      "--registry-config", "--repository-config", "--repository-cache",
+      "--burst-limit", "--qps"
+    ],
+    "install": [
+      "-f", "--values", "--set", "--set-string", "--set-file", "--set-json",
+      "--set-literal", "--version", "--repo", "--timeout", "--post-renderer",
+      "--post-renderer-args", "-o", "--output", "--description"
+    ],
+    "upgrade": [
+      "-f", "--values", "--set", "--set-string", "--set-file", "--set-json",
+      "--set-literal", "--version", "--repo", "--timeout", "--post-renderer",
+      "--post-renderer-args", "-o", "--output", "--description", "--history-max"
+    ],
+    "template": [
+      "-f", "--values", "--set", "--set-string", "--set-file", "--set-json",
+      "--set-literal", "--version", "--repo", "--output-dir", "--post-renderer",
+      "--post-renderer-args", "-s", "--show-only", "--api-versions", "--kube-version"
+    ],
+    "list": ["-o", "--output", "-f", "--filter", "-m", "--max", "--offset", "--selector"],
+    "status": ["-o", "--output", "--revision"],
+    "history": ["-o", "--output", "--max"],
+    "get": ["-o", "--output", "--revision"],
+    "rollback": ["--timeout"],
+    "uninstall": ["--timeout", "--cascade", "--description"],
+    "pull": ["-d", "--destination", "--repo", "--version", "--untar-dir", "--username", "--password"],
+    "package": ["-d", "--destination", "--version", "--app-version"],
+    "show": ["--repo", "--version", "--jsonpath", "--username", "--password", "--ca-file", "--cert-file", "--key-file"],
+    "search": ["--version", "-o", "--output", "--max-col-width"],
+    "repo": ["--username", "--password", "--ca-file", "--cert-file", "--key-file"],
+    "lint": ["-f", "--values", "--set", "--set-string", "--set-file", "--set-json", "--set-literal"],
+    "create": ["-p", "--starter"]
+  }
+}

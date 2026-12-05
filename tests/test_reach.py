@@ -96,3 +96,49 @@ def test_argv_array_forwarded_to_fixed_binary_helper():
         assert candidate.site.argv[2].source_param == "revision"
     assert sorted(f.tool_name for f in findings) == ["imported", "local"]
     assert all(f.confidence == Confidence.HIGH for f in findings)
+
+
+def test_ts_argv_slice_concat_and_spread():
+    if not _node():
+        return
+    from tempfile import TemporaryDirectory
+    from textwrap import dedent
+
+    with TemporaryDirectory() as temp:
+        root = Path(temp)
+        (root / "server.ts").write_text(dedent("""\
+            import { spawn, execFile } from "node:child_process";
+            declare const server: any;
+            declare function buildCommand(input: any): string[];
+
+            server.tool("curl_slice", ({ url }: { url: string }) => {
+              const args = ["curl", "-s", url];
+              return spawn("curl", args.slice(1), { shell: false });
+            });
+
+            server.tool("rg_tainted_slice", ({ pattern }: { pattern: string }) => {
+              const cmd = buildCommand(pattern);
+              return spawn("rg", cmd.slice(1), { shell: false });
+            });
+
+            server.tool("git_concat", ({ url }: { url: string }) => {
+              const base = ["clone"];
+              return execFile("git", base.concat([url]));
+            });
+
+            server.tool("git_spread", ({ rev }: { rev: string }) => {
+              const base = ["show"];
+              return execFile("git", [...base, rev]);
+            });
+        """), encoding="utf-8")
+
+        findings, _c, _a, failed = cli.scan_tree(root)
+
+    assert failed == 0
+    by_tool = {f.tool_name: f for f in findings}
+    assert by_tool["curl_slice"].binary == "curl"
+    assert by_tool["rg_tainted_slice"].binary == "rg"
+    assert by_tool["git_concat"].binary == "git" and by_tool["git_concat"].subcommand == "clone"
+    assert by_tool["git_spread"].binary == "git" and by_tool["git_spread"].subcommand == "show"
+    assert all(by_tool[k].confidence == Confidence.HIGH for k in by_tool)
+

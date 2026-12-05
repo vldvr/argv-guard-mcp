@@ -370,6 +370,14 @@ function classifyGuard(fn, getSet) {
       const inv = { dash: "ndash", ndash: "dash", has: "nhas", nhas: "has", other: "other" }[inner.kind];
       return { kind: inv, longs: inner.longs, shorts: inner.shorts, normalized: inner.normalized, resolved: inner.resolved };
     }
+    if (node.type === "LogicalExpression" && node.operator === "&&" && isDashCall(node.right)) {
+      const lidx = rawParam(node.left);
+      const ridx = rawParam(node.right.callee.object);
+      if (lidx !== null && lidx === ridx) {
+        acc.inspects = true; acc.paramsTested.add(ridx);
+        return { kind: "dash" };
+      }
+    }
     if (isDashCall(node)) {
       // the token tested is the receiver of `.startsWith('-')`; credit only when
       // it is a PREFIX-PRESERVING token of a parameter (not a transform that
@@ -603,6 +611,239 @@ function collectWrappers(ast) {
   return { wrappers, guards: guardsOut };
 }
 
+// Collect interprocedural helper summaries for pass 1:
+// 1. guardCalls: unconditional top-level calls inside a function that pass a
+//    param (or param.prop) into another function (for transitive guard wrappers
+//    like assertOperandsNotFlagLike(params) -> assertNotFlagLike(params.name)).
+// 2. argvHelpers: functions returning an array (or conditional array / []) of
+//    string literals and param refs (like helmContextArgs(ctx) -> ["--kube-context", ctx]).
+// 3. returnDeps: subset of param indices that can flow into a function's return
+//    value (like writeTempFile(name, contents) -> [0]).
+function collectHelpers(ast) {
+  const guardCalls = {};
+  const argvHelpers = {};
+  const returnDeps = {};
+
+  function extractArrayTemplate(expr, params) {
+    if (!expr) return null;
+    let arr = null;
+    if (expr.type === "ArrayExpression") {
+      arr = expr;
+    } else if (expr.type === "ConditionalExpression") {
+      const cArr = expr.consequent && expr.consequent.type === "ArrayExpression" ? expr.consequent : null;
+      const aArr = expr.alternate && expr.alternate.type === "ArrayExpression" ? expr.alternate : null;
+      if (cArr && aArr) {
+        if (aArr.elements.length === 0) arr = cArr;
+        else if (cArr.elements.length === 0) arr = aArr;
+      }
+    }
+    if (!arr || arr.elements.length === 0) return null;
+    const tpl = [];
+    for (const el of arr.elements) {
+      if (!el) return null;
+      const s = litStr(el);
+      if (s !== null) {
+        tpl.push({ kind: "lit", value: s });
+      } else if (el.type === "Identifier") {
+        const idx = params.indexOf(el.name);
+        if (idx < 0) return null;
+        tpl.push({ kind: "param", idx });
+      } else {
+        return null;
+      }
+    }
+    return tpl;
+  }
+
+  function computeReturnDeps(fn, params) {
+    if ((fn.params || []).some((p) => p && p.type === "RestElement")) return null;
+    const deps = new Map();
+    params.forEach((p, i) => { if (p) deps.set(p, new Set([i])); });
+
+    function exprDeps(node) {
+      if (!node || typeof node !== "object") return new Set();
+      if (node.type === "Identifier") return new Set(deps.get(node.name) || []);
+      if (node.type === "StringLiteral" || node.type === "NumericLiteral"
+          || node.type === "BooleanLiteral" || node.type === "NullLiteral") return new Set();
+      if (node.type === "ConditionalExpression") {
+        const out = exprDeps(node.consequent);
+        for (const d of exprDeps(node.alternate)) out.add(d);
+        return out;
+      }
+      const out = new Set();
+      for (const k of Object.keys(node)) {
+        if (k === "loc" || k === "start" || k === "end" || k === "range"
+            || k === "leadingComments" || k === "trailingComments" || k === "__name") continue;
+        const v = node[k];
+        if (Array.isArray(v)) {
+          for (const c of v) if (c && typeof c.type === "string") for (const d of exprDeps(c)) out.add(d);
+        } else if (v && typeof v.type === "string") {
+          for (const d of exprDeps(v)) out.add(d);
+        }
+      }
+      return out;
+    }
+
+    if (fn.body && fn.body.type !== "BlockStatement") {
+      return [...exprDeps(fn.body)].sort((a, b) => a - b);
+    }
+    if (!fn.body) return null;
+
+    // Collect assignments and return statements within this function (skipping nested fns)
+    const assigns = [];
+    const returns = [];
+    const isFnType = (t) => t === "FunctionDeclaration" || t === "FunctionExpression"
+      || t === "ArrowFunctionExpression" || t === "ObjectMethod" || t === "ClassMethod";
+    (function scan(node) {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) { for (const c of node) scan(c); return; }
+      if (node !== fn && isFnType(node.type)) return;
+      if (node.type === "VariableDeclarator" && node.id && node.id.type === "Identifier" && node.init)
+        assigns.push([node.id.name, node.init]);
+      else if (node.type === "AssignmentExpression" && node.left && node.left.type === "Identifier")
+        assigns.push([node.left.name, node.right]);
+      else if (node.type === "AssignmentExpression" && node.left && node.left.type === "MemberExpression"
+          && node.left.object && node.left.object.type === "Identifier")
+        assigns.push([node.left.object.name, node.right]);
+      else if (node.type === "CallExpression" && node.callee && node.callee.type === "MemberExpression"
+          && node.callee.object && node.callee.object.type === "Identifier"
+          && node.callee.property && node.callee.property.type === "Identifier"
+          && ["push", "unshift", "splice", "add", "set", "assign"].includes(node.callee.property.name)) {
+        for (const a of node.arguments) assigns.push([node.callee.object.name, a]);
+      } else if (node.type === "ReturnStatement" && node.argument)
+        returns.push(node.argument);
+      for (const k of Object.keys(node)) {
+        if (k === "loc" || k === "start" || k === "end" || k === "range"
+            || k === "leadingComments" || k === "trailingComments" || k === "__name") continue;
+        scan(node[k]);
+      }
+    })(fn.body);
+
+    if (returns.length === 0) return null;
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const [name, rhs] of assigns) {
+        const d = exprDeps(rhs);
+        let cur = deps.get(name);
+        if (!cur) { cur = new Set(); deps.set(name, cur); }
+        for (const x of d) if (!cur.has(x)) { cur.add(x); changed = true; }
+      }
+    }
+    const ret = new Set();
+    for (const r of returns) for (const d of exprDeps(r)) ret.add(d);
+    return [...ret].sort((a, b) => a - b);
+  }
+
+  eachNamedFunction(ast, (fn, name) => {
+    const params = paramIdentNames(fn);
+
+    // 1. Unconditional top-level calls inside fn.body for transitive guard wrappers
+    if (fn.body && fn.body.type === "BlockStatement") {
+      const calls = [];
+      for (const stmt of fn.body.body) {
+        if (stmt.type !== "ExpressionStatement" || !stmt.expression
+            || stmt.expression.type !== "CallExpression") continue;
+        const call = stmt.expression;
+        if (call.callee.type !== "Identifier") continue;
+        call.arguments.forEach((arg, argIdx) => {
+          if (arg && arg.type === "Identifier") {
+            const pIdx = params.indexOf(arg.name);
+            if (pIdx >= 0) calls.push({ callee: call.callee.name, argIdx, paramIdx: pIdx, prop: null });
+          } else if (arg && arg.type === "MemberExpression" && !arg.computed
+              && arg.object && arg.object.type === "Identifier"
+              && arg.property && arg.property.type === "Identifier") {
+            const pIdx = params.indexOf(arg.object.name);
+            if (pIdx >= 0) calls.push({ callee: call.callee.name, argIdx, paramIdx: pIdx, prop: arg.property.name });
+          }
+        });
+      }
+      if (calls.length > 0) guardCalls[name] = calls;
+    }
+
+    // 2. argv-template helpers
+    if (fn.body) {
+      let templates = [];
+      let ok = true;
+      if (fn.body.type !== "BlockStatement") {
+        const t = extractArrayTemplate(fn.body, params);
+        if (t) templates.push(t);
+        else ok = false;
+      } else {
+        const rets = [];
+        walk(fn.body, (n) => { if (n.type === "ReturnStatement") rets.push(n); });
+        if (rets.length === 0) ok = false;
+        for (const r of rets) {
+          if (!r.argument) { ok = false; break; }
+          if (r.argument.type === "ArrayExpression" && r.argument.elements.length === 0) continue;
+          const t = extractArrayTemplate(r.argument, params);
+          if (!t) { ok = false; break; }
+          templates.push(t);
+        }
+      }
+      if (ok && templates.length === 1) {
+        argvHelpers[name] = { template: templates[0] };
+      }
+    }
+
+    // 3. returnDeps
+    const rd = computeReturnDeps(fn, params);
+    if (rd !== null) returnDeps[name] = rd;
+  });
+
+  return { guardCalls, argvHelpers, returnDeps };
+}
+
+function isFixedExecSink(call) {
+  const callee = call.node.callee;
+  if (callee.type === "Identifier") {
+    const sink = call.scope.getBinding(callee.name)?.path;
+    if (!sink || sink.node.importKind === "type" || sink.parentPath?.node?.importKind === "type")
+      return false;
+    const source = sink.parentPath?.node?.source?.value;
+    if (sink.isImportSpecifier()
+        && ["node:child_process", "child_process"].includes(source)
+        && ["execFile", "execFileSync", "spawn", "spawnSync"].includes(sink.node.imported.name))
+      return true;
+    if (source === "cross-spawn") {
+      if (sink.isImportDefaultSpecifier()) return true;
+      if (sink.isImportSpecifier() && sink.node.imported.name === "sync") return true;
+    }
+    return false;
+  }
+  if (callee.type === "MemberExpression" && !callee.computed
+      && callee.object.type === "Identifier" && callee.property.type === "Identifier") {
+    const sink = call.scope.getBinding(callee.object.name)?.path;
+    if (!sink || sink.node.importKind === "type" || sink.parentPath?.node?.importKind === "type")
+      return false;
+    const source = sink.parentPath?.node?.source?.value;
+    if (source === "cross-spawn" && sink.isImportDefaultSpecifier() && callee.property.name === "sync")
+      return true;
+    if (["node:child_process", "child_process"].includes(source)
+        && (sink.isImportNamespaceSpecifier() || sink.isImportDefaultSpecifier())
+        && ["execFile", "execFileSync", "spawn", "spawnSync"].includes(callee.property.name))
+      return true;
+  }
+  return false;
+}
+
+function fixedParamName(param) {
+  if (param.type === "Identifier" && param.name !== "this") return param.name;
+  if (param.type === "AssignmentPattern" && param.left.type === "Identifier" && param.left.name !== "this")
+    return param.left.name;
+  return null;
+}
+
+function fixedArgvParamName(argNode) {
+  if (!argNode) return null;
+  if (argNode.type === "Identifier") return argNode.name;
+  if (argNode.type === "CallExpression" && argNode.callee.type === "MemberExpression"
+      && !argNode.callee.computed && argNode.callee.property.type === "Identifier"
+      && argNode.callee.property.name === "slice" && argNode.callee.object.type === "Identifier")
+    return argNode.callee.object.name;
+  return null;
+}
+
 // Summarize direct forwards of a single argv parameter to a fixed executable.
 // Use binding offsets so a shadowed helper or import cannot match at a call site.
 function collectFixedWrappers(ast) {
@@ -621,8 +862,8 @@ function collectFixedWrappers(ast) {
         const fn = p.isVariableDeclarator() ? p.get("init") : p;
         if (!fn.isFunctionDeclaration() && !fn.isArrowFunctionExpression()
             && !fn.isFunctionExpression()) continue;
-        if (fn.node.generator || fn.node.params.some(param =>
-          param.type !== "Identifier" || param.name === "this")) continue;
+        const pNames = fn.node.params.map(fixedParamName);
+        if (fn.node.generator || pNames.some(n => n === null)) continue;
         const body = fn.get("body");
         let call = body;
         if (body.isBlockStatement()) {
@@ -633,15 +874,12 @@ function collectFixedWrappers(ast) {
           else continue;
         }
         if (!call || !call.node || !call.isCallExpression()) continue;
-        const { callee, arguments: args } = call.node;
-        if (callee.type !== "Identifier" || args.length !== 2 || args[1].type !== "Identifier") continue;
-        const sink = call.scope.getBinding(callee.name)?.path;
-        if (!sink?.isImportSpecifier()
-            || !["node:child_process", "child_process"].includes(sink.parentPath.node.source.value)
-            || sink.node.importKind === "type" || sink.parentPath.node.importKind === "type"
-            || !["execFile", "execFileSync", "spawn", "spawnSync"].includes(sink.node.imported.name)) continue;
+        const { arguments: args } = call.node;
+        if (args.length < 2 || args.length > 4) continue;
+        const argvParam = fixedArgvParamName(args[1]);
+        if (!argvParam || !isFixedExecSink(call)) continue;
         const binary = litStr(args[0]);
-        const argvIdx = fn.node.params.findIndex(param => param.name === args[1].name);
+        const argvIdx = pNames.indexOf(argvParam);
         if (!binary || argvIdx < 0) continue;
         const wrapper = { binary, argvIdx };
         local[binding.identifier.start] = wrapper;
@@ -773,7 +1011,223 @@ function handlerParams(fn) {
 
 // Is this function a plausible MCP tool handler? (arg of server.tool/registerTool,
 // or decorated, or just a top-level exported fn we still analyze at lower confidence)
-function analyzeFunction(code, fn, isMcpTool, fixedCalls) {
+// Safe non-dash regex checker (mirrors Python `_is_safe_non_dash_regex`):
+// True iff `pattern` is anchored at `^` and its first required token cannot match '-'.
+function isSafeNonDashRegex(pattern) {
+  if (!pattern || typeof pattern !== "string" || !pattern.startsWith("^")) return false;
+  let rest = pattern.slice(1);
+  if (!rest) return false;
+  let inClass = false;
+  for (let i = 0; i < rest.length; i++) {
+    const ch = rest[i];
+    if (ch === "\\" && i + 1 < rest.length) { i++; continue; }
+    if (ch === "[" && !inClass) inClass = true;
+    else if (ch === "]" && inClass) inClass = false;
+    else if (ch === "|" && !inClass) return false;
+  }
+  while (rest.startsWith("(?:") || (rest.startsWith("(") && !rest.startsWith("(?"))) {
+    rest = rest.startsWith("(?:") ? rest.slice(3) : rest.slice(1);
+  }
+  if (!rest) return false;
+  const nextOptional = (after) => !!(after && (after[0] === "*" || after[0] === "?" || after.startsWith("{0")));
+
+  if (rest[0] === "[") {
+    const negated = rest.length > 1 && rest[1] === "^";
+    const start = negated ? 2 : 1;
+    let end = start;
+    while (end < rest.length) {
+      if (rest[end] === "\\" && end + 1 < rest.length) { end += 2; continue; }
+      if (rest[end] === "]" && end > start) break;
+      end++;
+    }
+    if (end >= rest.length || rest[end] !== "]") return false;
+    const body = rest.slice(start, end);
+    const after = rest.slice(end + 1);
+    if (nextOptional(after)) return false;
+    if (negated) return body.includes("-");
+    if (body.startsWith("-") || body.endsWith("-") || body.includes("\\-")) return false;
+    for (let j = 0; j < body.length; j++) {
+      if (body[j] === "\\" && j + 1 < body.length) { j++; continue; }
+      if (j + 2 < body.length && body[j + 1] === "-") {
+        if (body.charCodeAt(j) <= 45 && 45 <= body.charCodeAt(j + 2)) return false;
+        j += 2;
+      }
+    }
+    return body.length > 0;
+  }
+  if (rest.startsWith("\\w") || rest.startsWith("\\d")) return !nextOptional(rest.slice(2));
+  if (!"-.\\^$*+?{}[]()|".includes(rest[0])) return !nextOptional(rest.slice(1));
+  return false;
+}
+
+function regexPatternOf(node) {
+  if (!node) return null;
+  if (node.type === "RegExpLiteral" && typeof node.pattern === "string") return node.pattern;
+  if (node.type === "NewExpression" && node.callee && node.callee.type === "Identifier"
+      && node.callee.name === "RegExp" && node.arguments[0]) {
+    return strLit(node.arguments[0]);
+  }
+  return null;
+}
+
+function resolveRegexPattern(node, body, moduleRegexes) {
+  const direct = regexPatternOf(node);
+  if (direct !== null) return direct;
+  if (node && node.type === "Identifier") {
+    if (moduleRegexes && moduleRegexes.has(node.name)) return moduleRegexes.get(node.name);
+    if (!body) return null;
+    let found = null, count = 0;
+    walk(body, (m) => {
+      if (m.type === "VariableDeclarator" && m.id && m.id.type === "Identifier"
+          && m.id.name === node.name && m.init) {
+        const p = regexPatternOf(m.init);
+        if (p !== null) { found = p; count++; }
+      }
+    });
+    if (count === 1) return found;
+  }
+  return null;
+}
+
+function classifyZodExpr(node, moduleRegexes) {
+  let cur = node;
+  let hasSafeRegex = false;
+  let hasNonNeg = false;
+  for (let depth = 0; depth < 12 && cur && cur.type === "CallExpression"; depth++) {
+    const callee = cur.callee;
+    if (callee && callee.type === "MemberExpression" && !callee.computed && callee.property) {
+      const m = callee.property.name;
+      if (m === "optional" || m === "nullable" || m === "nullish" || m === "default"
+          || m === "describe" || m === "readonly" || m === "brand" || m === "trim" || m === "int") {
+        cur = callee.object;
+        continue;
+      }
+      if (m === "regex" && cur.arguments[0]) {
+        const pat = resolveRegexPattern(cur.arguments[0], null, moduleRegexes);
+        if (pat && isSafeNonDashRegex(pat)) hasSafeRegex = true;
+        cur = callee.object;
+        continue;
+      }
+      if (m === "nonnegative" || m === "positive") {
+        hasNonNeg = true;
+        cur = callee.object;
+        continue;
+      }
+      if (m === "min" && cur.arguments[0] && cur.arguments[0].type === "NumericLiteral"
+          && cur.arguments[0].value >= 0) {
+        hasNonNeg = true;
+        cur = callee.object;
+        continue;
+      }
+      if (m === "enum" && cur.arguments[0] && cur.arguments[0].type === "ArrayExpression") {
+        const elts = cur.arguments[0].elements;
+        if (elts.length > 0 && elts.every((e) => { const s = strLit(e); return s !== null && !s.startsWith("-"); }))
+          return "constrained";
+        return null;
+      }
+      if (m === "literal" && cur.arguments[0]) {
+        const a0 = cur.arguments[0];
+        if (a0.type === "BooleanLiteral") return "constrained";
+        if (a0.type === "NumericLiteral" && a0.value >= 0) return "constrained";
+        const s = strLit(a0);
+        if (s !== null && !s.startsWith("-")) return "constrained";
+        return null;
+      }
+      if (m === "boolean") return "constrained";
+      if (m === "union" && cur.arguments[0] && cur.arguments[0].type === "ArrayExpression") {
+        const elts = cur.arguments[0].elements;
+        if (elts.length > 0 && elts.every((e) => classifyZodExpr(e, moduleRegexes) === "constrained"))
+          return "constrained";
+        return null;
+      }
+      if (m === "string") return hasSafeRegex ? "dash_guarded" : null;
+      if (m === "number") return hasNonNeg ? "dash_guarded" : null;
+    }
+    break;
+  }
+  return null;
+}
+
+function collectFileSchemas(ast) {
+  const moduleRegexes = new Map();
+  const zodObjects = new Map();
+  const handlerSchemas = new Map();
+
+  function extractObjectSchema(objExpr) {
+    if (!objExpr || objExpr.type !== "ObjectExpression") return null;
+    const constrained = new Set();
+    const dashGuarded = new Set();
+    for (const prop of objExpr.properties || []) {
+      if (prop.type !== "ObjectProperty" || prop.computed) continue;
+      const key = prop.key && (prop.key.name || strLit(prop.key));
+      if (!key) continue;
+      const cls = classifyZodExpr(prop.value, moduleRegexes);
+      if (cls === "constrained") constrained.add(key);
+      else if (cls === "dash_guarded") dashGuarded.add(key);
+    }
+    if (constrained.size === 0 && dashGuarded.size === 0) return null;
+    return { constrained, dashGuarded };
+  }
+
+  function resolveSchemaExpr(expr) {
+    if (!expr) return null;
+    if (expr.type === "ObjectExpression") return extractObjectSchema(expr);
+    if (expr.type === "Identifier" && zodObjects.has(expr.name)) return zodObjects.get(expr.name);
+    if (expr.type === "MemberExpression" && !expr.computed && expr.object && expr.object.type === "Identifier"
+        && expr.property && expr.property.name === "shape" && zodObjects.has(expr.object.name)) {
+      return zodObjects.get(expr.object.name);
+    }
+    if (expr.type === "CallExpression" && expr.callee && expr.callee.type === "MemberExpression"
+        && expr.callee.property && expr.callee.property.name === "object" && expr.arguments[0]) {
+      return extractObjectSchema(expr.arguments[0]);
+    }
+    return null;
+  }
+
+  for (const stmt of ast.program.body) {
+    const decl = stmt.type === "ExportNamedDeclaration" ? stmt.declaration : stmt;
+    if (!decl || decl.type !== "VariableDeclaration") continue;
+    for (const d of decl.declarations || []) {
+      if (!d.id || d.id.type !== "Identifier" || !d.init) continue;
+      const pat = regexPatternOf(d.init);
+      if (pat !== null) moduleRegexes.set(d.id.name, pat);
+    }
+  }
+  for (const stmt of ast.program.body) {
+    const decl = stmt.type === "ExportNamedDeclaration" ? stmt.declaration : stmt;
+    if (!decl || decl.type !== "VariableDeclaration") continue;
+    for (const d of decl.declarations || []) {
+      if (!d.id || d.id.type !== "Identifier" || !d.init) continue;
+      const sc = resolveSchemaExpr(d.init);
+      if (sc) zodObjects.set(d.id.name, sc);
+    }
+  }
+
+  walk(ast, (n) => {
+    if (n.type !== "CallExpression") return;
+    const [, prop] = calleeNameFromNode(n);
+    if (!prop || !/^(tool|registerTool)$/.test(prop)) return;
+    const args = n.arguments || [];
+    const last = args[args.length - 1];
+    const fn = unwrapToFunction(last);
+    if (!fn) return;
+    let schema = null;
+    if (prop === "registerTool" && args[1] && args[1].type === "ObjectExpression") {
+      const inp = args[1].properties.find((p) => p.type === "ObjectProperty" && p.key && p.key.name === "inputSchema");
+      if (inp) schema = resolveSchemaExpr(inp.value);
+    } else if (args.length >= 3) {
+      for (let i = 1; i < args.length - 1; i++) {
+        const sc = resolveSchemaExpr(args[i]);
+        if (sc) { schema = sc; break; }
+      }
+    }
+    if (schema) handlerSchemas.set(fn, schema);
+  });
+
+  return { moduleRegexes, zodObjects, handlerSchemas };
+}
+
+function analyzeFunction(code, fn, isMcpTool, fixedCalls, inheritedGuards = [], fileSchemas = null) {
   const { names, identParams } = handlerParams(fn);
   // tainted identifiers and a map alias -> originating source param
   const tainted = new Set([...names, ...identParams]);
@@ -783,8 +1237,15 @@ function analyzeFunction(code, fn, isMcpTool, fixedCalls) {
 
   const arrayElems = new Map();   // varName -> [elem nodes]
   const stringConsts = new Map(); // varName -> literal string (binary resolution)
-  const mitigations = [];
+  const mitigations = inheritedGuards.map((g) => ({ ...g, inherited: true }));
   const constrained = new Set();
+  const fnSchema = fileSchemas && fileSchemas.handlerSchemas.get(fn);
+  if (fnSchema) {
+    for (const p of fnSchema.constrained) constrained.add(p);
+    for (const p of fnSchema.dashGuarded) {
+      mitigations.push({ kind: "dash_check", detail: `Zod schema regex/min constraint on ${p}`, param: p, inherited: true });
+    }
+  }
 
   // Parent map over the handler body, for dominance/ordering of inline guards
   // (so a guard runs on the path to the sink, like the Python backend).
@@ -866,24 +1327,130 @@ function analyzeFunction(code, fn, isMcpTool, fixedCalls) {
   }
 
   function taintSource(node) {
-    let found = null;
-    walk(node, (n) => {
-      if (found) return;
-      if (n.type === "Identifier" && tainted.has(n.name)) found = paramOf.get(n.name) || n.name;
-      // args.foo where args is a tainted identifier param
-      if (n.type === "MemberExpression" && n.object && n.object.type === "Identifier"
-          && tainted.has(n.object.name) && n.property && n.property.name) {
-        found = n.property.name;
+    if (!node || typeof node !== "object") return null;
+    if (Array.isArray(node)) {
+      for (const c of node) {
+        const r = taintSource(c);
+        if (r) return r;
       }
-    });
-    return found;
+      return null;
+    }
+    if (node.type === "StringLiteral" || node.type === "NumericLiteral"
+        || node.type === "BooleanLiteral" || node.type === "NullLiteral") return null;
+    if (node.type === "Identifier") {
+      return tainted.has(node.name) ? (paramOf.get(node.name) || node.name) : null;
+    }
+    if (node.type === "MemberExpression" && node.object && node.object.type === "Identifier"
+        && tainted.has(node.object.name) && node.property && node.property.name) {
+      return node.property.name;
+    }
+    if (node.type === "ConditionalExpression") {
+      return taintSource(node.consequent) || taintSource(node.alternate);
+    }
+    if (node.type === "CallExpression" && node.callee && node.callee.type === "Identifier"
+        && Object.prototype.hasOwnProperty.call(RETURN_DEPS, node.callee.name)) {
+      const deps = RETURN_DEPS[node.callee.name];
+      if (Array.isArray(deps)) {
+        for (const idx of deps) {
+          const r = taintSource(node.arguments[idx]);
+          if (r) return r;
+        }
+        return null;
+      }
+    }
+    for (const k of Object.keys(node)) {
+      if (k === "loc" || k === "start" || k === "end" || k === "range"
+          || k === "leadingComments" || k === "trailingComments" || k === "__name") continue;
+      const r = taintSource(node[k]);
+      if (r) return r;
+    }
+    return null;
+  }
+
+  function litInt(node) {
+    if (!node) return null;
+    if (node.type === "NumericLiteral" && Number.isInteger(node.value)) return node.value;
+    if (node.type === "UnaryExpression" && node.operator === "-"
+        && node.argument.type === "NumericLiteral" && Number.isInteger(node.argument.value))
+      return -node.argument.value;
+    return null;
+  }
+
+  function expandElements(elements, depth, allowTaintedFallback) {
+    const out = [];
+    for (const el of elements) {
+      if (!el) continue;
+      if (el.type === "SpreadElement") {
+        const sub = resolveArrayExpr(el.argument, depth + 1, allowTaintedFallback);
+        if (sub) out.push(...sub);
+        else out.push(el.argument);
+      } else {
+        out.push(el);
+      }
+    }
+    return out;
+  }
+
+  function resolveArrayExpr(node, depth = 0, allowTaintedFallback = false) {
+    if (!node || depth > 8) return null;
+    if (node.type === "ArrayExpression")
+      return expandElements(node.elements, depth, allowTaintedFallback);
+    if (node.type === "Identifier" && arrayElems.has(node.name))
+      return expandElements(arrayElems.get(node.name), depth, allowTaintedFallback);
+    if (node.type === "CallExpression" && node.callee && node.callee.type === "Identifier"
+        && ARGV_HELPERS[node.callee.name]) {
+      const helper = ARGV_HELPERS[node.callee.name];
+      if (helper && Array.isArray(helper.template)) {
+        const out = [];
+        for (const item of helper.template) {
+          if (item.kind === "lit") {
+            out.push({ type: "StringLiteral", value: item.value });
+          } else if (item.kind === "param") {
+            const arg = node.arguments[item.idx];
+            if (arg) out.push(arg);
+          }
+        }
+        return out;
+      }
+    }
+    if (node.type === "CallExpression" && node.callee.type === "MemberExpression"
+        && !node.callee.computed && node.callee.property.type === "Identifier") {
+      const m = node.callee.property.name;
+      if (m === "slice") {
+        const base = resolveArrayExpr(node.callee.object, depth + 1, allowTaintedFallback);
+        if (base) {
+          if (node.arguments.length === 0) return base.slice();
+          const start = litInt(node.arguments[0]);
+          const end = node.arguments.length >= 2 ? litInt(node.arguments[1]) : undefined;
+          if (start !== null && (node.arguments.length < 2 || end !== null))
+            return base.slice(start, end);
+          return base.slice();
+        }
+        if (allowTaintedFallback && taintSource(node.callee.object) !== null)
+          return [node.callee.object];
+      }
+      if (m === "concat") {
+        const base = resolveArrayExpr(node.callee.object, depth + 1, allowTaintedFallback);
+        if (base) {
+          const out = base.slice();
+          for (const arg of node.arguments) {
+            const sub = resolveArrayExpr(arg, depth + 1, allowTaintedFallback);
+            if (sub) out.push(...sub);
+            else out.push(arg);
+          }
+          return out;
+        }
+      }
+    }
+    return null;
   }
 
   // ---- pass 1: array var tracking + aliases + mitigations ----
   const assignments = [];
   walk(fn.body, (n) => {
     if (n.type === "VariableDeclarator" && n.id && n.id.type === "Identifier" && n.init) {
-      if (n.init.type === "ArrayExpression") arrayElems.set(n.id.name, n.init.elements.slice());
+      const resolved = resolveArrayExpr(n.init, 0, false);
+      if (resolved) arrayElems.set(n.id.name, resolved);
       else {
         const sv = litStr(n.init);
         if (sv !== null) stringConsts.set(n.id.name, sv);
@@ -891,12 +1458,13 @@ function analyzeFunction(code, fn, isMcpTool, fixedCalls) {
       }
     }
     if (n.type === "AssignmentExpression" && n.left.type === "Identifier") assignments.push(n);
-    // push/concat
+    // push/unshift
     if (n.type === "CallExpression" && n.callee.type === "MemberExpression"
         && n.callee.object.type === "Identifier") {
       const arr = n.callee.object.name;
       const m = n.callee.property && n.callee.property.name;
-      if ((m === "push") && arrayElems.has(arr)) arrayElems.get(arr).push(...n.arguments);
+      if (m === "push" && arrayElems.has(arr)) arrayElems.get(arr).push(...n.arguments);
+      else if (m === "unshift" && arrayElems.has(arr)) arrayElems.get(arr).unshift(...n.arguments);
     }
     // (inline startsWith/includes mitigations are collected after taint
     // propagation, control-flow- and polarity-aware — see collectInlineMitigations)
@@ -921,6 +1489,51 @@ function analyzeFunction(code, fn, isMcpTool, fixedCalls) {
                                   param: p, gstmt });
       }
     }
+    // Transitive custom guard wrapper (e.g. assertOperandsNotFlagLike(params)
+    // calling assertNotFlagLike(params.name), ...).
+    if (n.type === "CallExpression" && n.callee.type === "Identifier"
+        && Array.isArray(GUARD_WRAPPERS[n.callee.name])) {
+      const gstmt = guardStatement(n);
+      if (gstmt) {
+        for (const entry of GUARD_WRAPPERS[n.callee.name]) {
+          const a = n.arguments[entry.paramIdx];
+          if (!a) continue;
+          if (entry.prop) {
+            if (a.type === "Identifier" && tainted.has(a.name)) {
+              mitigations.push({
+                kind: "dash_check",
+                detail: `${n.callee.name}() leading-dash guard on .${entry.prop}`,
+                param: entry.prop,
+                gstmt,
+              });
+            }
+          } else {
+            const p = memberTaintParam(a, tainted, paramOf) ||
+                      (a.type === "Identifier" && tainted.has(a.name) ? (paramOf.get(a.name) || a.name) : null);
+            if (p) mitigations.push({
+              kind: "dash_check",
+              detail: `${n.callee.name}() leading-dash guard`,
+              param: p,
+              gstmt,
+            });
+          }
+        }
+      }
+    }
+    // Explicit Zod `.parse(args)` inside handler: credit constrained & dashGuarded fields
+    if (fileSchemas && n.type === "CallExpression" && n.callee && n.callee.type === "MemberExpression"
+        && n.callee.object && n.callee.object.type === "Identifier"
+        && n.callee.property && n.callee.property.name === "parse"
+        && fileSchemas.zodObjects.has(n.callee.object.name)) {
+      const gstmt = guardStatement(n);
+      if (gstmt) {
+        const sc = fileSchemas.zodObjects.get(n.callee.object.name);
+        for (const p of sc.constrained) constrained.add(p);
+        for (const p of sc.dashGuarded) {
+          mitigations.push({ kind: "dash_check", detail: `Zod ${n.callee.object.name}.parse() constraint on ${p}`, param: p, gstmt });
+        }
+      }
+    }
   });
   // alias propagation (simple fixpoint)
   let changed = true;
@@ -940,7 +1553,7 @@ function analyzeFunction(code, fn, isMcpTool, fixedCalls) {
   // GOVERNS A THROW with the right polarity. `if (x.startsWith('-')) log(x)`
   // (no throw) and `if (BLOCKED.includes(x)) throw` (a denylist, not an
   // allowlist) no longer clear. Mirrors the Python backend.
-  collectInlineMitigations(fn.body, tainted, paramOf, mitigations, guardStatement);
+  collectInlineMitigations(fn.body, tainted, paramOf, mitigations, guardStatement, fileSchemas && fileSchemas.moduleRegexes);
 
   // ---- pass 2: find sinks ----
   const cands = [];
@@ -968,11 +1581,7 @@ function analyzeFunction(code, fn, isMcpTool, fixedCalls) {
     let binary = fixed ? fixed.binary : litStr(binNode);
     if (binary === null && binNode && binNode.type === "Identifier" && stringConsts.has(binNode.name))
       binary = stringConsts.get(binNode.name);
-    let elts = null;
-    const arrArg = n.arguments[argvIdx];
-    if (arrArg && arrArg.type === "ArrayExpression") elts = arrArg.elements.slice();
-    else if (arrArg && arrArg.type === "Identifier" && arrayElems.has(arrArg.name))
-      elts = arrayElems.get(arrArg.name);
+    const elts = resolveArrayExpr(n.arguments[argvIdx], 0, true);
     if (!elts) return;
 
     // argv[0] is the binary (execFile("git",[...]) => binary is arg0, argv array is args)
@@ -1002,7 +1611,7 @@ function analyzeFunction(code, fn, isMcpTool, fixedCalls) {
     // function). Emit clean objects — the guard AST node must not be serialized.
     const sinkLine = (n.loc && n.loc.start.line) || 0;
     const applicable = mitigations
-      .filter((m) => m.gstmt && guardDominatesSink(m.gstmt, n))
+      .filter((m) => m.inherited || (m.gstmt && guardDominatesSink(m.gstmt, n)))
       .map((m) => ({ kind: m.kind, detail: m.detail, param: m.param }));
     const R = (fn.__name && REACHABLE[fn.__name]) || null;
     cands.push({
@@ -1037,7 +1646,7 @@ function memberTaintParam(node, tainted, paramOf) {
 // (x)` (reject non-members of a constant non-dash array) is an allowlist, while
 // `BLOCKED.includes(x)` (positive) is a DENYLIST and does NOT clear. A TEST that
 // governs only a log/no-throw body clears nothing.
-function collectInlineMitigations(body, tainted, paramOf, out, guardStatement) {
+function collectInlineMitigations(body, tainted, paramOf, out, guardStatement, moduleRegexes = null) {
   function safeAllowArray(node) {
     // a constant array of string literals, none starting with '-'
     let arr = node;
@@ -1076,20 +1685,41 @@ function collectInlineMitigations(body, tainted, paramOf, out, guardStatement) {
       const p = memberTaintParam(pred.arguments[0], tainted, paramOf);
       if (p && safeAllowArray(pred.callee.object))
         out.push({ kind: "allowlist", detail: "includes() allowlist governing a throw", param: p, gstmt });
+      return;
+    }
+    // regex guard: `if (!/^[a-zA-Z0-9]+$/.test(x)) throw ...` or `if (!RE.test(x)) throw ...`
+    if (negated && m === "test" && pred.arguments[0]) {
+      const pat = resolveRegexPattern(pred.callee.object, body, moduleRegexes);
+      if (pat && isSafeNonDashRegex(pat)) {
+        const p = memberTaintParam(pred.arguments[0], tainted, paramOf);
+        if (p) out.push({ kind: "dash_check", detail: "regex .test() guard governing a throw", param: p, gstmt });
+      }
     }
     // positive BLOCKED.includes(x) is a denylist on a raw value: not credited.
   }
-  // disjuncts of `||` each independently trigger the reject; `&&` does not.
+  // disjuncts of `||` each independently trigger the reject; `&&` does not,
+  // EXCEPT the idiomatic `x && x.startsWith('-')` where falsy x cannot start with '-'.
   function rejectors(test) {
     if (test.type === "LogicalExpression" && test.operator === "||")
       return [...rejectors(test.left), ...rejectors(test.right)];
-    if (test.type === "LogicalExpression" && test.operator === "&&") return [];
+    if (test.type === "LogicalExpression" && test.operator === "&&") {
+      const r = test.right;
+      if (r && r.type === "CallExpression" && r.callee && r.callee.type === "MemberExpression"
+          && r.callee.property && r.callee.property.name === "startsWith"
+          && strLit(r.arguments[0]) === "-") {
+        const lParam = memberTaintParam(test.left, tainted, paramOf);
+        const rParam = memberTaintParam(r.callee.object, tainted, paramOf);
+        if (lParam && lParam === rParam) return [r];
+      }
+      return [];
+    }
     return [test];
   }
   function throwsUnconditionally(node) {
     if (!node) return false;
-    if (node.type === "ThrowStatement") return true;
-    if (node.type === "BlockStatement") return node.body.some((s) => s.type === "ThrowStatement");
+    if (node.type === "ThrowStatement" || node.type === "ReturnStatement") return true;
+    if (node.type === "BlockStatement")
+      return node.body.some((s) => s.type === "ThrowStatement" || s.type === "ReturnStatement");
     return false;
   }
   // An `if (TEST) { … throw … }` is a guard only when it is reached
@@ -1106,11 +1736,16 @@ function collectInlineMitigations(body, tainted, paramOf, out, guardStatement) {
 }
 
 function roleFor(el, prevFlag, code) {
-  if (el.type === "TemplateLiteral" && el.quasis[0] && el.quasis[0].value.cooked
-      && el.quasis[0].value.cooked.startsWith("-")) return "option_form";
+  if (el.type === "TemplateLiteral" && el.quasis[0] && el.quasis[0].value.cooked) {
+    if (el.quasis[0].value.cooked.startsWith("-")) return "option_form";
+    if (prevFlag === null) return "unknown";
+  }
   if (el.type === "BinaryExpression" && el.operator === "+" ) {
     const left = litStr(el.left);
-    if (left && left.startsWith("-")) return "option_form";
+    if (left) {
+      if (left.startsWith("-")) return "option_form";
+      if (prevFlag === null) return "unknown";
+    }
   }
   if (prevFlag !== null) return "option_value";
   return "positional";
@@ -1183,51 +1818,222 @@ function calleeNameFromNode(node) {
 let FILE = "<stdin>";
 let WRAPPERS = {};
 let GUARDS = {};
+let GUARD_WRAPPERS = {};
+let ARGV_HELPERS = {};
+let RETURN_DEPS = {};
 // name -> { reachable: bool, grade: "resolved"|"ambiguous", chain: [names] } for
 // the functions defined in THIS file, computed cross-file by the Python layer.
 let REACHABLE = {};
 
+// Compute guards inherited by private (non-exported) top-level functions when
+// EVERY call site in this file passes an argument already dominated by a
+// leading-dash guard in the caller (e.g. installHelmChart calling
+// assertOperandsNotFlagLike(params) before installHelmChartTemplate(params)).
+function computePrivateInheritedGuards(ast) {
+  const privateFns = new Map(); // name -> FunctionDeclaration
+  const exportedNames = new Set();
+  for (const stmt of ast.program.body) {
+    if (stmt.type === "FunctionDeclaration" && stmt.id && stmt.id.name) {
+      privateFns.set(stmt.id.name, stmt);
+    } else if (stmt.type === "ExportNamedDeclaration") {
+      for (const spec of stmt.specifiers || []) {
+        if (spec.local && spec.local.name) exportedNames.add(spec.local.name);
+      }
+    } else if (stmt.type === "ExportDefaultDeclaration" && stmt.declaration && stmt.declaration.type === "Identifier") {
+      exportedNames.add(stmt.declaration.name);
+    }
+  }
+  for (const nm of exportedNames) privateFns.delete(nm);
+  if (privateFns.size === 0) return new Map();
+
+  // Quick helper: collect dominating top-level guard calls inside a caller block
+  // returning [{ stmtIndex, targetIdent, guardedParams: Set<string> }]
+  function callerGuardsForBlock(bodyStmts) {
+    const out = [];
+    bodyStmts.forEach((stmt, idx) => {
+      if (stmt.type !== "ExpressionStatement" || !stmt.expression
+          || stmt.expression.type !== "CallExpression") return;
+      const call = stmt.expression;
+      if (call.callee.type !== "Identifier") return;
+      const cname = call.callee.name;
+      if (Array.isArray(GUARD_WRAPPERS[cname])) {
+        for (const entry of GUARD_WRAPPERS[cname]) {
+          const arg = call.arguments[entry.paramIdx];
+          if (!arg || arg.type !== "Identifier") continue;
+          if (entry.prop) {
+            out.push({ idx, ident: arg.name, param: entry.prop, detail: `${cname}() in caller` });
+          } else {
+            out.push({ idx, ident: arg.name, param: arg.name, detail: `${cname}() in caller` });
+          }
+        }
+      } else if (GUARDS[cname] && GUARDS[cname].kind === "deny_dash" && GUARDS[cname].testsParam != null) {
+        const arg = call.arguments[GUARDS[cname].testsParam];
+        if (arg && arg.type === "Identifier") {
+          out.push({ idx, ident: arg.name, param: arg.name, detail: `${cname}() in caller` });
+        } else if (arg && arg.type === "MemberExpression" && !arg.computed
+            && arg.object && arg.object.type === "Identifier" && arg.property && arg.property.name) {
+          out.push({ idx, ident: arg.object.name, param: arg.property.name, detail: `${cname}() in caller` });
+        }
+      }
+    });
+    return out;
+  }
+
+  // Track every call site of each private function across the file
+  const callSites = new Map(); // fnName -> [Set<string> of guarded params at this call site]
+  for (const name of privateFns.keys()) callSites.set(name, []);
+
+  // Build parent map for the whole AST to find enclosing function & top-level stmt index
+  const callers = [];
+  eachNamedFunction(ast, (fn) => callers.push(fn));
+
+  const seenCalls = new Set();
+  for (const caller of callers) {
+    if (!caller.body || caller.body.type !== "BlockStatement") continue;
+    const bodyStmts = caller.body.body;
+    const guards = callerGuardsForBlock(bodyStmts);
+    bodyStmts.forEach((stmt, sIdx) => {
+      walk(stmt, (n) => {
+        if (n.type !== "CallExpression" || n.callee.type !== "Identifier") return;
+        const targetName = n.callee.name;
+        if (!privateFns.has(targetName)) return;
+        seenCalls.add(n);
+        const a0 = n.arguments[0];
+        const guardedHere = new Map(); // param -> detail
+        if (a0 && a0.type === "Identifier") {
+          for (const g of guards) {
+            if (g.idx < sIdx && g.ident === a0.name) {
+              guardedHere.set(g.param, g.detail);
+            }
+          }
+        }
+        callSites.get(targetName).push(guardedHere);
+      });
+    });
+  }
+
+  // Any call to a private function outside the tracked callers invalidates inheritance
+  walk(ast, (n) => {
+    if (n.type === "CallExpression" && n.callee.type === "Identifier"
+        && privateFns.has(n.callee.name) && !seenCalls.has(n)) {
+      callSites.get(n.callee.name).push(new Map());
+    }
+  });
+
+  const inherited = new Map(); // fnNode -> [{ kind, detail, param }]
+  for (const [name, fnNode] of privateFns.entries()) {
+    const sites = callSites.get(name);
+    if (!sites || sites.length === 0) continue;
+    let common = new Map(sites[0]);
+    for (let i = 1; i < sites.length; i++) {
+      for (const k of [...common.keys()]) {
+        if (!sites[i].has(k)) common.delete(k);
+      }
+    }
+    if (common.size > 0) {
+      inherited.set(fnNode, [...common.entries()].map(([param, detail]) => ({
+        kind: "dash_check",
+        detail: `caller-validated (${detail})`,
+        param,
+      })));
+    }
+  }
+  return inherited;
+}
+
 // argv:  extract.js <file> [--collect] [--wrappers <json>] [--guards <json>]
+//        extract.js --batch   (reads JSON request from stdin, writes JSON results to stdout)
 //   --collect            emit this file's wrapper/guard summary (pass 1)
 //   --wrappers <file>    merged wrapper registry to treat as extra sinks (pass 2)
 //   --guards <file>      merged guard registry, for handler-level guard calls
 //   --fixed-wrappers <file>   literal-binary wrappers keyed by local binding offset
 function parseArgs(argv) {
   const rest = argv.slice(2);
-  let file = null, collect = false, wrappersFile = null, guardsFile = null, reachableFile = null;
+  let file = null, collect = false, batch = false, wrappersFile = null, guardsFile = null, reachableFile = null;
   let fixedWrappersFile = null;
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === "--collect") collect = true;
+    else if (rest[i] === "--batch") batch = true;
     else if (rest[i] === "--wrappers") wrappersFile = rest[++i];
     else if (rest[i] === "--fixed-wrappers") fixedWrappersFile = rest[++i];
     else if (rest[i] === "--guards") guardsFile = rest[++i];
     else if (rest[i] === "--tool-reachable") reachableFile = rest[++i];
     else if (!file) file = rest[i];
   }
-  return { file: file || "<stdin>", collect, wrappersFile, guardsFile, reachableFile, fixedWrappersFile };
+  return { file: file || "<stdin>", collect, batch, wrappersFile, guardsFile, reachableFile, fixedWrappersFile };
+}
+
+function readSource(filePath) {
+  return fs.readFileSync(filePath === "<stdin>" ? 0 : filePath, "utf8");
+}
+
+function collectOne(filePath) {
+  FILE = filePath;
+  let code, ast;
+  try {
+    code = readSource(filePath);
+    ast = parse(code);
+  } catch (e) {
+    return { file: FILE, wrappers: {}, guards: {}, error: String(e) };
+  }
+  let res;
+  try { res = { ...collectWrappers(ast), fixedWrappers: collectFixedWrappers(ast), ...collectHelpers(ast) }; }
+  catch (e) { res = { wrappers: {}, guards: {}, error: String(e) }; }
+  let reach;
+  try { reach = collectReachability(ast); }
+  catch (e) { reach = { file: FILE, fnDefs: [], fnEdges: {}, imports: {}, entries: [], reachError: String(e) }; }
+  return { file: FILE, ...res, reach };
+}
+
+function analyzeOne(filePath, fixedWrappers) {
+  FILE = filePath;
+  let code, ast;
+  try {
+    code = readSource(filePath);
+    ast = parse(code);
+  } catch (e) {
+    return { candidates: [], error: String(e) };
+  }
+  const out = [];
+  const fnErrors = [];
+  const fixedCalls = new WeakMap();
+  const inheritedGuards = computePrivateInheritedGuards(ast);
+  const fileSchemas = collectFileSchemas(ast);
+  for (const { fn, isMcpTool } of collectHandlers(ast, fixedWrappers || {}, fixedCalls)) {
+    try { out.push(...analyzeFunction(code, fn, isMcpTool, fixedCalls, inheritedGuards.get(fn) || [], fileSchemas)); }
+    catch (e) { fnErrors.push(`${fn.__name || "<fn>"}: ${String(e)}`); }
+  }
+  return { candidates: out, fnErrors };
 }
 
 function main() {
-  const { file, collect, wrappersFile, guardsFile, reachableFile, fixedWrappersFile } = parseArgs(process.argv);
-  FILE = file;
-  const code = fs.readFileSync(FILE === "<stdin>" ? 0 : FILE, "utf8");
-  let ast;
-  try { ast = parse(code); }
-  catch (e) {
-    const key = collect ? { wrappers: {}, guards: {}, error: String(e) }
-                        : { candidates: [], error: String(e) };
-    process.stdout.write(JSON.stringify(key));
+  const { file, collect, batch, wrappersFile, guardsFile, reachableFile, fixedWrappersFile } = parseArgs(process.argv);
+
+  if (batch) {
+    const req = JSON.parse(fs.readFileSync(0, "utf8"));
+    const files = Array.isArray(req.files) ? req.files : [];
+    const results = Object.create(null);
+    if (req.mode === "collect") {
+      for (const f of files) results[f] = collectOne(f);
+    } else {
+      WRAPPERS = req.wrappers || {};
+      GUARDS = req.guards || {};
+      GUARD_WRAPPERS = req.guard_wrappers || {};
+      ARGV_HELPERS = req.argv_helpers || {};
+      RETURN_DEPS = req.return_deps || {};
+      const reachByFile = req.reachable || {};
+      const fixedByFile = req.fixed_wrappers || {};
+      for (const f of files) {
+        REACHABLE = reachByFile[f] || {};
+        results[f] = analyzeOne(f, fixedByFile[f] || {});
+      }
+    }
+    process.stdout.write(JSON.stringify({ results }));
     return;
   }
 
   if (collect) {
-    let res;
-    try { res = { ...collectWrappers(ast), fixedWrappers: collectFixedWrappers(ast) }; }
-    catch (e) { res = { wrappers: {}, guards: {}, error: String(e) }; }
-    let reach;
-    try { reach = collectReachability(ast); }
-    catch (e) { reach = { file: FILE, fnDefs: [], fnEdges: {}, imports: {}, entries: [], reachError: String(e) }; }
-    process.stdout.write(JSON.stringify({ file: FILE, ...res, reach }));
+    process.stdout.write(JSON.stringify(collectOne(file)));
     return;
   }
 
@@ -1243,15 +2049,7 @@ function main() {
     try { REACHABLE = JSON.parse(fs.readFileSync(reachableFile, "utf8")) || {}; }
     catch (e) { REACHABLE = {}; }
   }
-
-  const out = [];
-  const fnErrors = [];
   const fixedWrappers = fixedWrappersFile ? JSON.parse(fs.readFileSync(fixedWrappersFile, "utf8")) : {};
-  const fixedCalls = new WeakMap();
-  for (const { fn, isMcpTool } of collectHandlers(ast, fixedWrappers, fixedCalls)) {
-    try { out.push(...analyzeFunction(code, fn, isMcpTool, fixedCalls)); }
-    catch (e) { fnErrors.push(`${fn.__name || "<fn>"}: ${String(e)}`); }
-  }
-  process.stdout.write(JSON.stringify({ candidates: out, fnErrors }));
+  process.stdout.write(JSON.stringify(analyzeOne(file, fixedWrappers)));
 }
 main();
