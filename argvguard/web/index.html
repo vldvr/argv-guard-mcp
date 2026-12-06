@@ -617,7 +617,7 @@ function renderScan(r){
 
   if(!r.findings.length){
     if(r.analyzed === 0){
-      scanOut.appendChild(banner("warn","No source files (.py / .ts / .js) were found at this path, so nothing was analyzed.","Nothing analyzed"));
+      scanOut.appendChild(banner("warn","No source files (.py / .ts / .js / .go) were found at this path, so nothing was analyzed.","Nothing analyzed"));
     } else if(clean){
       scanOut.appendChild(el("div",{class:"banner ok"},[
         el("span",{class:"ic mono",text:"✓"}),

@@ -3,6 +3,13 @@
 # Ships the stdlib-only Python engine together with the Node/@babel extractor that
 # powers TS/JS scanning, pinned to the versions CI runs (Python 3.12, Node 20).
 # Runs from the source tree so the UI's example-path chips keep resolving.
+# Stage 1: compile the zero-dependency Go AST extractor binary.
+FROM golang:1.23-bookworm AS go-builder
+WORKDIR /build/goext
+COPY goext/ .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /argv-guard-go .
+
+# Stage 2: runtime image (Python + Node extractor + prebuilt Go extractor binary).
 FROM python:3.12-slim-bookworm
 
 # Install the Node runtime for the TypeScript extractor.
@@ -32,8 +39,9 @@ WORKDIR /app
 COPY tsjs/package.json tsjs/package-lock.json ./tsjs/
 RUN cd tsjs && npm ci
 
-# Then the rest of the source tree.
+# Then the rest of the source tree + prebuilt Go extractor binary.
 COPY . .
+COPY --from=go-builder /argv-guard-go ./goext/argv-guard-go
 
 # Drop privileges. The app only reads at runtime (compose mounts the image
 # read-only), so an unprivileged user is enough.

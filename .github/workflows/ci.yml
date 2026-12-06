@@ -24,6 +24,11 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Set up Go (for the Go backend)
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
       - name: Install the TS/JS extractor deps
         working-directory: tsjs
         run: npm ci
@@ -70,6 +75,7 @@ jobs:
           whl = glob.glob("dist/*.whl")[0]
           names = zipfile.ZipFile(whl).namelist()
           assert "tsjs/extract.js" in names, "extractor not packaged"
+          assert "goext/main.go" in names, "Go extractor not packaged"
           assert not any("node_modules" in n for n in names), "node_modules leaked into wheel"
           assert any(n.endswith("kb/data/git.json") for n in names), "KB data not packaged"
           print("wheel contents OK")

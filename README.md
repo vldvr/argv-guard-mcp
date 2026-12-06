@@ -1,6 +1,6 @@
 # argv-guard
 
-argv-guard traces arguments from Python and TypeScript/JavaScript MCP tools into command-line calls. It flags potential argument injection (CWE-88) and compares two versions of a handler to check whether a mitigation covers the options in its rule set.
+argv-guard traces arguments from Python, TypeScript/JavaScript, and Go MCP tools into command-line, filesystem, HTTP, and output sinks. It flags argument injection (CWE-88), command injection (CWE-78), path traversal (CWE-22), SSRF (CWE-918), and sensitive data/error leaks (CWE-200/CWE-209), and compares two versions of a handler to check whether a mitigation covers the options in its rule set.
 
 **[Interactive case study](https://vldvr.github.io/argv-guard-mcp/demo/)** · [Run your own check](#docker)
 
@@ -30,7 +30,7 @@ Each function counts once, even when it has multiple findings. The controls exer
 
 ## Run locally
 
-Python 3.10+ is required. For JavaScript and TypeScript, install Node.js and run `npm ci --prefix tsjs` from this checkout.
+Python 3.10+ is required. For JavaScript and TypeScript, install Node.js and run `npm ci --prefix tsjs` from this checkout. For Go, install the Go toolchain (1.21+); the zero-dependency `go/ast` extractor in `goext/` compiles automatically on first scan.
 
 ```sh
 python3 -m argvguard.cli ui

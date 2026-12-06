@@ -11,3 +11,5 @@ dist/
 .env.*
 .corpus-cache/
 benchmarks/private/
+goext/argv-guard-go
+goext/argv-guard-go.exe

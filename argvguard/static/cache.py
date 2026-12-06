@@ -35,10 +35,14 @@ def engine_fingerprint() -> str:
         pkg_root / "static" / "python_reach.py",
         pkg_root / "static" / "python_q3.py",
         pkg_root / "static" / "tsjs_backend.py",
+        pkg_root / "static" / "go_backend.py",
         pkg_root / "static" / "detect.py",
         repo_root / "tsjs" / "extract.js",
         repo_root / "tsjs" / "q3_extract.js",
     ]
+    goext_dir = repo_root / "goext"
+    if goext_dir.is_dir():
+        watched.extend(sorted(goext_dir.glob("*.go")))
     kb_dir = pkg_root / "kb" / "data"
     if kb_dir.is_dir():
         watched.extend(sorted(kb_dir.glob("*.json")))

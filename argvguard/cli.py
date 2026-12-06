@@ -13,14 +13,16 @@ from .report import json_report
 from .report import sarif_report
 from .static import cache as scan_cache
 from .static import detect
+from .static import go_backend
 from .static import tsjs_backend
 from .static.base import SUPPORTED_CWES, normalize_cwes
 from .static.python_backend import scan_files as scan_python_files
 
-_SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".tox", "dist", "build"}
+_SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".tox", "dist", "build", "vendor"}
 _TEST_DIRS = {"tests", "test", "__tests__"}
 _PY_EXT = {".py"}
 _TS_EXT = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
+_GO_EXT = {".go"}
 
 
 def _is_test_file(rel_path: Path) -> bool:
@@ -32,6 +34,8 @@ def _is_test_file(rel_path: Path) -> bool:
         return name.startswith("test_") or stem.endswith("_test")
     if rel_path.suffix in _TS_EXT:
         return stem.endswith(".test") or stem.endswith(".spec")
+    if rel_path.suffix in _GO_EXT:
+        return stem.endswith("_test")
     return False
 
 
@@ -40,7 +44,7 @@ def _iter_files(root: Path, include_tests: bool = False):
         yield root
         return
     for p in root.rglob("*"):
-        if p.suffix not in (_PY_EXT | _TS_EXT) or not p.is_file():
+        if p.suffix not in (_PY_EXT | _TS_EXT | _GO_EXT) or not p.is_file():
             continue
         rel = p.relative_to(root)
         if any(part in _SKIP_DIRS for part in rel.parts[:-1]):
@@ -71,6 +75,7 @@ def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
     files = list(_iter_files(root, include_tests=include_tests))
     py_files = [f for f in files if f.suffix in _PY_EXT]
     ts_files = [f for f in files if f.suffix in _TS_EXT]
+    go_files = [f for f in files if f.suffix in _GO_EXT]
     eff_cache = scan_cache.resolve_cache_dir(cache_dir, no_cache=no_cache)
     scan_root = root.parent if root.is_file() else root
 
@@ -149,6 +154,40 @@ def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
         failed += ts_failed
         candidates.extend(ts_cands)
         for cand in ts_cands:
+            if cwes is not None and cand.cwe not in cwes:
+                continue
+            if reachable_only and not _is_reachable(cand):
+                continue
+            findings.extend(detect.detect(cand))
+
+    # --- Go ---
+    if go_files:
+        go_hit = None
+        go_key = None
+        if eff_cache is not None:
+            go_key = scan_cache.files_fingerprint("go", go_files, scan_root)
+            go_hit = scan_cache.load_cached(eff_cache, go_key)
+        if go_hit is not None:
+            go_cands, go_analyzed, go_failed, go_warns = go_hit
+            for m in go_warns:
+                warn(m)
+        else:
+            go_cands, go_warns = [], []
+            go_analyzed = go_failed = 0
+            for f, res in go_backend.scan_files(go_files):
+                go_analyzed += 1
+                if res.error:
+                    go_failed += 1
+                    msg = f"argv-guard: could not fully analyze {f}: {res.error}"
+                    go_warns.append(msg)
+                    warn(msg)
+                go_cands.extend(res.candidates)
+            if eff_cache is not None and go_key is not None:
+                scan_cache.save_cached(eff_cache, go_key, go_cands, go_analyzed, go_failed, go_warns)
+        analyzed += go_analyzed
+        failed += go_failed
+        candidates.extend(go_cands)
+        for cand in go_cands:
             if cwes is not None and cand.cwe not in cwes:
                 continue
             if reachable_only and not _is_reachable(cand):
