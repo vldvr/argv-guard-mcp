@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
+from .dynamic import DynamicConfig, verify_findings, verify_report_dict
 from .report import console
 from .report import json_report
 from .report import sarif_report
@@ -189,16 +191,26 @@ def cmd_scan(args) -> int:
         no_cache=getattr(args, "no_cache", False),
         cwes=cwes)
 
+    dynamic_map = None
+    if getattr(args, "verify_dynamic", False):
+        cfg = DynamicConfig(
+            sandbox=getattr(args, "sandbox", "local") or "local",
+            timeout=float(getattr(args, "dynamic_timeout", 5.0) or 5.0),
+        )
+        dynamic_map = verify_findings(findings, config=cfg)
+
     if fmt == "json":
         # machine-readable: findings + cleared count + exec-site binary histogram.
         # Warnings still go to stderr so stdout stays valid JSON.
         rendered = json_report.render(
             cands, analyzed, failed, root=str(root),
-            reachable_only=reachable_only, cwes=cwes)
+            reachable_only=reachable_only, cwes=cwes,
+            dynamic_map=dynamic_map)
     elif fmt == "sarif":
         rendered = sarif_report.render(
             cands, analyzed, failed, root=str(root),
-            reachable_only=reachable_only, cwes=cwes)
+            reachable_only=reachable_only, cwes=cwes,
+            dynamic_map=dynamic_map)
     else:
         rendered = console.render(findings)
     _write_output(rendered, getattr(args, "output", None))
@@ -424,6 +436,69 @@ def cmd_verify_fix(args) -> int:
     return 0
 
 
+def cmd_verify_poc(args) -> int:
+    target = Path(args.target)
+    if not target.exists():
+        print(f"argv-guard: path not found: {target}", file=sys.stderr)
+        return 2
+
+    try:
+        cwes = normalize_cwes(getattr(args, "cwe", None))
+    except ValueError as e:
+        print(f"argv-guard: {e}", file=sys.stderr)
+        return 2
+
+    cfg = DynamicConfig(
+        sandbox=getattr(args, "sandbox", "local") or "local",
+        timeout=float(getattr(args, "timeout", 5.0) or 5.0),
+    )
+    fmt = getattr(args, "format", None) or "text"
+
+    if target.is_file() and target.suffix.lower() == ".json":
+        try:
+            raw_report = json.loads(target.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as e:
+            print(f"argv-guard: invalid JSON report {target}: {e}", file=sys.stderr)
+            return 2
+        if not isinstance(raw_report, dict) or "findings" not in raw_report:
+            print(f"argv-guard: {target} does not look like an argv-guard JSON report", file=sys.stderr)
+            return 2
+        report = verify_report_dict(raw_report, config=cfg, cwes=cwes)
+        root_str = report.get("root")
+    else:
+        reachable_only = getattr(args, "reachable_only", False)
+        findings, cands, analyzed, failed = scan_tree(
+            target,
+            warn=lambda m: print(m, file=sys.stderr),
+            include_tests=getattr(args, "include_tests", False),
+            reachable_only=reachable_only,
+            cache_dir=Path(args.cache_dir) if getattr(args, "cache_dir", None) else None,
+            no_cache=getattr(args, "no_cache", False),
+            cwes=cwes,
+        )
+        dynamic_map = verify_findings(findings, config=cfg)
+        report = json_report.build_report(
+            cands, analyzed, failed, root=str(target),
+            reachable_only=reachable_only, cwes=cwes,
+            dynamic_map=dynamic_map,
+        )
+        root_str = str(target)
+
+    if fmt == "json":
+        rendered = json.dumps(report, indent=2)
+    elif fmt == "sarif":
+        rendered = json.dumps(sarif_report.build_sarif_from_report(report, root=root_str), indent=2)
+    else:
+        rendered = console.render_report_dict(report)
+
+    _write_output(rendered, getattr(args, "output", None))
+
+    confirmed = (report.get("dynamic_summary") or {}).get("confirmed", 0)
+    if getattr(args, "strict", False) and confirmed > 0:
+        return 1
+    return 0
+
+
 def cmd_ui(args) -> int:
     # imported lazily so the web package (which imports this module) never forms
     # an import cycle at CLI load time.
@@ -463,7 +538,40 @@ def main(argv=None) -> int:
                     help="directory for content-addressed scan cache (or set ARGV_GUARD_CACHE_DIR)")
     sc.add_argument("--no-cache", action="store_true",
                     help="disable scan cache even if ARGV_GUARD_CACHE_DIR is set")
+    sc.add_argument("--verify-dynamic", action="store_true",
+                    help="run isolated canary PoC probes to confirm findings (populates Evidence.dynamic)")
+    sc.add_argument("--sandbox", choices=("local", "docker"), default="local",
+                    help="sandbox backend for --verify-dynamic (default: local)")
+    sc.add_argument("--dynamic-timeout", type=float, default=5.0,
+                    help="per-probe timeout in seconds for --verify-dynamic (default: 5.0)")
     sc.set_defaults(func=cmd_scan)
+
+    vp = sub.add_parser(
+        "verify-poc",
+        help="run isolated canary PoC probes against a source tree or saved JSON scan report")
+    vp.add_argument("target", help="source file/directory to scan & verify, or an argv-guard JSON report")
+    vp.add_argument("--format", choices=("text", "json", "sarif"), default="text",
+                    help="output format (default: text)")
+    vp.add_argument("-o", "--output", default=None,
+                    help="write verified report to file instead of stdout")
+    vp.add_argument("--cwe", action="append", default=None,
+                    help=f"filter to specific CWE(s), comma-separated or repeatable "
+                         f"(supported: {', '.join(SUPPORTED_CWES)}; default: all)")
+    vp.add_argument("--reachable-only", action="store_true",
+                    help="only verify findings reachable from MCP tool entry points (source mode)")
+    vp.add_argument("--include-tests", action="store_true",
+                    help="include test files when scanning a directory (source mode)")
+    vp.add_argument("--sandbox", choices=("local", "docker"), default="local",
+                    help="sandbox backend (default: local)")
+    vp.add_argument("--timeout", type=float, default=5.0,
+                    help="per-probe timeout in seconds (default: 5.0)")
+    vp.add_argument("--strict", action="store_true",
+                    help="exit non-zero when one or more findings are dynamically confirmed")
+    vp.add_argument("--cache-dir", default=None,
+                    help="directory for content-addressed scan cache (source mode)")
+    vp.add_argument("--no-cache", action="store_true",
+                    help="disable scan cache (source mode)")
+    vp.set_defaults(func=cmd_verify_poc)
 
     vf = sub.add_parser(
         "verify-fix",

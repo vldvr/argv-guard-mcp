@@ -34,8 +34,9 @@ def _review_bucket(finding) -> str:
     return "finding"
 
 
-def _finding_dict(f) -> dict:
-    return {
+def _finding_dict(f, dynamic: Optional[dict] = None) -> dict:
+    dyn = dynamic if dynamic is not None else f.evidence.dynamic
+    d = {
         "tool": f.tool_name,
         "param": f.source_param,
         "exec_site": f.exec_site,
@@ -52,6 +53,11 @@ def _finding_dict(f) -> dict:
         "suggested_fix": f.suggested_fix,
         "cwe": f.cwe,
     }
+    if dyn is not None:
+        d["dynamic"] = dict(dyn)
+        if dyn.get("status") == "confirmed" and d["confidence"] == "medium":
+            d["confidence"] = "high"
+    return d
 
 
 def _binary_key(cand: Candidate) -> str:
@@ -63,7 +69,8 @@ def _binary_key(cand: Candidate) -> str:
 def build_report(candidates: list[Candidate], analyzed: int, failed: int,
                  root: Optional[str] = None,
                  reachable_only: bool = False,
-                 cwes: Optional[set[str]] = None) -> dict:
+                 cwes: Optional[set[str]] = None,
+                 dynamic_map: Optional[dict[tuple, dict]] = None) -> dict:
     """Aggregate a scan into a JSON-serializable dict.
 
     `failed > 0` means some files could not be fully analyzed — the harness must
@@ -91,7 +98,9 @@ def build_report(candidates: list[Candidate], analyzed: int, failed: int,
             continue
         for v in detect.analyze(c):
             if v.status == "finding" and v.finding is not None:
-                d = _finding_dict(v.finding)
+                f_key = (v.finding.cwe, v.finding.exec_site, v.finding.source_param, v.finding.role.value)
+                dyn = dynamic_map.get(f_key) if dynamic_map is not None else None
+                d = _finding_dict(v.finding, dynamic=dyn)
                 d["is_mcp_tool"] = c.tool.is_mcp_tool
                 d["tool_reachable"] = is_reachable
                 d["reach_grade"] = c.tool.reach_grade
@@ -136,17 +145,29 @@ def build_report(candidates: list[Candidate], analyzed: int, failed: int,
     }
     if root is not None:
         report["root"] = root
+    if dynamic_map is not None:
+        confirmed = sum(1 for d in deduped if (d.get("dynamic") or {}).get("status") == "confirmed")
+        not_repro = sum(1 for d in deduped if (d.get("dynamic") or {}).get("status") == "not_reproduced")
+        skipped = sum(1 for d in deduped if (d.get("dynamic") or {}).get("status") not in ("confirmed", "not_reproduced"))
+        report["dynamic_summary"] = {
+            "total": len(deduped),
+            "confirmed": confirmed,
+            "not_reproduced": not_repro,
+            "skipped": skipped,
+        }
     return report
 
 
 def render(candidates: list[Candidate], analyzed: int, failed: int,
            root: Optional[str] = None, indent: Optional[int] = 2,
            reachable_only: bool = False,
-           cwes: Optional[set[str]] = None) -> str:
+           cwes: Optional[set[str]] = None,
+           dynamic_map: Optional[dict[tuple, dict]] = None) -> str:
     return json.dumps(
         build_report(
             candidates, analyzed, failed, root,
             reachable_only=reachable_only, cwes=cwes,
+            dynamic_map=dynamic_map,
         ),
         indent=indent,
     )

@@ -336,54 +336,54 @@ def _format_message(d: dict) -> str:
     cwe = d.get("cwe", "CWE-88")
     param = d.get("param") or "<unknown>"
     opts = ", ".join(d.get("dangerous_options") or [])
+    msg = ""
     if cwe == "CWE-78":
-        return (
+        msg = (
             f"Command injection ({cwe}) in '{d['tool']}': "
             f"parameter '{param}' reaches shell sink '{opts or d['binary']}'. "
             f"Fix: {d['suggested_fix']}"
         )
-    if cwe == "CWE-22":
-        return (
+    elif cwe == "CWE-22":
+        msg = (
             f"Path traversal ({cwe}) in '{d['tool']}': "
             f"parameter '{param}' reaches filesystem sink '{opts or d['binary']}' ({d['effect']}). "
             f"Fix: {d['suggested_fix']}"
         )
-    if cwe == "CWE-918":
-        return (
+    elif cwe == "CWE-918":
+        msg = (
             f"SSRF ({cwe}) in '{d['tool']}': "
             f"parameter '{param}' controls outbound request target in '{opts or d['binary']}'. "
             f"Fix: {d['suggested_fix']}"
         )
-    if cwe in ("CWE-200", "CWE-209"):
+    elif cwe in ("CWE-200", "CWE-209"):
         label = "Error info leak" if cwe == "CWE-209" else "Sensitive data leak"
-        return (
+        msg = (
             f"{label} ({cwe}) in '{d['tool']}': "
             f"'{param}' flows into tool output via '{opts or d['binary']}'. "
             f"Fix: {d['suggested_fix']}"
         )
-    sub = f" {d['subcommand']}" if d.get("subcommand") else ""
-    return (
-        f"Argument injection ({cwe}) in '{d['tool']}': "
-        f"parameter '{param}' reaches '{d['binary']}{sub}' as {d['role']}. "
-        f"Dangerous options: {opts} ({d['effect']}). "
-        f"Fix: {d['suggested_fix']}"
-    )
+    else:
+        sub = f" {d['subcommand']}" if d.get("subcommand") else ""
+        msg = (
+            f"Argument injection ({cwe}) in '{d['tool']}': "
+            f"parameter '{param}' reaches '{d['binary']}{sub}' as {d['role']}. "
+            f"Dangerous options: {opts} ({d['effect']}). "
+            f"Fix: {d['suggested_fix']}"
+        )
+    dyn = d.get("dynamic")
+    if isinstance(dyn, dict) and dyn.get("status") == "confirmed":
+        msg += f" [PoC confirmed via {dyn.get('method', 'sandbox')}]"
+    return msg
 
 
-def build_sarif(candidates: list[Candidate], analyzed: int, failed: int,
-                root: Optional[str] = None,
-                reachable_only: bool = False,
-                cwes: Optional[set[str]] = None) -> dict:
-    """Build a SARIF 2.1.0 log dict from scan candidates."""
-    report = json_report.build_report(
-        candidates, analyzed, failed, root=root,
-        reachable_only=reachable_only, cwes=cwes,
-    )
-
+def build_sarif_from_report(report: dict, root: Optional[str] = None) -> dict:
+    """Build a SARIF 2.1.0 log dict from an already-built JSON report dict."""
+    analyzed = int(report.get("analyzed", 0))
+    failed = int(report.get("failed", 0))
     results: list[dict] = []
     used_roles: set[str] = set()
 
-    for d in report["findings"]:
+    for d in report.get("findings") or []:
         role = d.get("role", "positional")
         if role not in _RULES:
             role = "positional"
@@ -393,6 +393,26 @@ def build_sarif(candidates: list[Candidate], analyzed: int, failed: int,
         file_path, line_no = _split_exec_site(d["exec_site"])
         uri = _relative_uri(file_path, root)
         severity = d.get("severity", "medium")
+
+        props = {
+            "security-severity": _SEVERITY_TO_SCORE.get(severity, "5.5"),
+            "severity": severity,
+            "confidence": d.get("confidence", "medium"),
+            "effect": d.get("effect", ""),
+            "binary": d.get("binary", ""),
+            "subcommand": d.get("subcommand"),
+            "tool": d.get("tool", ""),
+            "param": d.get("param"),
+            "dangerous_options": d.get("dangerous_options", []),
+            "tool_reachable": d.get("tool_reachable", False),
+            "is_mcp_tool": d.get("is_mcp_tool", False),
+            "reach_chain": d.get("reach_chain", []),
+            "review_bucket": d.get("review_bucket", "finding"),
+            "suggested_fix": d.get("suggested_fix", ""),
+            "cwe": d.get("cwe", "CWE-88"),
+        }
+        if d.get("dynamic") is not None:
+            props["dynamic"] = d["dynamic"]
 
         results.append({
             "ruleId": rule["id"],
@@ -407,23 +427,7 @@ def build_sarif(candidates: list[Candidate], analyzed: int, failed: int,
             "partialFingerprints": {
                 "primaryLocationLineHash": _fingerprint(uri, d),
             },
-            "properties": {
-                "security-severity": _SEVERITY_TO_SCORE.get(severity, "5.5"),
-                "severity": severity,
-                "confidence": d.get("confidence", "medium"),
-                "effect": d.get("effect", ""),
-                "binary": d.get("binary", ""),
-                "subcommand": d.get("subcommand"),
-                "tool": d.get("tool", ""),
-                "param": d.get("param"),
-                "dangerous_options": d.get("dangerous_options", []),
-                "tool_reachable": d.get("tool_reachable", False),
-                "is_mcp_tool": d.get("is_mcp_tool", False),
-                "reach_chain": d.get("reach_chain", []),
-                "review_bucket": d.get("review_bucket", "finding"),
-                "suggested_fix": d.get("suggested_fix", ""),
-                "cwe": d.get("cwe", "CWE-88"),
-            },
+            "properties": props,
         })
 
     # Always include all canonical rules so Code Scanning sees a stable taxonomy
@@ -462,14 +466,30 @@ def build_sarif(candidates: list[Candidate], analyzed: int, failed: int,
     }
 
 
+def build_sarif(candidates: list[Candidate], analyzed: int, failed: int,
+                root: Optional[str] = None,
+                reachable_only: bool = False,
+                cwes: Optional[set[str]] = None,
+                dynamic_map: Optional[dict[tuple, dict]] = None) -> dict:
+    """Build a SARIF 2.1.0 log dict from scan candidates."""
+    report = json_report.build_report(
+        candidates, analyzed, failed, root=root,
+        reachable_only=reachable_only, cwes=cwes,
+        dynamic_map=dynamic_map,
+    )
+    return build_sarif_from_report(report, root=root)
+
+
 def render(candidates: list[Candidate], analyzed: int, failed: int,
            root: Optional[str] = None, indent: Optional[int] = 2,
            reachable_only: bool = False,
-           cwes: Optional[set[str]] = None) -> str:
+           cwes: Optional[set[str]] = None,
+           dynamic_map: Optional[dict[tuple, dict]] = None) -> str:
     return json.dumps(
         build_sarif(
             candidates, analyzed, failed, root=root,
             reachable_only=reachable_only, cwes=cwes,
+            dynamic_map=dynamic_map,
         ),
         indent=indent,
     )

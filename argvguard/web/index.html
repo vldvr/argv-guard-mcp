@@ -157,6 +157,16 @@
   .fix{font-family:var(--mono);font-size:12.5px;color:#bfe7cc;background:#0f1a14;
     border:1px solid #214332;border-radius:6px;padding:9px 11px}
   .fix b{color:var(--ok)}
+  .dyn{font-family:var(--mono);font-size:12px;color:var(--tx-2);background:#17121b;
+    border:1px solid #3c294a;border-radius:6px;padding:9px 11px;display:grid;gap:4px}
+  .dyn.confirmed{background:#1c1114;border-color:#5b232c}
+  .dyn.skipped{background:#181611;border-color:#4b3d1e}
+  .dyn .dt{font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:11px}
+  .dyn.confirmed .dt{color:#ff8a95}
+  .dyn.skipped .dt{color:var(--warn)}
+  .dyn .repro{color:var(--tx);word-break:break-all}
+  .pill.poc-ok{color:#ff9aa4;border-color:#6b2630;background:#241216;font-weight:700}
+  .pill.poc-skip{color:var(--warn);border-color:#5a4418;background:#1c1710}
   .mit{font-family:var(--mono);font-size:12px;color:var(--warn)}
 
   /* ---- coverage / tables ---- */
@@ -293,7 +303,10 @@
       </div>
       <div class="controls" style="margin-top:12px;justify-content:space-between">
         <div class="chips" id="scan-cwes" style="margin-top:0"></div>
-        <label class="check"><input type="checkbox" id="scan-reachable"> reachable only</label>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+          <label class="check"><input type="checkbox" id="scan-dynamic"> verify PoC (sandbox)</label>
+          <label class="check"><input type="checkbox" id="scan-reachable"> reachable only</label>
+        </div>
       </div>
       <div class="sub" id="scan-cwd" style="margin-top:10px"></div>
       <div class="chips" id="scan-examples"></div>
@@ -549,12 +562,13 @@ async function runScan(){
   if(!path) return;
   const cwes = scanCwePicker.get();
   const reachable_only = Boolean(document.getElementById("scan-reachable").checked);
+  const verify_dynamic = Boolean(document.getElementById("scan-dynamic").checked);
   scanBtn.disabled = true;
   clear(scanOut);
   scanOut.appendChild(el("div",{class:"sk"}));
   scanOut.appendChild(el("div",{class:"sk",style:"height:140px"}));
   let r;
-  try{ r = await api("/api/scan", {path, cwes, reachable_only}); }
+  try{ r = await api("/api/scan", {path, cwes, reachable_only, verify_dynamic}); }
   catch(e){ clear(scanOut); scanOut.appendChild(banner("err","Request failed: "+e.message)); return; }
   finally{ scanBtn.disabled = false; }
   renderScan(r);
@@ -595,6 +609,10 @@ function renderScan(r){
   stats.appendChild(statCell(s.critical||0, "critical", "--sev-critical"));
   stats.appendChild(statCell(s.high||0, "high", "--sev-high"));
   stats.appendChild(statCell((s.medium||0)+(s.low||0), "med / low", "--sev-medium"));
+  if(r.dynamic_summary){
+    stats.appendChild(statCell(r.dynamic_summary.confirmed||0, "PoC confirmed",
+      (r.dynamic_summary.confirmed||0)>0 ? "--sev-critical" : "--ok"));
+  }
   scanOut.appendChild(stats);
 
   if(!r.findings.length){
@@ -707,6 +725,16 @@ function findingCard(f){
   top.appendChild(el("span",{class:"pill",text: f.binary + (f.subcommand?(" / "+f.subcommand):"")}));
   top.appendChild(effBadge(f.effect));
   if(f.is_mcp_tool) top.appendChild(el("span",{class:"pill",style:"color:var(--accent);border-color:var(--accent-dim)",text:"mcp tool"}));
+  if(f.dynamic){
+    const dst = f.dynamic.status || "skipped";
+    if(dst === "confirmed"){
+      top.appendChild(el("span",{class:"pill poc-ok",text:"PoC confirmed"}));
+    } else if(dst === "skipped"){
+      top.appendChild(el("span",{class:"pill poc-skip",text:"PoC skipped"}));
+    } else {
+      top.appendChild(el("span",{class:"pill",text:"PoC not reproduced"}));
+    }
+  }
   top.appendChild(el("span",{class:"loc",text:f.exec_site}));
   card.appendChild(top);
 
@@ -733,6 +761,18 @@ function findingCard(f){
     taint.appendChild(el("span",{class:cls,text:step}));
   });
   if(taint.childNodes.length) body.appendChild(taint);
+
+  // dynamic PoC evidence
+  if(f.dynamic){
+    const d = f.dynamic;
+    const st = d.status || "skipped";
+    const box = el("div",{class:"dyn "+st});
+    box.appendChild(el("div",{class:"dt",
+      text:`dynamic PoC: ${st} · ${d.method||"sandbox"} (${d.sandbox||"local"}, ${d.duration_ms||0}ms)`}));
+    if(d.observed) box.appendChild(el("div",{text:d.observed}));
+    if(d.repro_cmd) box.appendChild(el("div",{class:"repro",text:"repro: "+d.repro_cmd}));
+    body.appendChild(box);
+  }
 
   // fix
   const fix = el("div",{class:"fix"});

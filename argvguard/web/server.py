@@ -43,6 +43,7 @@ _MAX_BODY = 1 << 20  # 1 MiB
 
 from .. import kb
 from ..cli import scan_tree, verify_fix
+from ..dynamic import DynamicConfig, verify_findings
 from ..model import Effect, Finding
 from ..report import json_report
 from ..static.base import SUPPORTED_CWES, normalize_cwes
@@ -209,6 +210,7 @@ def _scan_payload(
     roots: Optional[list[Path]] = None,
     cwes: Optional[set[str]] = None,
     reachable_only: bool = False,
+    verify_dynamic: bool = False,
 ) -> dict:
     root = Path(path).expanduser()
     if not _within_roots(root, roots):
@@ -217,15 +219,19 @@ def _scan_payload(
         return {"error": f"path not found: {path}"}
 
     warnings: list[str] = []
-    _findings, cands, analyzed, failed = scan_tree(
+    findings, cands, analyzed, failed = scan_tree(
         root,
         warn=warnings.append,
         reachable_only=reachable_only,
         cwes=cwes,
     )
+    dynamic_map = None
+    if verify_dynamic:
+        dynamic_map = verify_findings(findings, config=DynamicConfig(sandbox="local"))
     report = json_report.build_report(
         cands, analyzed, failed, root=str(root),
         reachable_only=reachable_only, cwes=cwes,
+        dynamic_map=dynamic_map,
     )
     for fnd in report["findings"]:
         fnd["exec_site"] = _relativize(fnd["exec_site"], root)
@@ -240,6 +246,7 @@ def _scan_payload(
     report["selected_cwes"] = sorted(cwes) if cwes else list(_CWE_ORDER)
     report["supported_cwes"] = list(_CWE_ORDER)
     report["reachable_only"] = bool(reachable_only)
+    report["verify_dynamic"] = bool(verify_dynamic)
     return report
 
 
@@ -443,7 +450,11 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json({"error": str(e)}, 400)
                 return
             reachable_only = bool(body.get("reachable_only", False))
-            self._json(_scan_payload(spath, roots, cwes=cwes, reachable_only=reachable_only))
+            verify_dynamic = bool(body.get("verify_dynamic", False))
+            self._json(_scan_payload(
+                spath, roots, cwes=cwes, reachable_only=reachable_only,
+                verify_dynamic=verify_dynamic,
+            ))
             return
         if path == "/api/verify-fix":
             before = (body.get("before") or "").strip()
