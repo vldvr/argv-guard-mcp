@@ -591,6 +591,9 @@ class _Q3FuncAnalyzer:
         self.hardcoded_host_vars: set[str] = set()
         # vars holding urlparse(tainted) results
         self.parsed_url_vars: dict[str, str] = {}
+        # vars holding HTTP client instances (httpx.Client / AsyncClient / aiohttp.ClientSession / requests.Session)
+        self.http_client_vars: set[str] = set()
+        self.redirect_enabled_clients: set[str] = set()
         # vars holding sensitive data (var -> source label) or raw tracebacks
         self.secret_vars: dict[str, str] = {}
         self.error_vars: dict[str, str] = {}
@@ -946,6 +949,15 @@ class _Q3FuncAnalyzer:
                     if t:
                         self.taint[node.target.id] = t
                         self.shell_safe_vars.discard(node.target.id)
+
+            if isinstance(node, ast.Assign):
+                for tgt in node.targets:
+                    if isinstance(tgt, ast.Name) and isinstance(node.value, ast.Call):
+                        self._record_http_client_var(tgt.id, node.value)
+            if isinstance(node, (ast.With, ast.AsyncWith)):
+                for item in node.items:
+                    if isinstance(item.optional_vars, ast.Name) and isinstance(item.context_expr, ast.Call):
+                        self._record_http_client_var(item.optional_vars.id, item.context_expr)
 
             # Guard detection inside `if` statements
             if isinstance(node, ast.If):
@@ -1397,14 +1409,16 @@ class _Q3FuncAnalyzer:
             url_node = call.args[0]
             sink_kind = chain
 
-        # 2. requests.get/post/... / httpx.get/post/... / session.get/post/...
+        # 2. requests.get/post/... / httpx.get/post/... / aiohttp / session.get/post/...
         elif isinstance(call.func, ast.Attribute) and call.func.attr in _PY_HTTP_METHODS:
             method = call.func.attr
             parts = chain.split(".")
-            root_name = parts[0].lower() if parts else ""
+            root_raw = parts[0] if parts else ""
+            root_name = root_raw.lower()
             is_known_http_mod = len(parts) == 2 and root_name in _PY_HTTP_MODULES
+            is_tracked_client = len(parts) == 2 and root_raw in self.http_client_vars
             is_http_client_var = len(parts) == 2 and root_name in _PY_HTTP_CLIENT_EXACT
-            if is_known_http_mod or is_http_client_var:
+            if is_known_http_mod or is_tracked_client or is_http_client_var:
                 if method == "request":
                     # requests.request(method, url)
                     url_node = call.args[1] if len(call.args) >= 2 else None
@@ -1416,8 +1430,8 @@ class _Q3FuncAnalyzer:
                             url_node = kw.value
                             break
                 # For generic client/session.get(x), require url-like param/expression
-                # (avoids dict/cache/SDK .get(id) FPs)
-                if url_node is not None and is_http_client_var and not is_known_http_mod:
+                # (avoids dict/cache/SDK .get(id) FPs). Tracked httpx/aiohttp clients skip heuristic.
+                if url_node is not None and is_http_client_var and not (is_known_http_mod or is_tracked_client):
                     arg_src = _snippet(self.source, url_node)
                     t_tmp = self._expr_taint(url_node) or ""
                     if not (_PY_URL_HINT_RE.search(arg_src) or _PY_URL_HINT_RE.search(t_tmp) or "http" in arg_src.lower()):
@@ -1434,9 +1448,38 @@ class _Q3FuncAnalyzer:
         t = self._expr_taint(url_node)
         if not t:
             return None
+
+        # SSRF v2: detect explicit redirect-following (follow_redirects=True / allow_redirects=True)
+        # which bypasses pre-request URL allowlist / private-IP checks via 302 redirect.
+        redir_val = self._redirect_kw_bool(call)
+        root_raw_call = chain.split(".")[0] if chain else ""
+        if redir_val is True or (redir_val is None and root_raw_call in self.redirect_enabled_clients):
+            subcmd: Optional[str] = "redirect_bypass"
+        else:
+            subcmd = None
+
         return self._make_candidate(
-            "CWE-918", sink_kind, "http", None, Role.URL_ARG, t, url_node, call.lineno
+            "CWE-918", sink_kind, "http", subcmd, Role.URL_ARG, t, url_node, call.lineno
         )
+
+    @staticmethod
+    def _redirect_kw_bool(call: ast.Call) -> Optional[bool]:
+        for kw in call.keywords:
+            if kw.arg in ("follow_redirects", "allow_redirects"):
+                if isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, bool):
+                    return kw.value.value
+        return None
+
+    def _record_http_client_var(self, var_name: str, call: ast.Call) -> None:
+        ch = _attr_chain(call.func)
+        if ch in (
+            "httpx.Client", "httpx.AsyncClient",
+            "aiohttp.ClientSession", "requests.Session", "requests.session",
+            "Client", "AsyncClient", "ClientSession",
+        ):
+            self.http_client_vars.add(var_name)
+            if self._redirect_kw_bool(call) is True:
+                self.redirect_enabled_clients.add(var_name)
 
     def _check_info_leak(self, ret: ast.Return) -> list[Candidate]:
         if ret.value is None:

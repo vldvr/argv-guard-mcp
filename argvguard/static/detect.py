@@ -350,11 +350,14 @@ def _analyze_cwe918(cand: Candidate) -> list[ElemVerdict]:
                 reason="schema enum/Literal constraint on the parameter",
             ))
             continue
-        m = _has_mitigation(
-            cand,
-            {"allowlist", "url_host_allowlist", "private_ip_block"},
-            el.source_param,
-        )
+        if cand.subcommand == "redirect_bypass":
+            m = _has_mitigation(cand, {"no_redirects", "check_redirect_guard"}, el.source_param)
+        else:
+            m = _has_mitigation(
+                cand,
+                {"allowlist", "url_host_allowlist", "private_ip_block"},
+                el.source_param,
+            )
         if m is not None:
             out.append(ElemVerdict(
                 el.source_param, role, target, cand.subcommand, "cleared",
@@ -369,10 +372,17 @@ def _analyze_cwe918(cand: Candidate) -> list[ElemVerdict]:
             f"{cand.site.kind}(...)",
         ]
         _append_reach_chain(cand, taint_path)
-        fix = (
-            "validate the URL scheme (https only) and enforce an explicit hostname allowlist "
-            "or block private/loopback/link-local IP ranges after DNS resolution"
-        )
+        if cand.subcommand == "redirect_bypass":
+            fix = (
+                "disable automatic HTTP redirects (follow_redirects=False / allow_redirects=False / "
+                "redirect: 'manual' / Go CheckRedirect returning http.ErrUseLastResponse) or re-validate "
+                "every redirect target against the host allowlist and private-IP blocklist"
+            )
+        else:
+            fix = (
+                "validate the URL scheme (https only) and enforce an explicit hostname allowlist "
+                "or block private/loopback/link-local IP ranges after DNS resolution"
+            )
         out.append(ElemVerdict(
             el.source_param, role, target, cand.subcommand, "finding",
             finding=Finding(

@@ -30,6 +30,8 @@ type funcAnalyzer struct {
 	optionFormSrc map[string]string     // local var -> flag-form source (e.g. `"--upload-pack=" + pack`)
 	urlFixedOrig  map[string]bool       // local var built with fixed literal origin (not SSRF-host-tainted)
 	dynamicSQL    map[string]string     // local var -> "sql" | "cypher" if dynamically interpolated
+	httpReqURL    map[string]ast.Expr   // local *http.Request var -> url arg expression
+	httpClientRed map[string]string     // local *http.Client var -> "safe" | "permissive" CheckRedirect policy
 	pathCleaned   map[string]string     // cleaned/abs var -> source param
 	urlParsed     map[string]string     // parsed *url.URL var -> source param
 	mitigations   []MitigationJSON
@@ -112,6 +114,8 @@ func newFuncAnalyzer(idx *PackageIndex, fu *FuncUnit, taintOnly bool) *funcAnaly
 		optionFormSrc: map[string]string{},
 		urlFixedOrig:  map[string]bool{},
 		dynamicSQL:    map[string]string{},
+		httpReqURL:    map[string]ast.Expr{},
+		httpClientRed: map[string]string{},
 		pathCleaned:   map[string]string{},
 		urlParsed:     map[string]string{},
 		discoveredP:   map[string]bool{},
@@ -407,12 +411,26 @@ func (fa *funcAnalyzer) bindVar(name string, expr ast.Expr, line int) {
 		fa.errStackTaint[name] = est
 	}
 
-	// 5. Fixed-origin URL, dynamic SQL/Cypher & option-form tracking
+	// 5. Fixed-origin URL, dynamic SQL/Cypher, http.Request/Client & option-form tracking
 	if fa.isFixedOriginURL(expr) {
 		fa.urlFixedOrig[name] = true
 	}
 	if qkind := fa.classifyDynamicQuery(expr); qkind != "" {
 		fa.dynamicSQL[name] = qkind
+	}
+	if call, ok := expr.(*ast.CallExpr); ok {
+		if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
+			if id, ok := sel.X.(*ast.Ident); ok && id.Name == "http" {
+				if sel.Sel.Name == "NewRequest" && len(call.Args) >= 2 {
+					fa.httpReqURL[name] = call.Args[1]
+				} else if sel.Sel.Name == "NewRequestWithContext" && len(call.Args) >= 3 {
+					fa.httpReqURL[name] = call.Args[2]
+				}
+			}
+		}
+	}
+	if pol := fa.classifyHTTPClientRedirect(expr); pol != "" {
+		fa.httpClientRed[name] = pol
 	}
 	if head, ok := fa.optionFormHead(expr); ok {
 		fa.optionFormSrc[name] = head
@@ -1104,12 +1122,28 @@ func (fa *funcAnalyzer) checkSelectorCallSink(call *ast.CallExpr, sel *ast.Selec
 			return
 		}
 	}
-	// client.Get / client.Post / client.Head on an http.Client receiver
+	// client.Get / client.Post / client.Head / client.Do on an http.Client receiver
 	if impPath == "" && (method == "Get" || method == "Post" || method == "PostForm" || method == "Head") && len(call.Args) >= 1 {
 		lowRecv := strings.ToLower(exprSource(fa.pf, sel.X))
 		if strings.Contains(lowRecv, "client") || strings.Contains(lowRecv, "http") {
 			fa.emitSSRFSink("http.Client."+method, call.Args[0], line)
 			return
+		}
+	}
+	if impPath == "" && method == "Do" && len(call.Args) >= 1 {
+		if reqID, ok := call.Args[0].(*ast.Ident); ok {
+			if urlExpr, hasReq := fa.httpReqURL[reqID.Name]; hasReq {
+				pol := fa.classifyHTTPClientRedirect(sel.X)
+				if pol == "" {
+					if cID, ok := sel.X.(*ast.Ident); ok {
+						pol = fa.httpClientRed[cID.Name]
+					}
+				}
+				if pol == "permissive" {
+					fa.emitSSRFSinkSub("http.Client.Do", urlExpr, line, "redirect_bypass")
+					return
+				}
+			}
 		}
 	}
 
@@ -1325,7 +1359,45 @@ func (fa *funcAnalyzer) emitPathSink(kind, subcmd string, pathExpr ast.Expr, lin
 	})
 }
 
+func (fa *funcAnalyzer) classifyHTTPClientRedirect(expr ast.Expr) string {
+	if u, ok := expr.(*ast.UnaryExpr); ok && u.Op == token.AND {
+		expr = u.X
+	}
+	cl, ok := expr.(*ast.CompositeLit)
+	if !ok {
+		return ""
+	}
+	sel, ok := cl.Type.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != "Client" {
+		return ""
+	}
+	for _, elt := range cl.Elts {
+		kv, ok := elt.(*ast.KeyValueExpr)
+		if !ok {
+			continue
+		}
+		if k, ok := kv.Key.(*ast.Ident); ok && k.Name == "CheckRedirect" {
+			valSrc := exprSource(fa.pf, kv.Value)
+			if strings.Contains(valSrc, "ErrUseLastResponse") ||
+				strings.Contains(valSrc, "IsPrivate") ||
+				strings.Contains(valSrc, "IsLoopback") ||
+				strings.Contains(valSrc, "allowed") ||
+				strings.Contains(valSrc, "validate") {
+				return "safe"
+			}
+			if strings.Contains(valSrc, "return nil") {
+				return "permissive"
+			}
+		}
+	}
+	return ""
+}
+
 func (fa *funcAnalyzer) emitSSRFSink(kind string, urlExpr ast.Expr, line int) {
+	fa.emitSSRFSinkSub(kind, urlExpr, line, "")
+}
+
+func (fa *funcAnalyzer) emitSSRFSinkSub(kind string, urlExpr ast.Expr, line int, subcmd string) {
 	if _, isLit := stringLiteral(urlExpr); isLit {
 		return
 	}
@@ -1338,6 +1410,11 @@ func (fa *funcAnalyzer) emitSSRFSink(kind string, urlExpr ast.Expr, line int) {
 	}
 	bin := "http"
 	pCopy := p
+	var subPtr *string
+	if subcmd != "" {
+		s := subcmd
+		subPtr = &s
+	}
 	argv := []ArgvElemJSON{
 		{Index: 0, IsLiteral: true, LiteralValue: &bin, Role: "unknown", Src: kind},
 		{Index: 1, IsLiteral: false, Tainted: true, SourceParam: &pCopy, Role: "url_arg", Src: exprSource(fa.pf, urlExpr)},
@@ -1352,6 +1429,7 @@ func (fa *funcAnalyzer) emitSSRFSink(kind string, urlExpr ast.Expr, line int) {
 			File:          fa.pf.Path,
 			Line:          line,
 		},
+		Subcommand:        subPtr,
 		Mitigations:       fa.mitigationsBefore(line),
 		ConstrainedParams: fa.constrainedList(),
 		CWE:               "CWE-918",

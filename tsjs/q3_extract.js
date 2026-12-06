@@ -18,7 +18,7 @@ const FS_WRITE_SINKS = new Set([
   "mkdir", "mkdirSync", "rename", "renameSync", "copyFile", "copyFileSync",
   "createWriteStream",
 ]);
-const HTTP_METHODS = new Set(["get", "post", "put", "delete", "patch", "head", "request"]);
+const HTTP_METHODS = new Set(["get", "post", "put", "delete", "patch", "head", "request", "fetch"]);
 const HTTP_CLIENTS = new Set(["axios", "got", "http", "https", "undici", "superagent", "ky"]);
 const HARDCODED_HOST_RE = /^https?:\/\/[^/\s{}$]+\//i;
 const HARDCODED_BASE_URL_RE = /^https?:\/\/[^/\s{}$]+/i;
@@ -1200,8 +1200,9 @@ function analyzeFunctionQ3(code, fn, isMcpTool, filePath, reachableMap, fileSche
         out.push(makeCandidate("CWE-22", chain || last, "filesystem", op, "path_arg", t, targetArg, line, extra));
       }
     }
-    // --- CWE-918: SSRF ---
+    // --- CWE-918: SSRF (v2: expanded clients + redirect_bypass) ---
     let ssrfUrlNode = null;
+    let ssrfOptsNode = null;
     let ssrfKind = null;
     if (
       (node.callee.type === "Identifier" && (last === "fetch" || last === "nodeFetch" || last === "axios" || last === "got")) ||
@@ -1209,20 +1210,42 @@ function analyzeFunctionQ3(code, fn, isMcpTool, filePath, reachableMap, fileSche
       chain === "window.fetch"
     ) {
       if (args.length >= 1) {
-        ssrfUrlNode = args[0];
+        if (args[0].type === "ObjectExpression") {
+          ssrfUrlNode = _tsGetProp(args[0], "url");
+          ssrfOptsNode = args[0];
+        } else {
+          ssrfUrlNode = args[0];
+          ssrfOptsNode = args[1] || null;
+        }
         ssrfKind = chain || last;
       }
     } else if (node.callee.type === "MemberExpression" && HTTP_METHODS.has(last)) {
       const rootObj = chain.split(".")[0];
       if (HTTP_CLIENTS.has(rootObj) && args.length >= 1) {
-        ssrfUrlNode = args[0];
+        if (args[0].type === "ObjectExpression") {
+          ssrfUrlNode = _tsGetProp(args[0], "url");
+          ssrfOptsNode = args[0];
+        } else {
+          ssrfUrlNode = args[0];
+          ssrfOptsNode = args[1] || null;
+        }
         ssrfKind = chain;
       }
     }
     if (ssrfUrlNode && ssrfKind && !isHardcodedHostUrl(ssrfUrlNode)) {
       const t = exprTaint(ssrfUrlNode);
       if (t) {
-        out.push(makeCandidate("CWE-918", ssrfKind, "http", null, "url_arg", t, ssrfUrlNode, line));
+        let ssrfSub = null;
+        if (ssrfOptsNode && ssrfOptsNode.type === "ObjectExpression") {
+          const redir = _tsGetProp(ssrfOptsNode, "redirect");
+          const follow = _tsGetProp(ssrfOptsNode, "followRedirect");
+          const maxRedir = _tsGetProp(ssrfOptsNode, "maxRedirects") || _tsGetProp(ssrfOptsNode, "maxRedirections");
+          const maxNum = maxRedir && (maxRedir.type === "NumericLiteral" || maxRedir.type === "Literal") && typeof maxRedir.value === "number" ? maxRedir.value : 0;
+          if (constStr(redir) === "follow" || _tsBoolVal(follow) === true || maxNum > 0) {
+            ssrfSub = "redirect_bypass";
+          }
+        }
+        out.push(makeCandidate("CWE-918", ssrfKind, "http", ssrfSub, "url_arg", t, ssrfUrlNode, line));
       }
     }
 
