@@ -138,13 +138,22 @@ def scan_function_db(
     # Check param annotations for dict/list/Any MongoDB filter params
     for arg in list(fn.args.posonlyargs) + list(fn.args.args) + list(fn.args.kwonlyargs):
         if arg.arg in taint and arg.annotation is not None:
-            ann_src = _snippet(source, arg.annotation).lower()
-            if any(k in ann_src for k in ("dict", "mapping", "any", "list")):
+            ann_src = _snippet(source, arg.annotation).lower().replace(" ", "")
+            is_scalar_list = any(
+                f"list[{t}]" in ann_src or f"sequence[{t}]" in ann_src
+                for t in ("str", "int", "float", "bytes", "bool")
+            )
+            if not is_scalar_list and any(k in ann_src for k in ("dict", "mapping", "any", "list")):
                 raw_json_vars[arg.arg] = arg.arg
 
     fn_src = ast.get_source_segment(source, fn) or ""
+    mod_src = module_source or source
     has_nosql_sanitize = bool(_NOSQL_SANITIZE_RE.search(fn_src))
-    has_sql_parser = bool(_SQL_PARSER_RE.search(module_source or source))
+    has_sql_parser = bool(_SQL_PARSER_RE.search(mod_src))
+    is_kv_cache_module = bool(
+        re.search(r"\b(pymemcache|memcached|MemcachedConnectionManager)\b", mod_src, re.I)
+        and not re.search(r"\b(pymongo|motor|mongoengine|bson)\b", mod_src, re.I)
+    )
 
     def _expr_taint(node: Optional[ast.AST], ignore_sql_safe: bool = True) -> Optional[str]:
         if node is None:
@@ -370,7 +379,7 @@ def scan_function_db(
                 continue
 
         # MongoDB / NoSQL raw filter/pipeline sink
-        if last in _MONGO_METHODS and not ch.startswith(("re.", "str.", "os.", "path.", "Path.")):
+        if last in _MONGO_METHODS and not is_kv_cache_module and not ch.startswith(("re.", "str.", "os.", "path.", "Path.")):
             # Only flag when the first arg is a raw dict/list param or json.loads(param)
             raw_p: Optional[str] = None
             if isinstance(first_arg, ast.Name) and first_arg.id in raw_json_vars:

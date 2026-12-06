@@ -160,3 +160,44 @@ func wire(s *server.MCPServer, db *sql.DB) {
     )
     assert failed == 0
     assert [(f.tool_name, f.cwe) for f in findings] == [("vuln_sql", "CWE-89")]
+
+
+def test_python_memcached_delete_many_not_nosql_injection(tmp_path: Path):
+    """Tier-1 regression: pymemcache/memcached delete_many(keys: List[str]) is not MongoDB CWE-943."""
+    f = tmp_path / "cache.py"
+    f.write_text(
+        '''
+from typing import List
+from pymemcache.client.base import Client
+
+@mcp.tool()
+async def cache_delete_many(keys: List[str]) -> str:
+    client = MemcachedConnectionManager.get_connection()
+    failed = client.delete_many(keys)
+    return str(failed)
+''',
+        encoding="utf-8",
+    )
+    findings, _, _, failed = cli.scan_tree(f, reachable_only=True, no_cache=True, cwes=DB_CWES)
+    assert failed == 0
+    assert findings == []
+
+
+@pytest.mark.skipif(not NODE_OK, reason="Node/TS extractor not available")
+def test_ts_sql_placeholder_builder_not_sqli(tmp_path: Path):
+    """Tier-1 regression: .map(() => '?').join(', ') builds safe SQL placeholders, not CWE-89."""
+    f = tmp_path / "cache.ts"
+    f.write_text(
+        '''
+export function getCached(db: any, kind: string, orgSlugs: readonly string[]) {
+  const placeholders = orgSlugs.map(() => "?").join(", ");
+  return db.query(
+    `SELECT org_slug, value FROM completion_cache WHERE kind = ? AND org_slug IN (${placeholders})`
+  ).all(kind, ...orgSlugs);
+}
+''',
+        encoding="utf-8",
+    )
+    findings, _, _, failed = cli.scan_tree(f, reachable_only=False, no_cache=True, cwes=DB_CWES)
+    assert failed == 0
+    assert findings == []

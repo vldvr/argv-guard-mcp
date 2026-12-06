@@ -250,3 +250,44 @@ func start(mcpSrv *server.MCPServer) {
     )
     assert failed2 == 0
     assert safe_findings == []
+
+
+@pytest.mark.skipif(not NODE_OK, reason="Node/TS extractor not available")
+def test_ts_transport_sdk_helpers_and_spread_dns_rebinding_safe(tmp_path: Path):
+    """Tier-1 regression: createMcpExpressApp and spread dnsRebindingProtectionOptions are safe."""
+    figma_style = tmp_path / "figma_style.ts"
+    figma_style.write_text(
+        '''
+import { createMcpExpressApp } from "@modelcontextprotocol/sdk/server/express.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+
+export function start(host: string) {
+  const app = createMcpExpressApp({ host });
+  app.post("/mcp", async (req: any, res: any) => {
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+    await transport.handleRequest(req, res, req.body);
+  });
+}
+''',
+        encoding="utf-8",
+    )
+    notion_style = tmp_path / "notion_style.ts"
+    notion_style.write_text(
+        '''
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+
+export function start(options: any) {
+  const dnsRebindingProtectionOptions = getDnsRebindingProtectionOptions(options);
+  const transport = new StreamableHTTPServerTransport({
+    sessionIdGenerator: () => "id",
+    ...(dnsRebindingProtectionOptions ?? {}),
+  });
+  return transport;
+}
+''',
+        encoding="utf-8",
+    )
+    f1, _, _, fail1 = cli.scan_tree(figma_style, reachable_only=True, no_cache=True, cwes=TRANSPORT_CWES)
+    f2, _, _, fail2 = cli.scan_tree(notion_style, reachable_only=True, no_cache=True, cwes=TRANSPORT_CWES)
+    assert fail1 == 0 and f1 == []
+    assert fail2 == 0 and f2 == []
