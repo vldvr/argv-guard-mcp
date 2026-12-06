@@ -33,8 +33,10 @@ jobs:
         working-directory: tsjs
         run: npm ci
 
-      - name: Run the test suite (zero-dep runner)
-        run: python3 tests/run.py
+      - name: Run the test suite (pytest)
+        run: |
+          python3 -m pip install pytest
+          PYTHONPATH=. pytest -q
 
       - name: Evaluate labeled Python and TypeScript fixtures
         run: python3 scripts/release/evaluate.py
