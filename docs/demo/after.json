@@ -38,6 +38,9 @@
   ],
   "finding_count": 1,
   "cleared_count": 1,
+  "cwe_counts": {
+    "CWE-88": 1
+  },
   "exec_binaries": [
     {
       "binary": "kubectl",
@@ -55,5 +58,23 @@
     "low": 0
   },
   "warnings": [],
-  "scanned_path": "tests/fixtures/verifyfix/after"
+  "scanned_path": "tests/fixtures/verifyfix/after",
+  "selected_cwes": [
+    "CWE-88",
+    "CWE-78",
+    "CWE-22",
+    "CWE-918",
+    "CWE-200",
+    "CWE-209"
+  ],
+  "supported_cwes": [
+    "CWE-88",
+    "CWE-78",
+    "CWE-22",
+    "CWE-918",
+    "CWE-200",
+    "CWE-209"
+  ],
+  "reachable_only": false,
+  "verify_dynamic": false
 }

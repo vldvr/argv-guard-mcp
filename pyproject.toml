@@ -4,13 +4,42 @@ build-backend = "hatchling.build"
 
 [project]
 name = "argv-guard"
-version = "0.0.1"
-description = "Static detector for argument injection (CWE-88) in MCP servers that wrap CLI tools."
+version = "1.0.0"
+description = "Multi-language SAST analyzer for MCP servers (Python, TypeScript/JavaScript, Go) covering CWE-88, CWE-78, CWE-22, CWE-918, and CWE-200/209."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
-keywords = ["mcp", "security", "argument-injection", "cwe-88", "sast"]
+keywords = [
+    "mcp",
+    "model-context-protocol",
+    "security",
+    "sast",
+    "argument-injection",
+    "cwe-88",
+    "cwe-78",
+    "cwe-22",
+    "cwe-918",
+    "sarif",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
+    "Topic :: Software Development :: Quality Assurance",
+]
 dependencies = []  # stdlib only for the static slice
+
+[project.urls]
+Homepage = "https://github.com/vldvr/argv-guard-mcp"
+Repository = "https://github.com/vldvr/argv-guard-mcp"
+Documentation = "https://github.com/vldvr/argv-guard-mcp/blob/main/docs/rules.md"
+Issues = "https://github.com/vldvr/argv-guard-mcp/issues"
 
 [project.optional-dependencies]
 dev = ["pytest"]

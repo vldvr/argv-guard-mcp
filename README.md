@@ -42,7 +42,7 @@ python3 -m argvguard.cli verify-fix tests/fixtures/verifyfix/before tests/fixtur
 python3 -m argvguard.cli rules
 ```
 
-See [docs/rules.md](docs/rules.md) for the complete SARIF rule catalog with `vulnerable` and `safe` examples for Python and TypeScript/JavaScript.
+See [docs/rules.md](docs/rules.md) for the complete SARIF rule catalog, [docs/research-report-2026.md](docs/research-report-2026.md) for the multi-language research report & empirical findings, and [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 The web console runs on localhost. Use **Scan** for a local source tree and **Verify fix** to compare two revisions. The CLI and console share the analysis pipeline.
 

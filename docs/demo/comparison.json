@@ -23,6 +23,7 @@
         "subcommand": "get",
         "role": "positional"
       },
+      "cwe": "CWE-88",
       "dangerous_options": [
         "--as",
         "--insecure-skip-tls-verify",
@@ -52,5 +53,14 @@
   "afail": 0,
   "warnings": [],
   "before_path": "tests/fixtures/verifyfix/before",
-  "after_path": "tests/fixtures/verifyfix/after"
+  "after_path": "tests/fixtures/verifyfix/after",
+  "selected_cwes": [
+    "CWE-88",
+    "CWE-78",
+    "CWE-22",
+    "CWE-918",
+    "CWE-200",
+    "CWE-209"
+  ],
+  "reachable_only": false
 }
