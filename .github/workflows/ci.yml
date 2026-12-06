@@ -34,6 +34,9 @@ jobs:
       - name: Evaluate labeled Python and TypeScript fixtures
         run: python3 scripts/release/evaluate.py
 
+      - name: Run multi-CWE accuracy, corpus, and performance regression gate
+        run: python3 scripts/regression_gate.py
+
   package:
     runs-on: ubuntu-latest
     steps:
