@@ -128,7 +128,7 @@ _EFFECT_ORDER = [
 ]
 _CWE_ORDER = [
     "CWE-88", "CWE-78", "CWE-22", "CWE-918", "CWE-200", "CWE-209",
-    "CWE-306", "CWE-346", "CWE-942",
+    "CWE-306", "CWE-346", "CWE-942", "CWE-89", "CWE-943",
 ]
 
 

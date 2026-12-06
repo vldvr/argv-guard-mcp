@@ -29,6 +29,7 @@ type funcAnalyzer struct {
 	slices        map[string][]argToken // local slice var -> tracked elements
 	optionFormSrc map[string]string     // local var -> flag-form source (e.g. `"--upload-pack=" + pack`)
 	urlFixedOrig  map[string]bool       // local var built with fixed literal origin (not SSRF-host-tainted)
+	dynamicSQL    map[string]string     // local var -> "sql" | "cypher" if dynamically interpolated
 	pathCleaned   map[string]string     // cleaned/abs var -> source param
 	urlParsed     map[string]string     // parsed *url.URL var -> source param
 	mitigations   []MitigationJSON
@@ -42,6 +43,8 @@ var (
 	sensitivePathRe = regexp.MustCompile(`(?i)(\.env$|\.ssh/|id_rsa|id_ed25519|/etc/shadow|credentials|\.aws/|\.netrc)`)
 	fixedOriginRe   = regexp.MustCompile(`^https?://[A-Za-z0-9._:-]+(/|\?|$)`)
 	strictRegexRe   = regexp.MustCompile(`^\^\[[^\]]+\][\+\*]\$$`)
+	goSQLKeywordRe  = regexp.MustCompile(`(?i)\b(SELECT|INSERT\s+INTO|UPDATE\s+\w|DELETE\s+FROM|CREATE\s+(TABLE|VIEW|INDEX)|DROP\s+(TABLE|VIEW|INDEX)|ALTER\s+TABLE|COPY\s+|ATTACH\s+|PRAGMA\s+|TRUNCATE\s+)\b`)
+	goCypherKwRe    = regexp.MustCompile(`(?i)\b(MATCH\s*\(|OPTIONAL\s+MATCH|MERGE\s*\(|CREATE\s*\(|DETACH\s+DELETE|RETURN\s+)\b`)
 )
 
 var fsReadSinks = map[string]bool{
@@ -108,6 +111,7 @@ func newFuncAnalyzer(idx *PackageIndex, fu *FuncUnit, taintOnly bool) *funcAnaly
 		slices:        map[string][]argToken{},
 		optionFormSrc: map[string]string{},
 		urlFixedOrig:  map[string]bool{},
+		dynamicSQL:    map[string]string{},
 		pathCleaned:   map[string]string{},
 		urlParsed:     map[string]string{},
 		discoveredP:   map[string]bool{},
@@ -403,9 +407,12 @@ func (fa *funcAnalyzer) bindVar(name string, expr ast.Expr, line int) {
 		fa.errStackTaint[name] = est
 	}
 
-	// 5. Fixed-origin URL & option-form tracking
+	// 5. Fixed-origin URL, dynamic SQL/Cypher & option-form tracking
 	if fa.isFixedOriginURL(expr) {
 		fa.urlFixedOrig[name] = true
+	}
+	if qkind := fa.classifyDynamicQuery(expr); qkind != "" {
+		fa.dynamicSQL[name] = qkind
 	}
 	if head, ok := fa.optionFormHead(expr); ok {
 		fa.optionFormSrc[name] = head
@@ -1106,7 +1113,25 @@ func (fa *funcAnalyzer) checkSelectorCallSink(call *ast.CallExpr, sel *ast.Selec
 		}
 	}
 
-	// 5. Package-local exec wrapper method call (e.g. s.runGit(...))
+	// 5. SQL & Cypher query injection sinks (CWE-89 / CWE-943)
+	switch method {
+	case "Query", "QueryRow", "Exec", "Raw":
+		if len(call.Args) >= 1 {
+			fa.emitDBSink(exprSource(fa.pf, sel), call.Args[0], line)
+		}
+	case "QueryContext", "QueryRowContext", "ExecContext":
+		if len(call.Args) >= 2 {
+			fa.emitDBSink(exprSource(fa.pf, sel), call.Args[1], line)
+		}
+	case "Run", "ExecuteQuery":
+		if len(call.Args) >= 2 {
+			fa.emitDBSink(exprSource(fa.pf, sel), call.Args[1], line)
+		} else if len(call.Args) == 1 {
+			fa.emitDBSink(exprSource(fa.pf, sel), call.Args[0], line)
+		}
+	}
+
+	// 6. Package-local exec wrapper method call (e.g. s.runGit(...))
 	if impPath == "" {
 		fa.checkWrapperCallSink(call, method, line)
 	}
@@ -1330,6 +1355,83 @@ func (fa *funcAnalyzer) emitSSRFSink(kind string, urlExpr ast.Expr, line int) {
 		Mitigations:       fa.mitigationsBefore(line),
 		ConstrainedParams: fa.constrainedList(),
 		CWE:               "CWE-918",
+	})
+}
+
+func (fa *funcAnalyzer) classifyDynamicQuery(expr ast.Expr) string {
+	if expr == nil {
+		return ""
+	}
+	if id, ok := expr.(*ast.Ident); ok {
+		return fa.dynamicSQL[id.Name]
+	}
+	isDyn := false
+	switch e := expr.(type) {
+	case *ast.BinaryExpr:
+		if e.Op == token.ADD {
+			isDyn = true
+		}
+	case *ast.CallExpr:
+		if sel, ok := e.Fun.(*ast.SelectorExpr); ok {
+			if id, ok := sel.X.(*ast.Ident); ok && id.Name == "fmt" && sel.Sel.Name == "Sprintf" {
+				isDyn = true
+			}
+		}
+	}
+	if !isDyn {
+		return ""
+	}
+	src := exprSource(fa.pf, expr)
+	if goCypherKwRe.MatchString(src) {
+		return "cypher"
+	}
+	if goSQLKeywordRe.MatchString(src) {
+		return "sql"
+	}
+	return ""
+}
+
+func (fa *funcAnalyzer) emitDBSink(kind string, queryExpr ast.Expr, line int) {
+	if _, isLit := stringLiteral(queryExpr); isLit {
+		return
+	}
+	qkind := fa.classifyDynamicQuery(queryExpr)
+	if qkind == "" {
+		return
+	}
+	p, ok := fa.exprTaint(queryExpr)
+	if !ok {
+		return
+	}
+	cwe := "CWE-89"
+	bin := "sql"
+	role := "sql_query"
+	sub := "sql_interpolation"
+	if qkind == "cypher" {
+		cwe = "CWE-943"
+		bin = "nosql"
+		role = "nosql_query"
+		sub = "cypher_interpolation"
+	}
+	pCopy := p
+	argv := []ArgvElemJSON{
+		{Index: 0, IsLiteral: true, LiteralValue: &bin, Role: "unknown", Src: kind},
+		{Index: 1, IsLiteral: false, Tainted: true, SourceParam: &pCopy, Role: role, Src: exprSource(fa.pf, queryExpr)},
+	}
+	fa.candidates = append(fa.candidates, CandidateJSON{
+		Tool: fa.buildToolJSON(),
+		Site: ExecSiteJSON{
+			Kind:          kind,
+			Binary:        &bin,
+			BinaryDynamic: false,
+			Argv:          argv,
+			File:          fa.pf.Path,
+			Line:          line,
+		},
+		Subcommand:        &sub,
+		Mitigations:       fa.mitigationsBefore(line),
+		ConstrainedParams: fa.constrainedList(),
+		CWE:               cwe,
 	})
 }
 

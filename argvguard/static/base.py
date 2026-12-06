@@ -17,6 +17,8 @@ SUPPORTED_CWES: tuple[str, ...] = (
     "CWE-306",
     "CWE-346",
     "CWE-942",
+    "CWE-89",
+    "CWE-943",
 )
 
 

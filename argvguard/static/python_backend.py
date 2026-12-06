@@ -17,6 +17,7 @@ from typing import Optional
 
 from ..model import ArgvElem, ExecSite, Mitigation, Role, Tool
 from .base import Candidate, ScanResult
+from .python_db import scan_function_db
 from .python_q3 import build_q3_project_context, collect_module_url_consts, scan_function_q3
 from .python_transport import scan_module_transport
 from .python_reach import (
@@ -1268,6 +1269,10 @@ def _scan_module(source, path, tree, paths, exports=None, mod_imports=None, summ
                 module_url_consts=module_url_consts,
                 q3_ctx=q3_ctx,
                 cur_path=path,
+            ))
+            out.extend(scan_function_db(
+                node, source, str(path), is_tool, reach_chain, set(analyzer.constrained),
+                module_source=source,
             ))
     out.extend(scan_module_transport(tree, source, str(path)))
     return out

@@ -440,3 +440,75 @@ app.use(cors({ origin: "*", credentials: true }));
 // Safe / Fix
 app.use(cors({ origin: ["https://app.example.com"], credentials: true }));
 ```
+
+---
+
+## `argv-guard/cwe-89/sql-injection`
+
+- **CWE:** `CWE-89` (Improper Neutralization of Special Elements used in an SQL Command)
+- **Default level:** `error` · **Security severity:** `8.8`
+- **What it detects:** A tool-controlled parameter is interpolated or concatenated into a SQL statement (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `COPY`, `ATTACH`, etc.) passed to a DB execution sink (`execute`, `query`, `sql`, `raw`, `$queryRawUnsafe`, `db.Exec`), or a `read_only` guard relies on a bypassable regex filter / incomplete `query_type` check.
+
+### Python
+
+```python
+# Vulnerable
+@mcp.tool()
+def get_user(username: str):
+    return cursor.execute(f"SELECT * FROM users WHERE name = '{username}'").fetchall()
+
+# Safe / Fix (use parameterized queries)
+@mcp.tool()
+def get_user(username: str):
+    return cursor.execute("SELECT * FROM users WHERE name = %s", (username,)).fetchall()
+```
+
+### TypeScript / JavaScript
+
+```ts
+// Vulnerable
+server.tool("get_user", {}, async ({ username }: { username: string }) => {
+  return pool.query(`SELECT * FROM users WHERE name = '${username}'`);
+});
+
+// Safe / Fix
+server.tool("get_user", {}, async ({ username }: { username: string }) => {
+  return pool.query("SELECT * FROM users WHERE name = $1", [username]);
+});
+```
+
+---
+
+## `argv-guard/cwe-943/nosql-cypher-injection`
+
+- **CWE:** `CWE-943` (Improper Neutralization of Special Elements in Data Query Logic)
+- **Default level:** `error` · **Security severity:** `8.2`
+- **What it detects:** A tool-controlled parameter is interpolated into a Neo4j Cypher query (`MATCH`, `CREATE`, `MERGE`, `DELETE`) or passed as an unsanitized MongoDB filter/pipeline (`find`, `findOne`, `aggregate`, `deleteMany`) allowing `$where` / operator injection.
+
+### Python
+
+```python
+# Vulnerable
+@mcp.tool()
+def find_node(label: str):
+    return session.run(f"MATCH (n) WHERE n.name = '{label}' RETURN n").data()
+
+# Safe / Fix (use bound Cypher parameters)
+@mcp.tool()
+def find_node(label: str):
+    return session.run("MATCH (n) WHERE n.name = $label RETURN n", label=label).data()
+```
+
+### TypeScript / JavaScript
+
+```ts
+// Vulnerable
+server.tool("find_node", {}, async ({ label }: { label: string }) => {
+  return session.run(`MATCH (n) WHERE n.name = '${label}' RETURN n`);
+});
+
+// Safe / Fix
+server.tool("find_node", {}, async ({ label }: { label: string }) => {
+  return session.run("MATCH (n) WHERE n.name = $label RETURN n", { label });
+});
+```

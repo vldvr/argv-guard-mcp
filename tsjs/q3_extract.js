@@ -1225,6 +1225,55 @@ function analyzeFunctionQ3(code, fn, isMcpTool, filePath, reachableMap, fileSche
         out.push(makeCandidate("CWE-918", ssrfKind, "http", null, "url_arg", t, ssrfUrlNode, line));
       }
     }
+
+    // ---- CWE-89 / CWE-943: SQL / Cypher / NoSQL query injection ----
+    const SQL_METHODS = new Set([
+      "query", "execute", "raw", "$queryRawUnsafe", "$executeRawUnsafe",
+      "all", "run", "executeQuery", "exec",
+    ]);
+    const MONGO_METHODS = new Set([
+      "find", "findOne", "aggregate", "deleteMany", "deleteOne",
+      "updateMany", "updateOne", "countDocuments",
+    ]);
+    const SQL_KW_RE = /\b(SELECT|INSERT\s+INTO|UPDATE\s+\w|DELETE\s+FROM|CREATE\s+(TABLE|VIEW|INDEX)|DROP\s+(TABLE|VIEW|INDEX)|ALTER\s+TABLE|COPY\s+|ATTACH\s+|PRAGMA\s+|TRUNCATE\s+)\b/i;
+    const CYPHER_KW_RE = /\b(MATCH\s*\(|OPTIONAL\s+MATCH|MERGE\s*\(|CREATE\s*\(|DETACH\s+DELETE|RETURN\s+)\b/i;
+
+    if (node.callee.type === "MemberExpression" && args.length >= 1) {
+      const a0 = args[0];
+      if (SQL_METHODS.has(last) && !chain.startsWith("child_process.") && !chain.startsWith("re.")) {
+        const isDynStr = (a0.type === "TemplateLiteral" && (a0.expressions || []).length > 0)
+          || (a0.type === "BinaryExpression" && a0.operator === "+")
+          || (a0.type === "Identifier" && taint.has(a0.name));
+        if (isDynStr) {
+          const t = exprTaint(a0);
+          const qSrc = snippet(code, a0, 200);
+          // For Identifier vars, check the function source for SQL/Cypher template built into that var
+          let textToCheck = qSrc;
+          if (a0.type === "Identifier") {
+            const fnFull = snippet(code, fn, 3000);
+            const assignRe = new RegExp(`\\b${a0.name}\\s*=(?!=)[^;\\n]+`);
+            const m = fnFull.match(assignRe);
+            if (m) textToCheck = m[0];
+          }
+          if (t && CYPHER_KW_RE.test(textToCheck)) {
+            out.push(makeCandidate("CWE-943", chain || last, "nosql", "cypher_interpolation", "nosql_query", t, a0, line));
+          } else if (t && SQL_KW_RE.test(textToCheck)) {
+            out.push(makeCandidate("CWE-89", chain || last, "sql", "sql_interpolation", "sql_query", t, a0, line));
+          }
+        }
+      } else if (MONGO_METHODS.has(last)) {
+        // Flag JSON.parse(tainted) passed directly as MongoDB filter/pipeline without $ sanitization
+        const isJsonParse = a0.type === "CallExpression" && memberChain(a0.callee) === "JSON.parse";
+        if (isJsonParse) {
+          const t = exprTaint(a0);
+          const fnFull = snippet(code, fn, 2000);
+          const hasSanitize = /(sanitize|stripOperator|startsWith\(\s*['"]\$['"]\s*\))/i.test(fnFull);
+          if (t && !hasSanitize) {
+            out.push(makeCandidate("CWE-943", chain || last, "nosql", "nosql_injection", "nosql_query", t, a0, line));
+          }
+        }
+      }
+    }
   });
 
   return out;

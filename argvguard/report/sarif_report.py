@@ -368,6 +368,67 @@ _RULES = {
             "security-severity": "7.5",
         },
     },
+    "sql_query": {
+        "id": "argv-guard/cwe-89/sql-injection",
+        "name": "SQLInjectionOrReadOnlyBypass",
+        "shortDescription": {
+            "text": "SQL injection or bypassable read_only SQL guard (CWE-89)",
+        },
+        "fullDescription": {
+            "text": (
+                "A tool-controlled parameter is interpolated into a SQL statement without "
+                "parameterization or identifier quoting, or a read_only guard relies on a "
+                "bypassable regex filter / incomplete query_type check."
+            ),
+        },
+        "help": {
+            "text": (
+                "Use parameterized SQL queries, quote dynamic identifiers safely, and enforce "
+                "read-only mode via DB transactions or a real SQL AST parser."
+            ),
+            "markdown": (
+                "Use parameterized SQL queries (`%s`/`?`/`$1`), quote dynamic identifiers safely, "
+                "and enforce read-only mode at the DB transaction layer or with a real SQL parser."
+            ),
+        },
+        "defaultConfiguration": {"level": "error"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-89", "mcp"],
+            "precision": "high",
+            "problem.severity": "error",
+            "security-severity": "8.8",
+        },
+    },
+    "nosql_query": {
+        "id": "argv-guard/cwe-943/nosql-cypher-injection",
+        "name": "NoSQLOrCypherInjection",
+        "shortDescription": {
+            "text": "NoSQL or Cypher query injection via unvalidated tool parameter (CWE-943)",
+        },
+        "fullDescription": {
+            "text": (
+                "A tool-controlled parameter is interpolated into a Cypher query or passed as an "
+                "unsanitized MongoDB filter/pipeline allowing operator injection."
+            ),
+        },
+        "help": {
+            "text": (
+                "Pass user values as bound query parameters in Cypher and sanitize '$'-prefixed "
+                "operators in MongoDB filters."
+            ),
+            "markdown": (
+                "Pass user values as bound query parameters in Cypher (`$param`) and strip or "
+                "reject untrusted `$`-prefixed operators in MongoDB filters."
+            ),
+        },
+        "defaultConfiguration": {"level": "error"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-943", "mcp"],
+            "precision": "high",
+            "problem.severity": "error",
+            "security-severity": "8.2",
+        },
+    },
 }
 
 _CANONICAL_RULE_ORDER = (
@@ -382,6 +443,8 @@ _CANONICAL_RULE_ORDER = (
     "transport_bind",
     "origin_policy",
     "cors_policy",
+    "sql_query",
+    "nosql_query",
 )
 
 
@@ -481,6 +544,13 @@ def _format_message(d: dict) -> str:
         msg = (
             f"{labels[cwe]} ({cwe}) in '{d['tool']}': "
             f"'{param}' at '{opts or d['binary']}'. "
+            f"Fix: {d['suggested_fix']}"
+        )
+    elif cwe in ("CWE-89", "CWE-943"):
+        label = "NoSQL/Cypher injection" if cwe == "CWE-943" else "SQL injection / read_only bypass"
+        msg = (
+            f"{label} ({cwe}) in '{d['tool']}': "
+            f"parameter '{param}' reaches database sink '{opts or d['binary']}'. "
             f"Fix: {d['suggested_fix']}"
         )
     else:

@@ -530,6 +530,80 @@ def _analyze_transport(cand: Candidate) -> list[ElemVerdict]:
     return out
 
 
+def _analyze_db_injection(cand: Candidate) -> list[ElemVerdict]:
+    """CWE-89 / CWE-943: SQL / Cypher / NoSQL query injection and weak read_only guards."""
+    out: list[ElemVerdict] = []
+    target = cand.site.binary or ("nosql" if cand.cwe == "CWE-943" else "sql")
+    default_role = Role.NOSQL_QUERY if cand.cwe == "CWE-943" else Role.SQL_QUERY
+    clear_kinds = (
+        {"sql_quote", "allowlist", "regex_strict", "regex_path_safe", "sql_parser_readonly", "db_readonly_tx"}
+        if cand.cwe == "CWE-89"
+        else {"nosql_sanitize", "sql_quote", "allowlist", "regex_strict", "regex_path_safe"}
+    )
+
+    for el in cand.site.argv:
+        if not el.tainted or el.index == 0:
+            continue
+        role = el.role if el.role != Role.UNKNOWN else default_role
+        if el.source_param in cand.constrained_params:
+            out.append(ElemVerdict(
+                el.source_param, role, target, cand.subcommand, "cleared",
+                reason="schema enum/Literal constraint on the parameter",
+            ))
+            continue
+        m = _has_mitigation(cand, clear_kinds, el.source_param)
+        if m is not None:
+            out.append(ElemVerdict(
+                el.source_param, role, target, cand.subcommand, "cleared",
+                reason=f"query guard ({m.kind}): {m.detail or m.kind}",
+            ))
+            continue
+
+        conf = _reach_confidence(cand)
+        if cand.subcommand == "weak_readonly_guard":
+            fix = (
+                "enforce read-only access at the database/transaction layer (e.g. SET TRANSACTION READ ONLY, "
+                "readonly=1, read_only=True) or parse statements with a real SQL AST parser (sqlglot/sqlparse) "
+                "blocking write, schema-change (query_type=='s'), COPY TO, ATTACH, and LOAD EXTENSION statements"
+            )
+        elif cand.cwe == "CWE-943":
+            fix = (
+                "use parameterized Cypher/NoSQL queries (pass user values via parameters dict instead of "
+                "string interpolation) and strip or reject untrusted '$'-prefixed MongoDB query operators"
+            )
+        else:
+            fix = (
+                "use parameterized SQL queries (placeholders like %s, ?, $1 with a separate params sequence) "
+                "and validate dynamic identifiers (table/column names) against an explicit allowlist or quote_ident"
+            )
+
+        taint_path = [
+            f"param '{el.source_param or target}'",
+            f"query ({role.value}) = {el.src}",
+            f"{cand.site.kind}(...)",
+        ]
+        _append_reach_chain(cand, taint_path)
+        out.append(ElemVerdict(
+            el.source_param, role, target, cand.subcommand, "finding",
+            finding=Finding(
+                tool_name=cand.tool.name,
+                source_param=el.source_param,
+                exec_site=f"{cand.site.file}:{cand.site.line}",
+                binary=target,
+                subcommand=cand.subcommand,
+                dangerous_options=[cand.site.kind],
+                effect=Effect.DATA_TAMPER,
+                role=role,
+                mitigations_seen=list(cand.mitigations),
+                confidence=conf,
+                evidence=Evidence(taint_path=taint_path),
+                suggested_fix=fix,
+                cwe=cand.cwe,
+            ),
+        ))
+    return out
+
+
 def analyze(cand: Candidate) -> list[ElemVerdict]:
     """Per tainted sink element: a finding, or a cleared verdict with its reason."""
     if cand.cwe == "CWE-78":
@@ -542,6 +616,8 @@ def analyze(cand: Candidate) -> list[ElemVerdict]:
         return _analyze_info_leak(cand)
     if cand.cwe in ("CWE-306", "CWE-346", "CWE-942"):
         return _analyze_transport(cand)
+    if cand.cwe in ("CWE-89", "CWE-943"):
+        return _analyze_db_injection(cand)
 
     spec = kb.lookup(cand.site.binary or "")
     if spec is None:
