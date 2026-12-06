@@ -15,6 +15,7 @@ from .static import cache as scan_cache
 from .static import detect
 from .static import go_backend
 from .static import prompt_poison
+from .static import schema_diff
 from .static import tsjs_backend
 from .static.base import SUPPORTED_CWES, normalize_cwes
 from .static.python_backend import scan_files as scan_python_files
@@ -593,6 +594,43 @@ def cmd_rules(args) -> int:
     return 0
 
 
+def cmd_verify_schema(args) -> int:
+    before = Path(args.before)
+    after = Path(args.after)
+    for label, p in (("before", before), ("after", after)):
+        if not p.exists():
+            print(f"argv-guard: {label} path not found: {p}", file=sys.stderr)
+            return 2
+
+    include_tests = getattr(args, "include_tests", False)
+    try:
+        before_schemas = schema_diff.load_schemas(before, include_tests=include_tests)
+        after_schemas = schema_diff.load_schemas(after, include_tests=include_tests)
+    except (ValueError, json.JSONDecodeError, OSError) as e:
+        print(f"argv-guard: failed to load MCP schemas: {e}", file=sys.stderr)
+        return 2
+
+    report = schema_diff.diff_schemas(
+        before_schemas,
+        after_schemas,
+        before_path=str(before),
+        after_path=str(after),
+    )
+
+    fmt = getattr(args, "format", None) or "text"
+    if fmt == "json":
+        rendered = schema_diff.render_json(report)
+    elif fmt == "markdown":
+        rendered = schema_diff.render_markdown(report)
+    else:
+        rendered = schema_diff.render_text(report)
+    _write_output(rendered, getattr(args, "output", None))
+
+    if getattr(args, "strict", False) and report.strict_failures:
+        return 1
+    return 0
+
+
 def cmd_ui(args) -> int:
     # imported lazily so the web package (which imports this module) never forms
     # an import cycle at CLI load time.
@@ -694,6 +732,22 @@ def main(argv=None) -> int:
     vf.add_argument("--no-cache", action="store_true",
                     help="disable scan cache even if ARGV_GUARD_CACHE_DIR is set")
     vf.set_defaults(func=cmd_verify_fix)
+
+    vs = sub.add_parser(
+        "verify-schema",
+        help="compare MCP tool schemas & descriptions between two revisions (source trees or tools/list JSON) "
+             "to detect rug-pull attacks and privilege escalations")
+    vs.add_argument("before", help="baseline source file/directory or tools/list JSON snapshot")
+    vs.add_argument("after", help="updated source file/directory or tools/list JSON snapshot")
+    vs.add_argument("--format", choices=("text", "json", "markdown"), default="text",
+                    help="diff report format (default: text)")
+    vs.add_argument("-o", "--output", default=None,
+                    help="write schema diff report to file instead of stdout")
+    vs.add_argument("--strict", action="store_true",
+                    help="exit non-zero on high-risk rug-pull or privilege-escalation changes")
+    vs.add_argument("--include-tests", action="store_true",
+                    help="include test directories and test files when scanning source directories")
+    vs.set_defaults(func=cmd_verify_schema)
 
     rl = sub.add_parser(
         "rules", help="list all canonical SARIF rules with CWE, severity, and documentation links")
