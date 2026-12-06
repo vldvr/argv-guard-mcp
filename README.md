@@ -36,8 +36,13 @@ Python 3.10+ is required. For JavaScript and TypeScript, install Node.js and run
 python3 -m argvguard.cli ui
 python3 -m argvguard.cli scan path/to/project --format json
 python3 -m argvguard.cli scan path/to/project --format sarif --output argv-guard.sarif --reachable-only
+python3 -m argvguard.cli scan path/to/project --verify-dynamic
+python3 -m argvguard.cli verify-poc path/to/project --format json
 python3 -m argvguard.cli verify-fix tests/fixtures/verifyfix/before tests/fixtures/verifyfix/after
+python3 -m argvguard.cli rules
 ```
+
+See [docs/rules.md](docs/rules.md) for the complete SARIF rule catalog with `vulnerable` and `safe` examples for Python and TypeScript/JavaScript.
 
 The web console runs on localhost. Use **Scan** for a local source tree and **Verify fix** to compare two revisions. The CLI and console share the analysis pipeline.
 
@@ -83,6 +88,7 @@ Review results alongside the source. Runtime values, unfamiliar wrappers and com
 npm ci --prefix tsjs
 python3 tests/run.py
 python3 scripts/release/evaluate.py
+python3 scripts/regression_gate.py
 python3 scripts/build_demo.py
 ```
 

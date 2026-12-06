@@ -1102,6 +1102,20 @@ function analyzeFunctionQ3(code, fn, isMcpTool, filePath, reachableMap, fileSche
   const out = [];
 
   // Pass 2: detect sinks
+  // Implicit return for concise arrow functions: `() => JSON.stringify(process.env)` / `() => err.stack`
+  if (fn.type === "ArrowFunctionExpression" && fn.body && fn.body.type !== "BlockStatement") {
+    const line = (fn.body.loc && fn.body.loc.start && fn.body.loc.start.line) || fnLine;
+    const sec = secretSource(fn.body);
+    if (sec) {
+      const target = sec.startsWith("secret_file:") ? "secret_file" : "env";
+      out.push(makeCandidate("CWE-200", "return", target, null, "secret_leak", sec, fn.body, line));
+    }
+    const errS = errorStackSource(fn.body);
+    if (errS) {
+      out.push(makeCandidate("CWE-209", "return", "traceback", null, "error_leak", errS, fn.body, line));
+    }
+  }
+
   walkScope(fn.body, (node) => {
     // --- CWE-200 / CWE-209: Trust boundaries & sensitive data / stack trace leaks ---
     if (node.type === "ReturnStatement" && node.argument) {

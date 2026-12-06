@@ -17,6 +17,7 @@ from . import json_report
 SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 SARIF_VERSION = "2.1.0"
 INFO_URI = "https://github.com/vldvr/argv-guard-mcp"
+RULES_DOC_URI = f"{INFO_URI}/blob/main/docs/rules.md"
 
 _SEVERITY_TO_LEVEL = {
     "critical": "error",
@@ -291,6 +292,22 @@ _CANONICAL_RULE_ORDER = (
 )
 
 
+def _rule_anchor(rule_id: str) -> str:
+    """GitHub Markdown heading anchor for a rule ID like 'argv-guard/cwe-88/positional'."""
+    return rule_id.lower().replace("/", "")
+
+
+def _rule_with_help_uri(rule: dict) -> dict:
+    out = dict(rule)
+    out["helpUri"] = f"{RULES_DOC_URI}#{_rule_anchor(rule['id'])}"
+    return out
+
+
+def list_rules() -> list[dict]:
+    """Return all canonical SARIF rule definitions in stable order with helpUri."""
+    return [_rule_with_help_uri(_RULES[k]) for k in _CANONICAL_RULE_ORDER]
+
+
 def _split_exec_site(exec_site: str) -> tuple[str, int]:
     """Split 'path/to/file.py:42' into ('path/to/file.py', 42)."""
     file_part, sep, line_part = exec_site.rpartition(":")
@@ -432,7 +449,7 @@ def build_sarif_from_report(report: dict, root: Optional[str] = None) -> dict:
 
     # Always include all canonical rules so Code Scanning sees a stable taxonomy
     # even on clean scans with 0 findings.
-    rules = [_RULES[k] for k in _CANONICAL_RULE_ORDER]
+    rules = list_rules()
 
     invocation: dict = {
         "executionSuccessful": failed == 0,

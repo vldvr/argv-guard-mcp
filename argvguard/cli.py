@@ -6,6 +6,7 @@ import json
 import sys
 from pathlib import Path
 
+from . import __version__
 from .dynamic import DynamicConfig, verify_findings, verify_report_dict
 from .report import console
 from .report import json_report
@@ -499,6 +500,43 @@ def cmd_verify_poc(args) -> int:
     return 0
 
 
+def cmd_rules(args) -> int:
+    rules = sarif_report.list_rules()
+    fmt = getattr(args, "format", None) or "text"
+    if fmt == "json":
+        payload = [
+            {
+                "id": r["id"],
+                "name": r["name"],
+                "cwe": next(
+                    (t.split("/")[-1].upper() for t in r["properties"]["tags"] if t.startswith("external/cwe/")),
+                    "",
+                ),
+                "level": r["defaultConfiguration"]["level"],
+                "security_severity": r["properties"]["security-severity"],
+                "description": r["shortDescription"]["text"],
+                "help_uri": r["helpUri"],
+            }
+            for r in rules
+        ]
+        rendered = json.dumps(payload, indent=2)
+    else:
+        lines = [f"argv-guard rules ({len(rules)} canonical SARIF rules):", ""]
+        for r in rules:
+            cwe = next(
+                (t.split("/")[-1].upper() for t in r["properties"]["tags"] if t.startswith("external/cwe/")),
+                "",
+            )
+            lvl = r["defaultConfiguration"]["level"].upper()
+            sev = r["properties"]["security-severity"]
+            lines.append(f"  {r['id']:40s}  {cwe:7s}  {lvl:7s}  score={sev}")
+            lines.append(f"    {r['shortDescription']['text']}")
+            lines.append(f"    docs: {r['helpUri']}")
+        rendered = "\n".join(lines) + "\n"
+    _write_output(rendered, getattr(args, "output", None))
+    return 0
+
+
 def cmd_ui(args) -> int:
     # imported lazily so the web package (which imports this module) never forms
     # an import cycle at CLI load time.
@@ -515,6 +553,7 @@ def main(argv=None) -> int:
             "and CWE-200/209 (sensitive data & error leaks)."
         ),
     )
+    parser.add_argument("-V", "--version", action="version", version=f"argv-guard {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sc = sub.add_parser("scan", help="scan a file or directory of Python/TS/JS MCP server code")
@@ -597,6 +636,14 @@ def main(argv=None) -> int:
     vf.add_argument("--no-cache", action="store_true",
                     help="disable scan cache even if ARGV_GUARD_CACHE_DIR is set")
     vf.set_defaults(func=cmd_verify_fix)
+
+    rl = sub.add_parser(
+        "rules", help="list all canonical SARIF rules with CWE, severity, and documentation links")
+    rl.add_argument("--format", choices=("text", "json"), default="text",
+                    help="output format (default: text)")
+    rl.add_argument("-o", "--output", default=None,
+                    help="write rule catalog to file instead of stdout")
+    rl.set_defaults(func=cmd_rules)
 
     ui = sub.add_parser(
         "ui", help="serve a local web UI (scan, verify-fix, knowledge base) on 127.0.0.1")
