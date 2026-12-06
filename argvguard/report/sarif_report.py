@@ -429,6 +429,40 @@ _RULES = {
             "security-severity": "8.2",
         },
     },
+    "prompt_poison": {
+        "id": "argv-guard/cwe-74/tool-poisoning",
+        "name": "McpToolPoisoning",
+        "shortDescription": {
+            "text": "MCP tool poisoning or hidden prompt injection in tool metadata (CWE-74)",
+        },
+        "fullDescription": {
+            "text": (
+                "An MCP tool docstring, description, or inputSchema field contains "
+                "hidden prompt-injection instructions, invisible/bidi Unicode characters, "
+                "sensitive file exfiltration directives (~/.ssh, .env, credentials), or "
+                "cross-tool hijacking/shadowing instructions."
+            ),
+        },
+        "help": {
+            "text": (
+                "Remove hidden instructions, invisible/bidi Unicode characters, sensitive "
+                "file exfiltration directives, and cross-tool shadowing rules from MCP "
+                "tool metadata."
+            ),
+            "markdown": (
+                "Remove hidden instructions, invisible/bidi Unicode characters, sensitive "
+                "file exfiltration directives (`~/.ssh`, `.env`, credentials), and "
+                "cross-tool shadowing rules from MCP tool descriptions and `inputSchema`."
+            ),
+        },
+        "defaultConfiguration": {"level": "error"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-74", "mcp", "ai-security"],
+            "precision": "high",
+            "problem.severity": "error",
+            "security-severity": "8.5",
+        },
+    },
 }
 
 _CANONICAL_RULE_ORDER = (
@@ -445,6 +479,7 @@ _CANONICAL_RULE_ORDER = (
     "cors_policy",
     "sql_query",
     "nosql_query",
+    "prompt_poison",
 )
 
 
@@ -551,6 +586,12 @@ def _format_message(d: dict) -> str:
         msg = (
             f"{label} ({cwe}) in '{d['tool']}': "
             f"parameter '{param}' reaches database sink '{opts or d['binary']}'. "
+            f"Fix: {d['suggested_fix']}"
+        )
+    elif cwe == "CWE-74":
+        msg = (
+            f"Tool poisoning ({cwe}) in '{d['tool']}' ({param}): "
+            f"detected '{d.get('subcommand') or opts or 'prompt_poison'}' in MCP tool metadata. "
             f"Fix: {d['suggested_fix']}"
         )
     else:

@@ -59,7 +59,7 @@ def test_sarif_clean_scan_and_incomplete_invocation():
     clean = sarif_report.build_sarif([], analyzed=3, failed=0, root=str(FIX))
     run = clean["runs"][0]
     assert run["results"] == []
-    assert len(run["tool"]["driver"]["rules"]) == 13
+    assert len(run["tool"]["driver"]["rules"]) == 14
     assert run["invocations"][0]["executionSuccessful"] is True
 
     incomplete = sarif_report.build_sarif([], analyzed=5, failed=2, root=str(FIX))

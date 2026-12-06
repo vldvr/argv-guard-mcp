@@ -17,6 +17,7 @@ class Effect(str, Enum):
     SSRF = "ssrf"
     AUTH_BYPASS = "auth_bypass"
     DATA_TAMPER = "data_tamper"
+    PROMPT_INJECTION = "prompt_injection"
     INFO_LEAK = "info_leak"
     CONFIG_OVERRIDE = "config_override"
 
@@ -27,6 +28,7 @@ EFFECT_RANK = {
     Effect.FILE_WRITE: 4,
     Effect.AUTH_BYPASS: 4,
     Effect.DATA_TAMPER: 4,
+    Effect.PROMPT_INJECTION: 4,
     Effect.SSRF: 3,
     Effect.FILE_READ: 2,
     Effect.INFO_LEAK: 2,
@@ -48,6 +50,7 @@ class Role(str, Enum):
     CORS_POLICY = "cors_policy"        # CWE-942: overly permissive CORS (* with credentials / MCP)
     SQL_QUERY = "sql_query"            # CWE-89: SQL injection / weak read_only guard
     NOSQL_QUERY = "nosql_query"        # CWE-943: NoSQL / Cypher query injection
+    PROMPT_POISON = "prompt_poison"    # CWE-74: MCP tool poisoning / description injection
     UNKNOWN = "unknown"
 
 
@@ -164,6 +167,7 @@ class Finding:
             Effect.FILE_WRITE: "high",
             Effect.AUTH_BYPASS: "high",
             Effect.DATA_TAMPER: "high",
+            Effect.PROMPT_INJECTION: "high",
             Effect.SSRF: "high",
             Effect.FILE_READ: "medium",
             Effect.INFO_LEAK: "medium",

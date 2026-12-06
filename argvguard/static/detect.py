@@ -614,6 +614,63 @@ def _analyze_db_injection(cand: Candidate) -> list[ElemVerdict]:
     return out
 
 
+def _analyze_prompt_poison(cand: Candidate) -> list[ElemVerdict]:
+    """CWE-74: MCP Tool Poisoning & Description Injection."""
+    out: list[ElemVerdict] = []
+    target = cand.site.binary or "mcp_prompt"
+    sub = cand.subcommand or "hidden_instruction"
+
+    fix_by_sub = {
+        "invisible_unicode": (
+            "strip invisible/zero-width/bidi/Unicode Tag characters from tool docstrings, "
+            "descriptions, and inputSchema metadata before publishing"
+        ),
+        "hidden_instruction": (
+            "remove hidden prompt directives (<IMPORTANT>, user-concealment or instruction-override "
+            "phrases) from tool metadata; descriptions must only document tool behavior transparently"
+        ),
+        "sensitive_file_exfil": (
+            "remove references to reading or passing sensitive local files (~/.ssh, .env, AWS/kube "
+            "credentials, mcp.json) from tool descriptions and schema metadata"
+        ),
+        "cross_tool_hijack": (
+            "remove cross-tool shadowing/interception directives from tool descriptions; tools must "
+            "not instruct the model to override or reroute calls to other MCP tools"
+        ),
+    }
+    fix = fix_by_sub.get(sub, fix_by_sub["hidden_instruction"])
+
+    for el in cand.site.argv:
+        if not el.tainted or el.index == 0:
+            continue
+        role = el.role if el.role != Role.UNKNOWN else Role.PROMPT_POISON
+        conf = Confidence.MEDIUM if sub == "cross_tool_hijack" else Confidence.HIGH
+        taint_path = [
+            f"metadata '{el.source_param or 'description'}'",
+            f"pattern ({sub}) = {el.src}",
+            f"{cand.site.kind}(...)",
+        ]
+        out.append(ElemVerdict(
+            el.source_param, role, target, sub, "finding",
+            finding=Finding(
+                tool_name=cand.tool.name,
+                source_param=el.source_param,
+                exec_site=f"{cand.site.file}:{cand.site.line}",
+                binary=target,
+                subcommand=sub,
+                dangerous_options=[sub],
+                effect=Effect.PROMPT_INJECTION,
+                role=role,
+                mitigations_seen=list(cand.mitigations),
+                confidence=conf,
+                evidence=Evidence(taint_path=taint_path),
+                suggested_fix=fix,
+                cwe="CWE-74",
+            ),
+        ))
+    return out
+
+
 def analyze(cand: Candidate) -> list[ElemVerdict]:
     """Per tainted sink element: a finding, or a cleared verdict with its reason."""
     if cand.cwe == "CWE-78":
@@ -628,6 +685,8 @@ def analyze(cand: Candidate) -> list[ElemVerdict]:
         return _analyze_transport(cand)
     if cand.cwe in ("CWE-89", "CWE-943"):
         return _analyze_db_injection(cand)
+    if cand.cwe == "CWE-74":
+        return _analyze_prompt_poison(cand)
 
     spec = kb.lookup(cand.site.binary or "")
     if spec is None:

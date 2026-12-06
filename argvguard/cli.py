@@ -14,6 +14,7 @@ from .report import sarif_report
 from .static import cache as scan_cache
 from .static import detect
 from .static import go_backend
+from .static import prompt_poison
 from .static import tsjs_backend
 from .static.base import SUPPORTED_CWES, normalize_cwes
 from .static.python_backend import scan_files as scan_python_files
@@ -60,7 +61,8 @@ def _is_reachable(cand) -> bool:
 
 def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
               reachable_only: bool = False, cache_dir: Path | None = None,
-              no_cache: bool = False, cwes: set[str] | None = None):
+              no_cache: bool = False, cwes: set[str] | None = None,
+              check_prompts: bool = False):
     """Scan a file or directory. Returns (findings, candidates, analyzed, failed).
 
     TS/JS is a two-pass project scan: pass 1 discovers project-local exec wrappers
@@ -194,6 +196,19 @@ def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
                 continue
             findings.extend(detect.detect(cand))
 
+    # --- v1.5: Tool Poisoning & Description Injection (--check-prompts or --cwe CWE-74) ---
+    run_prompts = check_prompts or (cwes is not None and "CWE-74" in cwes)
+    if run_prompts:
+        for f in files:
+            p_cands = prompt_poison.scan_file_prompts(f)
+            candidates.extend(p_cands)
+            for cand in p_cands:
+                if cwes is not None and cand.cwe not in cwes:
+                    continue
+                if reachable_only and not _is_reachable(cand):
+                    continue
+                findings.extend(detect.detect(cand))
+
     return findings, candidates, analyzed, failed
 
 
@@ -223,13 +238,15 @@ def cmd_scan(args) -> int:
         print(f"argv-guard: {e}", file=sys.stderr)
         return 2
 
+    check_prompts = getattr(args, "check_prompts", False)
     findings, cands, analyzed, failed = scan_tree(
         root, warn=lambda m: print(m, file=sys.stderr),
         include_tests=args.include_tests,
         reachable_only=reachable_only,
         cache_dir=Path(args.cache_dir) if getattr(args, "cache_dir", None) else None,
         no_cache=getattr(args, "no_cache", False),
-        cwes=cwes)
+        cwes=cwes,
+        check_prompts=check_prompts)
 
     dynamic_map = None
     if getattr(args, "verify_dynamic", False):
@@ -608,6 +625,8 @@ def main(argv=None) -> int:
                          f"(supported: {', '.join(SUPPORTED_CWES)}; default: all)")
     sc.add_argument("--reachable-only", action="store_true",
                     help="only report findings reachable from MCP tool entry points")
+    sc.add_argument("--check-prompts", action="store_true",
+                    help="check MCP tool docstrings, descriptions, and inputSchema for tool poisoning / prompt injection (CWE-74)")
     sc.add_argument("--strict", action="store_true",
                     help="exit non-zero when findings are present (for CI)")
     sc.add_argument("--include-tests", action="store_true",
