@@ -271,17 +271,20 @@ def _call_arg_for_param(call: ast.Call, param_idx: int, param_names: list[str]) 
 
 
 def _if_body_rejects(body: list[ast.stmt]) -> bool:
-    """True if an `if` branch immediately raises or returns False / (False, ...)."""
+    """True if an `if` branch immediately raises or early-returns (reject guard)."""
     for stmt in body:
         if isinstance(stmt, ast.Raise):
             return True
-        if isinstance(stmt, ast.Return) and stmt.value is not None:
-            if isinstance(stmt.value, ast.Constant) and stmt.value.value is False:
+        if isinstance(stmt, ast.Return):
+            if stmt.value is None:
                 return True
+            if isinstance(stmt.value, ast.Constant) and stmt.value.value is True:
+                return False
             if isinstance(stmt.value, ast.Tuple) and stmt.value.elts:
                 first = stmt.value.elts[0]
-                if isinstance(first, ast.Constant) and first.value is False:
-                    return True
+                if isinstance(first, ast.Constant) and first.value is True:
+                    return False
+            return True
     return False
 
 
@@ -980,123 +983,56 @@ class _Q3FuncAnalyzer:
                                         line=node.lineno,
                                     ))
 
+    @staticmethod
+    def _extract_guard_clauses(test: ast.AST, body_rejects: bool) -> list[tuple[ast.AST, bool]]:
+        """Decompose compound boolean `if` tests into individual enforced guard clauses.
+
+        Returns `(clause, is_rejecting)` pairs:
+        - When the `if` body rejects (`return`/`raise`), `A or B` enforces both `not A` and
+          `not B`, and `not (A and B)` enforces `not A` and `not B` (De Morgan).
+        - When the `if` body does not reject (positive branch), `A and B` enforces both `A`
+          and `B` inside the guarded body.
+        """
+        if body_rejects:
+            if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.Or):
+                out: list[tuple[ast.AST, bool]] = []
+                for v in test.values:
+                    out.extend(_Q3FuncAnalyzer._extract_guard_clauses(v, True))
+                return out
+            if (
+                isinstance(test, ast.UnaryOp)
+                and isinstance(test.op, ast.Not)
+                and isinstance(test.operand, ast.BoolOp)
+                and isinstance(test.operand.op, ast.And)
+            ):
+                out = []
+                for v in test.operand.values:
+                    neg_v = ast.UnaryOp(op=ast.Not(), operand=v)
+                    out.extend(_Q3FuncAnalyzer._extract_guard_clauses(neg_v, True))
+                return out
+            return [(test, True)]
+        if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And):
+            out = []
+            for v in test.values:
+                out.extend(_Q3FuncAnalyzer._extract_guard_clauses(v, False))
+            return out
+        return [(test, False)]
+
+    @staticmethod
+    def _is_allowlist_container(comp: ast.AST) -> bool:
+        if isinstance(comp, (ast.Set, ast.List, ast.Tuple)):
+            return True
+        if isinstance(comp, ast.Call) and _attr_chain(comp.func) in ("frozenset", "set", "tuple") and len(comp.args) == 1:
+            return isinstance(comp.args[0], (ast.Set, ast.List, ast.Tuple))
+        if isinstance(comp, ast.Name):
+            return comp.id.isupper() or any(w in comp.id.lower() for w in ("allow", "valid", "safe", "whitelist"))
+        return False
+
     def _inspect_if_guard(self, node: ast.If) -> None:
         test = node.test
-        # 1. Allowlist: `if param not in ALLOWED:` or `if param in ALLOWED:`
-        if isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], (ast.In, ast.NotIn)):
-            t = self._expr_taint(test.left)
-            if t and isinstance(test.comparators[0], (ast.Set, ast.List, ast.Tuple, ast.Name)):
-                # Name must look like a constant/allowlist or be a literal collection
-                comp = test.comparators[0]
-                if isinstance(comp, (ast.Set, ast.List, ast.Tuple)) or (
-                    isinstance(comp, ast.Name)
-                    and (comp.id.isupper() or any(w in comp.id.lower() for w in ("allow", "valid", "safe", "whitelist")))
-                ):
-                    self.mitigations.append(Mitigation(
-                        kind="allowlist",
-                        detail=_snippet(self.source, test),
-                        param=t,
-                        line=node.lineno,
-                    ))
+        body_rejects = _if_body_rejects(node.body)
 
-        # 2. Strict regex guard: `if not re.fullmatch(r"^[a-zA-Z0-9_-]+$", param):`
-        call = test.operand if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not) else test
-        if isinstance(call, ast.Call):
-            chain = _attr_chain(call.func)
-            if chain in ("re.fullmatch", "re.match") and len(call.args) >= 2:
-                pat = _const_str(call.args[0])
-                t = self._expr_taint(call.args[1])
-                rkind = _strict_regex_kind(pat, fullmatch=(chain == "re.fullmatch")) if pat else None
-                if rkind and t:
-                    self.mitigations.append(Mitigation(
-                        kind=rkind,
-                        detail=f"{chain}({pat!r}, {t})",
-                        param=t,
-                        line=node.lineno,
-                    ))
-            # Compiled module-level regex: `ID_RE.fullmatch(x)` / `ID_RE.match(x)`
-            if (
-                isinstance(call.func, ast.Attribute)
-                and call.func.attr in ("fullmatch", "match")
-                and call.args
-                and isinstance(call.func.value, ast.Name)
-                and call.func.value.id in self.module_regex_consts
-            ):
-                pat = self.module_regex_consts[call.func.value.id]
-                t = self._expr_taint(call.args[0])
-                rkind = _strict_regex_kind(pat, fullmatch=(call.func.attr == "fullmatch"))
-                if rkind and t:
-                    self.mitigations.append(Mitigation(
-                        kind=rkind,
-                        detail=f"{call.func.value.id}.{call.func.attr}({t})",
-                        param=t,
-                        line=node.lineno,
-                    ))
-            # Interprocedural boolean predicate guard: `if not is_valid_id(x): return/raise`
-            if self.q3_ctx is not None:
-                cal = self._resolve_callee(call.func)
-                if cal is not None:
-                    cal_sum = self.q3_ctx.summaries.get(cal)
-                    if cal_sum is not None and cal_sum.predicate_params:
-                        callee_name = getattr(cal[1], "name", "helper")
-                        for idx, kinds in cal_sum.predicate_params.items():
-                            arg_node = _call_arg_for_param(call, idx, cal_sum.params)
-                            if arg_node is None:
-                                continue
-                            t = self._expr_taint(arg_node)
-                            if t:
-                                for k in kinds:
-                                    self.mitigations.append(Mitigation(
-                                        kind=k,
-                                        detail=f"via {callee_name}()",
-                                        param=t,
-                                        line=node.lineno,
-                                    ))
-            # 3. Path confinement: `resolved.is_relative_to(base)`
-            if isinstance(call.func, ast.Attribute) and call.func.attr == "is_relative_to":
-                t = self._expr_taint(call.func.value)
-                if t:
-                    self.mitigations.append(Mitigation(
-                        kind="path_confinement",
-                        detail=_snippet(self.source, call),
-                        param=t,
-                        line=node.lineno,
-                    ))
-            # 4. Path confinement: `if not resolved.startswith(base): raise`
-            # Ignore positive denylists like `if abs_path.startswith(restricted): return False`
-            if isinstance(call.func, ast.Attribute) and call.func.attr == "startswith" and call.args:
-                is_negated = isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not)
-                if is_negated or not _if_body_rejects(node.body):
-                    recv = call.func.value
-                    # Unwrap str(resolved)
-                    if isinstance(recv, ast.Call) and _attr_chain(recv.func) == "str" and recv.args:
-                        recv = recv.args[0]
-                    is_resolved = (
-                        (isinstance(recv, ast.Name) and recv.id in self.resolved_path_vars)
-                        or _is_path_resolve_call(recv)
-                    )
-                    t = self._expr_taint(recv)
-                    if t and is_resolved:
-                        self.mitigations.append(Mitigation(
-                            kind="path_confinement",
-                            detail=_snippet(self.source, call),
-                            param=t,
-                            line=node.lineno,
-                        ))
-
-        # 5. Path confinement: `os.path.commonpath([base, resolved]) == base`
-        if isinstance(test, ast.Compare) and isinstance(test.left, ast.Call):
-            if _attr_chain(test.left.func) in ("os.path.commonpath", "commonpath"):
-                t = self._expr_taint(test.left)
-                if t:
-                    self.mitigations.append(Mitigation(
-                        kind="path_confinement",
-                        detail=_snippet(self.source, test),
-                        param=t,
-                        line=node.lineno,
-                    ))
-
-        # 6. Traversal check: `if ".." in p or os.path.isabs(p):`
+        # 6. Traversal check: `if ".." in p or os.path.isabs(p):` (evaluated on full test)
         if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.Or):
             has_dotdot: Optional[str] = None
             has_isabs: Optional[str] = None
@@ -1125,21 +1061,138 @@ class _Q3FuncAnalyzer:
                     line=node.lineno,
                 ))
 
-        # 7. SSRF guard: parsed.hostname in ALLOWED_HOSTS or urlparse(u).hostname in ...
-        if isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], (ast.In, ast.NotIn)):
-            left = test.left
-            if isinstance(left, ast.Attribute) and left.attr in ("hostname", "netloc", "host"):
-                t = None
-                if isinstance(left.value, ast.Name) and left.value.id in self.parsed_url_vars:
-                    t = self.parsed_url_vars[left.value.id]
-                else:
-                    t = self._expr_taint(left.value)
-                if t:
+        for clause, is_rejecting in self._extract_guard_clauses(test, body_rejects):
+            self._inspect_guard_clause(clause, is_rejecting, node.lineno)
+
+    def _inspect_guard_clause(self, test: ast.AST, is_rejecting: bool, lineno: int) -> None:
+        negated = isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not)
+        inner = test.operand if negated else test
+
+        # 1. Allowlist: `if param not in ALLOWED: return/raise` or `if param in ALLOWED: ...`
+        if isinstance(inner, ast.Compare) and len(inner.ops) == 1 and isinstance(inner.ops[0], (ast.In, ast.NotIn)):
+            op = inner.ops[0]
+            if is_rejecting:
+                is_allow = (isinstance(op, ast.NotIn) and not negated) or (isinstance(op, ast.In) and negated)
+            else:
+                is_allow = (isinstance(op, ast.In) and not negated) or (isinstance(op, ast.NotIn) and negated)
+            if is_allow:
+                # 7. SSRF guard: parsed.hostname in/not in ALLOWED_HOSTS or urlparse(u).hostname in ...
+                left = inner.left
+                if isinstance(left, ast.Attribute) and left.attr in ("hostname", "netloc", "host"):
+                    if isinstance(left.value, ast.Name) and left.value.id in self.parsed_url_vars:
+                        t_host = self.parsed_url_vars[left.value.id]
+                    else:
+                        t_host = self._expr_taint(left.value)
+                    if t_host:
+                        self.mitigations.append(Mitigation(
+                            kind="url_host_allowlist",
+                            detail=_snippet(self.source, test),
+                            param=t_host,
+                            line=lineno,
+                        ))
+                t = self._expr_taint(inner.left)
+                if t and self._is_allowlist_container(inner.comparators[0]):
                     self.mitigations.append(Mitigation(
-                        kind="url_host_allowlist",
+                        kind="allowlist",
                         detail=_snippet(self.source, test),
                         param=t,
-                        line=node.lineno,
+                        line=lineno,
+                    ))
+
+        # 2. Strict regex guard: `if not re.fullmatch(r"^[a-zA-Z0-9_-]+$", param):`
+        call = inner
+        if isinstance(call, ast.Call):
+            chain = _attr_chain(call.func)
+            if chain in ("re.fullmatch", "re.match") and len(call.args) >= 2:
+                pat = _const_str(call.args[0])
+                t = self._expr_taint(call.args[1])
+                rkind = _strict_regex_kind(pat, fullmatch=(chain == "re.fullmatch")) if pat else None
+                if rkind and t:
+                    self.mitigations.append(Mitigation(
+                        kind=rkind,
+                        detail=f"{chain}({pat!r}, {t})",
+                        param=t,
+                        line=lineno,
+                    ))
+            # Compiled module-level regex: `ID_RE.fullmatch(x)` / `ID_RE.match(x)`
+            if (
+                isinstance(call.func, ast.Attribute)
+                and call.func.attr in ("fullmatch", "match")
+                and call.args
+                and isinstance(call.func.value, ast.Name)
+                and call.func.value.id in self.module_regex_consts
+            ):
+                pat = self.module_regex_consts[call.func.value.id]
+                t = self._expr_taint(call.args[0])
+                rkind = _strict_regex_kind(pat, fullmatch=(call.func.attr == "fullmatch"))
+                if rkind and t:
+                    self.mitigations.append(Mitigation(
+                        kind=rkind,
+                        detail=f"{call.func.value.id}.{call.func.attr}({t})",
+                        param=t,
+                        line=lineno,
+                    ))
+            # Interprocedural boolean predicate guard: `if not is_valid_id(x): return/raise`
+            if self.q3_ctx is not None:
+                cal = self._resolve_callee(call.func)
+                if cal is not None:
+                    cal_sum = self.q3_ctx.summaries.get(cal)
+                    if cal_sum is not None and cal_sum.predicate_params:
+                        callee_name = getattr(cal[1], "name", "helper")
+                        for idx, kinds in cal_sum.predicate_params.items():
+                            arg_node = _call_arg_for_param(call, idx, cal_sum.params)
+                            if arg_node is None:
+                                continue
+                            t = self._expr_taint(arg_node)
+                            if t:
+                                for k in kinds:
+                                    self.mitigations.append(Mitigation(
+                                        kind=k,
+                                        detail=f"via {callee_name}()",
+                                        param=t,
+                                        line=lineno,
+                                    ))
+            # 3. Path confinement: `resolved.is_relative_to(base)`
+            if isinstance(call.func, ast.Attribute) and call.func.attr == "is_relative_to":
+                t = self._expr_taint(call.func.value)
+                if t:
+                    self.mitigations.append(Mitigation(
+                        kind="path_confinement",
+                        detail=_snippet(self.source, call),
+                        param=t,
+                        line=lineno,
+                    ))
+            # 4. Path confinement: `if not resolved.startswith(base): raise`
+            # Ignore positive denylists like `if abs_path.startswith(restricted): return False`
+            if isinstance(call.func, ast.Attribute) and call.func.attr == "startswith" and call.args:
+                if negated or not is_rejecting:
+                    recv = call.func.value
+                    # Unwrap str(resolved)
+                    if isinstance(recv, ast.Call) and _attr_chain(recv.func) == "str" and recv.args:
+                        recv = recv.args[0]
+                    is_resolved = (
+                        (isinstance(recv, ast.Name) and recv.id in self.resolved_path_vars)
+                        or _is_path_resolve_call(recv)
+                    )
+                    t = self._expr_taint(recv)
+                    if t and is_resolved:
+                        self.mitigations.append(Mitigation(
+                            kind="path_confinement",
+                            detail=_snippet(self.source, call),
+                            param=t,
+                            line=lineno,
+                        ))
+
+        # 5. Path confinement: `os.path.commonpath([base, resolved]) == base`
+        if isinstance(inner, ast.Compare) and isinstance(inner.left, ast.Call):
+            if _attr_chain(inner.left.func) in ("os.path.commonpath", "commonpath"):
+                t = self._expr_taint(inner.left)
+                if t:
+                    self.mitigations.append(Mitigation(
+                        kind="path_confinement",
+                        detail=_snippet(self.source, test),
+                        param=t,
+                        line=lineno,
                     ))
 
         # 8. SSRF guard: ipaddress.ip_address(...).is_private / is_loopback / is_link_local
@@ -1150,7 +1203,7 @@ class _Q3FuncAnalyzer:
                 kind="private_ip_block",
                 detail=src_test,
                 param=t,
-                line=node.lineno,
+                line=lineno,
             ))
 
     def _mitigations_before(self, line: int) -> list[Mitigation]:

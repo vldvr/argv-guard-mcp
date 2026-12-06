@@ -71,8 +71,10 @@ type PackageIndex struct {
 	Structs       map[string]map[string]string // structName -> {FieldName: jsonTagOrFieldName}
 	Wrappers      map[string]*WrapperInfo
 	GuardHelpers  map[string]*GuardHelperInfo
-	ToolVars      map[string]ToolMeta // varName -> ToolMeta from mcp.NewTool(...)
-	Reach         map[string]ReachInfo
+	ToolVars                   map[string]ToolMeta     // varName -> ToolMeta from mcp.NewTool(...)
+	Reach                      map[string]ReachInfo
+	ReachableTaintedParams     map[string]map[int]bool // reachable helper key -> param indices receiving tainted args
+	ReachableNonFixedURLParams map[string]map[int]bool // reachable helper key -> param indices receiving non-fixed-origin tainted args
 }
 
 func parseGoFile(path string) *ParsedFile {
@@ -192,33 +194,38 @@ func isMCPHandlerSignature(ft *ast.FuncType) bool {
 	if ft == nil || ft.Params == nil {
 		return false
 	}
+	hasReqParam := false
 	for _, field := range ft.Params.List {
 		t := baseTypeName(field.Type)
 		if t == "CallToolRequest" || t == "CallToolParams" || t == "CallToolParamsFor" {
-			return true
+			hasReqParam = true
+			break
 		}
 	}
-	if ft.Results != nil {
+	if ft.Results != nil && len(ft.Results.List) > 0 {
 		for _, field := range ft.Results.List {
 			t := baseTypeName(field.Type)
 			if t == "CallToolResult" || t == "ToolResponse" {
 				return true
 			}
 		}
+		return false
 	}
-	return false
+	return hasReqParam
 }
 
 func buildPackageIndex(dir string, files []*ParsedFile) *PackageIndex {
 	idx := &PackageIndex{
-		Dir:          dir,
-		Files:        files,
-		Funcs:        map[string]*FuncUnit{},
-		Structs:      map[string]map[string]string{},
-		Wrappers:     map[string]*WrapperInfo{},
-		GuardHelpers: map[string]*GuardHelperInfo{},
-		ToolVars:     map[string]ToolMeta{},
-		Reach:        map[string]ReachInfo{},
+		Dir:                        dir,
+		Files:                      files,
+		Funcs:                      map[string]*FuncUnit{},
+		Structs:                    map[string]map[string]string{},
+		Wrappers:                   map[string]*WrapperInfo{},
+		GuardHelpers:               map[string]*GuardHelperInfo{},
+		ToolVars:                   map[string]ToolMeta{},
+		Reach:                      map[string]ReachInfo{},
+		ReachableTaintedParams:     map[string]map[int]bool{},
+		ReachableNonFixedURLParams: map[string]map[int]bool{},
 	}
 
 	// 1. Collect struct definitions (for typed MCP input structs) and top-level funcs/methods.
@@ -311,6 +318,9 @@ func buildPackageIndex(dir string, files []*ParsedFile) *PackageIndex {
 
 	// 4. Build call graph and compute BFS reachability from MCP tool entries.
 	idx.computeReachability()
+
+	// 5. Propagate argument taint from MCP tools into reachable package-local helpers.
+	idx.computeInterproceduralTaint()
 
 	return idx
 }
@@ -925,6 +935,101 @@ func (idx *PackageIndex) computeReachability() {
 				queue = append(queue, item{key: e.Callee, grade: nextGrade, chain: nextChain})
 			}
 		}
+	}
+}
+
+func (idx *PackageIndex) computeInterproceduralTaint() {
+	byShort := map[string][]string{}
+	for _, key := range idx.FuncOrder {
+		fu := idx.Funcs[key]
+		byShort[fu.DisplayName] = append(byShort[fu.DisplayName], key)
+	}
+
+	var queue []string
+	inQueue := map[string]bool{}
+	for _, key := range idx.FuncOrder {
+		fu := idx.Funcs[key]
+		if fu.IsMCPTool {
+			queue = append(queue, key)
+			inQueue[key] = true
+		} else if idx.Reach[key].Reachable {
+			idx.ReachableTaintedParams[key] = map[int]bool{}
+			idx.ReachableNonFixedURLParams[key] = map[int]bool{}
+		}
+	}
+	if len(queue) == 0 {
+		return
+	}
+
+	const maxSteps = 2000
+	steps := 0
+	for len(queue) > 0 && steps < maxSteps {
+		steps++
+		callerKey := queue[0]
+		queue = queue[1:]
+		delete(inQueue, callerKey)
+
+		caller := idx.Funcs[callerKey]
+		if caller == nil || caller.Body == nil || caller.File == nil {
+			continue
+		}
+
+		fa := newFuncAnalyzer(idx, caller, true)
+		fa.walkBlock(caller.Body)
+
+		ast.Inspect(caller.Body, func(n ast.Node) bool {
+			call, ok := n.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			var calleeName string
+			switch fn := call.Fun.(type) {
+			case *ast.Ident:
+				calleeName = fn.Name
+			case *ast.SelectorExpr:
+				if id, ok := fn.X.(*ast.Ident); ok {
+					if _, isImp := caller.File.Imports[id.Name]; isImp {
+						return true
+					}
+				}
+				calleeName = fn.Sel.Name
+			default:
+				return true
+			}
+			targets := byShort[calleeName]
+			if len(targets) == 0 {
+				return true
+			}
+			for _, tgt := range targets {
+				if tgt == callerKey {
+					continue
+				}
+				tgtFu := idx.Funcs[tgt]
+				if tgtFu == nil || tgtFu.IsMCPTool || !idx.Reach[tgt].Reachable {
+					continue
+				}
+				tMap := idx.ReachableTaintedParams[tgt]
+				nfMap := idx.ReachableNonFixedURLParams[tgt]
+				changed := false
+				for i, argExpr := range call.Args {
+					if _, tainted := fa.exprTaint(argExpr); tainted {
+						if !tMap[i] {
+							tMap[i] = true
+							changed = true
+						}
+						if !fa.isFixedOriginURL(argExpr) && !nfMap[i] {
+							nfMap[i] = true
+							changed = true
+						}
+					}
+				}
+				if changed && !inQueue[tgt] {
+					queue = append(queue, tgt)
+					inQueue[tgt] = true
+				}
+			}
+			return true
+		})
 	}
 }
 

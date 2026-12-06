@@ -444,3 +444,95 @@ func wire(s *server.MCPServer) {
         s = json.loads(sarif_report.render(c1, analyzed1, failed1, root=str(root)))
         assert len(s["runs"][0]["results"]) == 1
         assert s["runs"][0]["results"][0]["properties"]["cwe"] == "CWE-88"
+
+
+def test_go_interprocedural_taint_filtering_for_ssrf_helpers():
+    """v1.1 regression: server-derived URLs passed to Go helpers must not trigger CWE-918,
+    while user-controlled URLs passed to helpers remain flagged."""
+    code = '''package main
+
+import (
+\t"context"
+\t"net/http"
+\t"net/url"
+\t"os"
+
+\t"github.com/mark3labs/mcp-go/mcp"
+\t"github.com/mark3labs/mcp-go/server"
+)
+
+type apiClient struct {
+\tbase *url.URL
+}
+
+func (c *apiClient) getSignedLogURL(ctx context.Context, owner, repo string) (*url.URL, error) {
+\treturn c.base, nil
+}
+
+func downloadLogContent(ctx context.Context, logURL string) error {
+\t_, err := http.Get(logURL)
+\treturn err
+}
+
+func doQueryRaw(ctx context.Context, baseURL string, query string) error {
+\treq, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+"/api/ds/query", nil)
+\tif err != nil {
+\t\treturn err
+\t}
+\t_, err = http.DefaultClient.Do(req)
+\treturn err
+}
+
+func (c *apiClient) getWithJoinPath(ctx context.Context, path string) error {
+\tu := c.base.JoinPath(path)
+\treq, _ := http.NewRequestWithContext(ctx, "GET", u.String(), nil)
+\t_, err := http.DefaultClient.Do(req)
+\treturn err
+}
+
+func notebooksReq(ctx context.Context, path string, query url.Values) error {
+\tendpoint := os.Getenv("GRAFANA_URL")
+\tif path != "" {
+\t\tendpoint += "/" + url.PathEscape(path)
+\t}
+\tif len(query) > 0 {
+\t\tendpoint += "?" + query.Encode()
+\t}
+\treq, _ := http.NewRequestWithContext(ctx, "GET", endpoint, nil)
+\t_, err := http.DefaultClient.Do(req)
+\treturn err
+}
+
+func fetchUserURL(ctx context.Context, targetURL string) error {
+\treq, _ := http.NewRequestWithContext(ctx, "GET", targetURL, nil)
+\t_, err := http.DefaultClient.Do(req)
+\treturn err
+}
+
+func wire(s *server.MCPServer, ghClient *http.Client, c *apiClient) {
+\ts.AddTool(mcp.NewTool("get_logs"), func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+\t\towner, _ := req.RequireString("owner")
+\t\trepo, _ := req.RequireString("repo")
+\t\tu, _ := ghClient.GetWorkflowJobLogs(ctx, owner, repo)
+\t\t_ = downloadLogContent(ctx, u.String())
+\t\treturn mcp.NewToolResultText("ok"), nil
+\t})
+\ts.AddTool(mcp.NewTool("run_ds_query"), func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+\t\tq, _ := req.RequireString("query")
+\t\tbaseURL := os.Getenv("GRAFANA_URL")
+\t\t_ = doQueryRaw(ctx, baseURL, q)
+\t\t_ = c.getWithJoinPath(ctx, q)
+\t\t_ = notebooksReq(ctx, q, url.Values{"k": {q}})
+\t\treturn mcp.NewToolResultText("ok"), nil
+\t})
+\ts.AddTool(mcp.NewTool("fetch_remote"), func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+\t\ttarget, _ := req.RequireString("url")
+\t\t_ = fetchUserURL(ctx, target)
+\t\treturn mcp.NewToolResultText("ok"), nil
+\t})
+}
+'''
+    findings, _, _, failed = _scan_go({"main.go": code}, reachable_only=True, cwes={"CWE-918"})
+    assert failed == 0
+    tools = [f.tool_name for f in findings]
+    assert tools == ["fetchUserURL"], f"expected only fetchUserURL, got: {tools}"

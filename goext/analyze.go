@@ -34,6 +34,7 @@ type funcAnalyzer struct {
 	mitigations   []MitigationJSON
 	candidates    []CandidateJSON
 	discoveredP   map[string]bool // params discovered via req.RequireString / GetString / struct fields
+	taintOnly     bool            // true during interprocedural taint propagation pass
 }
 
 var (
@@ -81,10 +82,19 @@ var shellBinaries = map[string]string{
 	"pwsh":       "-command",
 }
 
-func analyzeFunction(idx *PackageIndex, fu *FuncUnit) []CandidateJSON {
-	if fu.Body == nil || fu.File == nil {
-		return nil
-	}
+var nonTaintedParamTypes = map[string]bool{
+	"Context":        true,
+	"Config":         true,
+	"Client":         true,
+	"Logger":         true,
+	"Server":         true,
+	"MCPServer":      true,
+	"ResponseWriter": true,
+	"DB":             true,
+	"Pool":           true,
+}
+
+func newFuncAnalyzer(idx *PackageIndex, fu *FuncUnit, taintOnly bool) *funcAnalyzer {
 	fa := &funcAnalyzer{
 		idx:           idx,
 		fu:            fu,
@@ -101,12 +111,16 @@ func analyzeFunction(idx *PackageIndex, fu *FuncUnit) []CandidateJSON {
 		pathCleaned:   map[string]string{},
 		urlParsed:     map[string]string{},
 		discoveredP:   map[string]bool{},
+		taintOnly:     taintOnly,
 	}
 
+	taintedSet, hasInterproc := idx.ReachableTaintedParams[fu.Key]
+	nonFixedSet := idx.ReachableNonFixedURLParams[fu.Key]
+
 	// Initialize parameters
-	for _, p := range fu.Params {
+	for i, p := range fu.Params {
 		pt := fu.ParamTypes[p]
-		if pt == "Context" || p == "ctx" {
+		if nonTaintedParamTypes[pt] || p == "ctx" {
 			continue
 		}
 		if pt == "CallToolRequest" || pt == "CallToolParams" || pt == "CallToolParamsFor" {
@@ -117,11 +131,32 @@ func analyzeFunction(idx *PackageIndex, fu *FuncUnit) []CandidateJSON {
 			fa.typedInputs[p] = pt
 			continue
 		}
-		// Generic parameter is tainted by itself
+		// For helpers reachable from MCP tools, only taint parameters that actually
+		// receive tainted arguments from a reachable caller.
+		if !fu.IsMCPTool && hasInterproc {
+			if !taintedSet[i] {
+				continue
+			}
+			fa.taint[p] = p
+			fa.discoveredP[p] = true
+			if !nonFixedSet[i] {
+				fa.urlFixedOrig[p] = true
+			}
+			continue
+		}
+		// Standalone/unreached helper: generic parameter is tainted by itself
 		fa.taint[p] = p
 		fa.discoveredP[p] = true
 	}
 
+	return fa
+}
+
+func analyzeFunction(idx *PackageIndex, fu *FuncUnit) []CandidateJSON {
+	if fu.Body == nil || fu.File == nil {
+		return nil
+	}
+	fa := newFuncAnalyzer(idx, fu, false)
 	fa.walkBlock(fu.Body)
 	return fa.candidates
 }
@@ -268,6 +303,19 @@ func (fa *funcAnalyzer) walkStmt(stmt ast.Stmt) {
 
 func (fa *funcAnalyzer) handleAssign(s *ast.AssignStmt) {
 	line := fa.lineOf(s)
+	// Appending a path or query suffix (`endpoint += "/" + ...` or `endpoint += "?" + ...`)
+	// to an untainted base URL preserves the server-controlled origin.
+	if s.Tok == token.ADD_ASSIGN && len(s.Lhs) == 1 && len(s.Rhs) == 1 {
+		fa.inspectExprForSinks(s.Rhs[0])
+		if id, ok := s.Lhs[0].(*ast.Ident); ok && id.Name != "_" {
+			_, alreadyTainted := fa.taint[id.Name]
+			if (!alreadyTainted || fa.urlFixedOrig[id.Name]) && isPathOrQuerySuffix(s.Rhs[0]) {
+				fa.urlFixedOrig[id.Name] = true
+			}
+			fa.bindVar(id.Name, s.Rhs[0], line)
+		}
+		return
+	}
 	// Multi-return: e.g. v, err := req.RequireString("branch") or u, err := url.Parse(rawURL)
 	if len(s.Rhs) == 1 && len(s.Lhs) >= 1 {
 		rhs := s.Rhs[0]
@@ -283,6 +331,16 @@ func (fa *funcAnalyzer) handleAssign(s *ast.AssignStmt) {
 			fa.bindVar(id.Name, s.Rhs[i], line)
 		}
 	}
+}
+
+func isPathOrQuerySuffix(expr ast.Expr) bool {
+	if lit, ok := stringLiteral(expr); ok {
+		return strings.HasPrefix(lit, "/") || strings.HasPrefix(lit, "?") || strings.HasPrefix(lit, "&")
+	}
+	if bin, ok := expr.(*ast.BinaryExpr); ok && bin.Op == token.ADD {
+		return isPathOrQuerySuffix(bin.X)
+	}
+	return false
 }
 
 func (fa *funcAnalyzer) bindVar(name string, expr ast.Expr, line int) {
@@ -455,6 +513,12 @@ func (fa *funcAnalyzer) exprTaint(expr ast.Expr) (string, bool) {
 					}
 				}
 			}
+			// External/SDK I/O or RPC calls that take context.Context as their first argument
+			// (e.g. client.Actions.GetWorkflowJobLogs(ctx, owner, repo, jobID, 1)) return
+			// server-side data rather than transforming user-controlled strings.
+			if len(e.Args) >= 1 && fa.isContextArg(e.Args[0]) && !fa.isPackageLocalMethod(sel.Sel.Name) {
+				return "", false
+			}
 			// Redaction helpers clear secret taint, not param taint; filepath.Base keeps param taint
 			// fmt.Sprintf / strings.Join / filepath.Join / path.Join / strings.TrimSpace / etc.
 			for _, arg := range e.Args {
@@ -501,6 +565,9 @@ func (fa *funcAnalyzer) isFixedOriginURL(expr ast.Expr) bool {
 		}
 	case *ast.CallExpr:
 		if sel, ok := e.Fun.(*ast.SelectorExpr); ok {
+			if sel.Sel.Name == "String" && len(e.Args) == 0 {
+				return fa.isFixedOriginURL(sel.X)
+			}
 			if id, ok := sel.X.(*ast.Ident); ok && id.Name == "fmt" && sel.Sel.Name == "Sprintf" && len(e.Args) >= 1 {
 				if fmtStr, ok := stringLiteral(e.Args[0]); ok {
 					// Check that the prefix before the first '%' already contains a fixed scheme + host + '/'
@@ -519,14 +586,47 @@ func (fa *funcAnalyzer) isFixedOriginURL(expr ast.Expr) bool {
 					}
 				}
 			}
-			if id, ok := sel.X.(*ast.Ident); ok && id.Name == "url" && sel.Sel.Name == "JoinPath" && len(e.Args) >= 1 {
-				if lit, ok := stringLiteral(e.Args[0]); ok && fixedOriginRe.MatchString(lit) {
-					return true
-				}
-				if _, firstTainted := fa.exprTaint(e.Args[0]); !firstTainted {
+			if sel.Sel.Name == "JoinPath" {
+				if id, ok := sel.X.(*ast.Ident); ok && id.Name == "url" && len(e.Args) >= 1 {
+					if lit, ok := stringLiteral(e.Args[0]); ok && fixedOriginRe.MatchString(lit) {
+						return true
+					}
+					if _, firstTainted := fa.exprTaint(e.Args[0]); !firstTainted {
+						return true
+					}
+				} else if _, recvTainted := fa.exprTaint(sel.X); !recvTainted {
+					// e.g. c.base.JoinPath(path) where c.base is an untainted *url.URL
 					return true
 				}
 			}
+		}
+	}
+	return false
+}
+
+func (fa *funcAnalyzer) isContextArg(expr ast.Expr) bool {
+	if id, ok := expr.(*ast.Ident); ok {
+		if id.Name == "ctx" {
+			return true
+		}
+		if fa.fu.ParamTypes[id.Name] == "Context" {
+			return true
+		}
+	}
+	if call, ok := expr.(*ast.CallExpr); ok {
+		if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
+			if id, ok := sel.X.(*ast.Ident); ok && id.Name == "context" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (fa *funcAnalyzer) isPackageLocalMethod(name string) bool {
+	for _, fu := range fa.idx.Funcs {
+		if fu.DisplayName == name {
+			return true
 		}
 	}
 	return false
@@ -909,7 +1009,7 @@ func (fa *funcAnalyzer) checkGuardHelperCall(call *ast.CallExpr, line int) {
 // ---------------------------------------------------------------------------
 
 func (fa *funcAnalyzer) inspectExprForSinks(expr ast.Expr) {
-	if expr == nil {
+	if expr == nil || fa.taintOnly {
 		return
 	}
 	ast.Inspect(expr, func(n ast.Node) bool {

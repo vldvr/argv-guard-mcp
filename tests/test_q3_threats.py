@@ -849,3 +849,60 @@ def risky(cmd: str, path: str, url: str):
     assert 'id="vf-cwes"' in html_text
     assert 'id="scan-reachable"' in html_text
     assert 'id="threat-classes"' in html_text
+
+
+def test_python_normalized_allowlist_and_compound_if_guards(tmp_path: Path):
+    """v1.1 regression: allowlist/guards on normalized derived variables and compound `or` early-returns."""
+    srv = tmp_path / "enablement_srv.py"
+    srv.write_text(
+        """
+import subprocess
+from pathlib import Path
+
+VALID_PLATFORMS = frozenset({'ec2', 'ecs', 'lambda', 'eks'})
+VALID_LANGUAGES = frozenset({'python', 'nodejs', 'java', 'dotnet'})
+FORBIDDEN = frozenset({'/etc/passwd', '/etc/shadow'})
+
+@mcp.tool()
+def get_enablement_guide(service_platform: str, service_language: str) -> str:
+    platform_str = service_platform.lower().strip()
+    language_str = service_language.lower().strip()
+    if platform_str not in VALID_PLATFORMS or language_str not in VALID_LANGUAGES:
+        return "unsupported"
+    guides_dir = Path(__file__).parent / 'templates'
+    template_file = guides_dir / platform_str / f'{platform_str}-{language_str}.md'
+    with open(template_file, 'r') as f:
+        return f.read()
+
+@mcp.tool()
+def denylist_not_allowlist(path: str) -> str:
+    p_norm = path.lower().strip()
+    if p_norm in FORBIDDEN:
+        return "blocked"
+    with open(p_norm, 'r') as f:
+        return f.read()
+
+@mcp.tool()
+def safe_git_norm_allowlist(platform: str) -> str:
+    p_norm = platform.lower().strip()
+    if p_norm not in VALID_PLATFORMS:
+        raise ValueError("invalid")
+    return subprocess.run(["git", "log", p_norm], capture_output=True, text=True).stdout
+
+@mcp.tool()
+def unsafe_git_strip_dash(ref: str) -> str:
+    # strip('-') can hide a leading dash on raw `ref`, so it must NOT be credited
+    cleaned = ref.strip("-")
+    if cleaned not in VALID_PLATFORMS:
+        raise ValueError("invalid")
+    return subprocess.run(["git", "log", ref], capture_output=True, text=True).stdout
+""",
+        encoding="utf-8",
+    )
+    findings, _, _, failed = cli.scan_tree(srv, reachable_only=True, no_cache=True)
+    assert failed == 0
+    flagged = sorted((f.tool_name, f.cwe) for f in findings)
+    assert ("get_enablement_guide", "CWE-22") not in flagged
+    assert ("safe_git_norm_allowlist", "CWE-88") not in flagged
+    assert ("denylist_not_allowlist", "CWE-22") in flagged
+    assert ("unsafe_git_strip_dash", "CWE-88") in flagged

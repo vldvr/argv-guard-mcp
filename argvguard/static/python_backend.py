@@ -382,8 +382,10 @@ class _FuncAnalyzer:
         self.mitigations: list[Mitigation] = []
         self.constrained: set[str] = set()
         # names that reach the sink UNCHANGED: the params themselves and pure
-        # aliases (`y = x`). A guard on a derived value (`y = f(x)`) is not credited.
+        # aliases (`y = x`). A guard on a derived value (`y = f(x)`) is not credited,
+        # except pure dash-preserving normalizations (`y = x.lower().strip()`).
         self.pure_alias: set[str] = set(self.params)
+        self.normalized_alias: set[str] = set()
 
     def _param_model_types(self, func) -> dict[str, str]:
         """Map param name -> Pydantic BaseModel class name when annotated."""
@@ -573,6 +575,30 @@ class _FuncAnalyzer:
                     self.pure_alias.add(name)
                     changed = True
 
+        # Also track single-assignment, dash-preserving string normalizations
+        # like `x_norm = x.lower().strip()` (whitespace-only strip / case fold).
+        _NORM_METHODS = {"lower", "upper", "casefold", "strip", "lstrip", "rstrip"}
+
+        def _is_norm_of(expr: ast.AST, allowed_bases: set[str]) -> bool:
+            cur = expr
+            saw_norm = False
+            while isinstance(cur, ast.Call) and isinstance(cur.func, ast.Attribute) \
+                    and cur.func.attr in _NORM_METHODS and not cur.args and not cur.keywords:
+                saw_norm = True
+                cur = cur.func.value
+            return saw_norm and isinstance(cur, ast.Name) and cur.id in allowed_bases
+
+        changed = True
+        while changed:
+            changed = False
+            known_bases = self.pure_alias | self.normalized_alias
+            for name, vals in rhss.items():
+                if name in known_bases or name in impure:
+                    continue
+                if len(vals) == 1 and vals[0] is not None and _is_norm_of(vals[0], known_bases):
+                    self.normalized_alias.add(name)
+                    changed = True
+
     # ---- mitigations -------------------------------------------------------
     def _collect_mitigations(self):
         # schema-level Literal/Enum/bool/Field annotations on params
@@ -711,14 +737,15 @@ class _FuncAnalyzer:
         if isinstance(pred, ast.UnaryOp) and isinstance(pred.op, ast.Not):
             pred, negated = pred.operand, True
 
+        guardable = self.pure_alias | self.normalized_alias
+
         # dash check: `if x.startswith('-'): raise` (a negated form would reject
         # NON-dash tokens — the opposite guard — so it is not credited). The
-        # receiver must be the UNCHANGED value (param or pure alias): a guard on a
-        # derived value `f(x)` does not protect the raw x that reaches the sink.
+        # receiver must be the UNCHANGED or dash-preserving normalized value.
         if not negated and isinstance(pred, ast.Call) \
                 and isinstance(pred.func, ast.Attribute) and pred.func.attr == "startswith" \
                 and pred.args and _const_str(pred.args[0]) == "-" \
-                and isinstance(pred.func.value, ast.Name) and pred.func.value.id in self.pure_alias:
+                and isinstance(pred.func.value, ast.Name) and pred.func.value.id in guardable:
             recv = pred.func.value
             self.mitigations.append(Mitigation(
                 "dash_check", f"{recv.id}.startswith('-') guard governing a raise",
@@ -727,7 +754,7 @@ class _FuncAnalyzer:
 
         # allowlist: `if x not in ALLOWED: raise` rejects non-members.
         if isinstance(pred, ast.Compare) and isinstance(pred.left, ast.Name) \
-                and pred.left.id in self.pure_alias and len(pred.ops) == 1:
+                and pred.left.id in guardable and len(pred.ops) == 1:
             op = pred.ops[0]
             rejects_nonmembers = (isinstance(op, ast.NotIn) and not negated) or \
                                  (isinstance(op, ast.In) and negated)
@@ -750,7 +777,7 @@ class _FuncAnalyzer:
                 pat_str = self._resolve_compiled_regex(pred.func.value.id)
                 target_arg = pred.args[0]
             if pat_str and _is_safe_non_dash_regex(pat_str) \
-                    and isinstance(target_arg, ast.Name) and target_arg.id in self.pure_alias:
+                    and isinstance(target_arg, ast.Name) and target_arg.id in guardable:
                 self.mitigations.append(Mitigation(
                     "dash_check", f"regex guard ({pred.func.attr}) governing a raise",
                     param=self.param_of.get(target_arg.id, target_arg.id), line=line))
@@ -795,6 +822,9 @@ class _FuncAnalyzer:
             if len(assigns) != 1 or augmented or mutated:
                 return False
             node = assigns[0].value
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
+                and node.func.id in {"frozenset", "set", "tuple"} and len(node.args) == 1:
+            node = node.args[0]
         if not isinstance(node, (ast.List, ast.Tuple, ast.Set)) or not node.elts:
             return False
         vals = [_const_str(e) for e in node.elts]
