@@ -46,10 +46,10 @@ Detailed exploit vectors, exact vulnerable snippets, and ready-to-send maintaine
 
 | Case ID | Target Category | Language | Primary CWE(s) | Highest Severity | Status |
 | --- | --- | --- | --- | --- | --- |
-| `AG-2026-001` | Git MCP server (`git_pull` / `git_fetch`) | Python | `CWE-88` | Critical (Code Exec) | Verified · Ready to report |
-| `AG-2026-002` | Ripgrep search MCP server (`executeRipgrep`) | TypeScript | `CWE-88` | Critical (Code Exec) | Verified · Ready to report |
-| `AG-2026-003` | Kubernetes & Helm MCP server (`kubectl` / `helm`) | Python | `CWE-88` | High (Config/SSRF) | Verified · Ready to report |
-| `AG-2026-004` | Kubernetes MCP server (`port-forward` & `k8s_cp`) | Python | `CWE-88`, `CWE-22` | High (Config/File Write) | Verified · Ready to report |
+| `AG-2026-001` | Git MCP server (`git_pull` / `git_fetch`) | Python | `CWE-88` | Critical (Code Exec) | Reported via email (2026-12-06) |
+| `AG-2026-002` | Ripgrep search MCP server (`executeRipgrep`) | TypeScript | `CWE-88` | Critical (Code Exec) | Reported via email (2026-12-06) |
+| `AG-2026-003` | Kubernetes & Helm MCP server (`kubectl` / `helm`) | Python | `CWE-88` | High (Config/SSRF) | Verified · Pending contact |
+| `AG-2026-004` | Kubernetes MCP server (`port-forward` & `k8s_cp`) | Python | `CWE-88`, `CWE-22` | High (Config/File Write) | Reported via GHSA (2026-12-06) |
 | `AG-2026-005` | HTTP/cURL wrapper MCP server (`executeCurl`) | TypeScript | `CWE-88` | High (File Write/Config) | Verified · Ready to report |
 | `AG-2026-006` | Project scaffolding MCP server (`test_web_application`) | Python | `CWE-918`, `CWE-22` | High (SSRF/File Write) | Verified · Ready to report |
 
