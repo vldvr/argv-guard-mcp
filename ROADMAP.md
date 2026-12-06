@@ -67,7 +67,7 @@
 **Фокус:** превратить доведённый до зрелости инструмент в узнаваемый open-source проект с подтверждённым эффектом в реальной экосистеме.
 
 - [x] Добавить поддержку третьего языка (Go — заметная часть MCP-серверов написана на нём) (`goext/`, `argvguard/static/go_backend.py`, интеграция в CLI/cache/UI/Docker/CI, `tests/test_go_backend.py`).
-- [ ] Провести масштабный аудит публичных MCP-серверов, ответственно передать реальные подтверждённые находки мейнтейнерам (responsible disclosure / advisories) (в работе: прогнано 55 кешированных серверов / 7 356 файлов, подтверждено 6 кейсов в очереди disclosure — [benchmarks/audit-q4.md](benchmarks/audit-q4.md); осталось доклонировать 18 Go-репозиториев и отправить advisories).
+- [ ] Провести масштабный аудит публичных MCP-серверов, ответственно передать реальные подтверждённые находки мейнтейнерам (responsible disclosure / advisories) (в работе: прогнано 72 публичных сервера / 9 340 файлов — 55 Python/TS + 17 Go, подтверждено 6 кейсов в очереди disclosure — [benchmarks/audit-q4.md](benchmarks/audit-q4.md); осталось отправить private advisories мейнтейнерам).
 - [x] Опубликовать технический отчёт / статью с методологией, статистикой по всем классам угроз и разбором реальных кейсов ([docs/research-report-2026.md](docs/research-report-2026.md)).
 - [x] Довести поставку до зрелого релиза: публикация в PyPI / Docker, версионирование, стабильный CI и публичная демо-страница (`v1.0.0` в `pyproject.toml` / `argvguard/__init__.py`, [CHANGELOG.md](CHANGELOG.md), [.github/workflows/release.yml](.github/workflows/release.yml), multi-stage [Dockerfile](Dockerfile), обновлённое демо `docs/demo/`).
 

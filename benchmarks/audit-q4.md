@@ -2,32 +2,31 @@
 
 **Date:** December 6, 2026  
 **Analyzer:** `argv-guard` (commit `54a066b`, Python + TS/JS + Go multi-CWE pipeline)  
-**Scope:** 55 locally cached public MCP server repositories from [corpus.jsonl](corpus.jsonl) (`--reachable-only`, all 5 threat classes enabled)
+**Scope:** 72 locally cached public MCP server repositories (55 Python/TS + 17 Go) from [corpus.jsonl](corpus.jsonl) (`--reachable-only`, all 5 threat classes enabled)
 
 ---
 
 ## 1. Corpus & Scan Summary
 
-| Metric | Value |
-| --- | ---: |
-| Repositories scanned | `55` |
-| Source files analyzed | `7,356` (`3,680` Python · `3,672` TS/JS · `4` Go*) |
-| Wall-clock scan time (cold, `--no-cache`) | `135.7s` (~`18.4ms` / file) |
-| Total reachable findings | `117` |
-| High-confidence `critical` / `high` findings | `66` (across `16` repositories) |
+| Metric | Python + TS/JS (55 repos) | Go (17 repos) | Combined (72 repos) |
+| --- | ---: | ---: | ---: |
+| Repositories scanned | `55` | `17` | `72` |
+| Source files analyzed | `7,356` (`3,680` Py · `3,672` TS · `4` Go) | `1,984` Go (`0` parse errors) | `9,340` |
+| Wall-clock scan time (cold, `--no-cache`) | `135.7s` (~`18.4ms`/file) | `3.39s` (~`1.7ms`/file) | `139.1s` |
+| Total reachable findings | `117` | `23` | `140` |
 
-> *Note:* The 18 Go MCP repositories added to `benchmarks/corpus.jsonl` in Q3.5.5 are queued for cloning into `.corpus-cache/` on the next online pass; the Go AST backend (`goext/`) is already wired into the pipeline and verified on unit/integration fixtures (`tests/test_go_backend.py`).
+> *Note:* 17 of the 18 Go repositories in `corpus.jsonl` cloned cleanly (`k8s-mcp/helm-mcp-server` returned 404). Notably, **0 `CWE-88` / `CWE-78` findings** appeared across all 1,984 Go files — production Go MCP servers (`github-mcp-server`, `terraform-mcp-server`, `kubernetes-mcp-server`, `docker/mcp-gateway`, `mcp-grafana`, `dagger/container-use`, etc.) predominantly use native Go SDKs (`client-go`, `go-github`, Docker Go client) rather than shelling out via `exec.Command`. Real-world Go triage also drove two immediate `goext/` precision improvements: recognizing untainted `c.baseURL + path` prefixes (cutting `mcp-grafana` SSRF noise from 7 → 3) and cross-package `validatePath()` validators (cutting `mcp-filesystem-server` CWE-22 noise from 40 → 11).
 
-### Findings Breakdown by Threat Class (`--reachable-only`)
+### Findings Breakdown by Threat Class (`--reachable-only`, Combined 72 Repos)
 
-| Threat Class | Reachable Findings | Share | Primary Real-World Pattern |
-| --- | ---: | ---: | --- |
-| `CWE-88` (Argument Injection) | `57` | `48.7%` | Unguarded positional parameters passed to `git`, `kubectl`, `helm`, `rg`, `curl` without `--` or leading-dash checks |
-| `CWE-22` (Path Traversal) | `52` | `44.4%` | Unconfined filesystem read/write/extract paths from MCP tool arguments |
-| `CWE-78` (Command Injection) | `5` | `4.3%` | Shell execution (`sh -c` / `shell=True`) in command-runner tools |
-| `CWE-918` (SSRF) | `3` | `2.6%` | Unvalidated outbound `urlopen` / `fetch` URLs (including `file://` and cloud metadata endpoints) |
-| `CWE-200` / `CWE-209` (Info / Stack Leak) | `0` | `0.0%` | No unredacted secret/stack returns flagged on this subset |
-| **Total** | **`117`** | **`100%`** | |
+| Threat Class | Python + TS/JS | Go | Total | Share |
+| --- | ---: | ---: | ---: | ---: |
+| `CWE-88` (Argument Injection) | `57` | `0` | `57` | `40.7%` |
+| `CWE-22` (Path Traversal) | `52` | `13` | `65` | `46.4%` |
+| `CWE-78` (Command Injection) | `5` | `0` | `5` | `3.6%` |
+| `CWE-918` (SSRF) | `3` | `9` | `12` | `8.6%` |
+| `CWE-200` / `CWE-209` (Info / Stack Leak) | `0` | `1` | `1` | `0.7%` |
+| **Total** | **`117`** | **`23`** | **`140`** | **`100%`** |
 
 ---
 
@@ -58,6 +57,5 @@ Detailed exploit vectors, exact vulnerable snippets, and ready-to-send maintaine
 
 ## 4. Next Steps
 
-1. Clone the 18 Go MCP servers from `benchmarks/corpus.jsonl` into `.corpus-cache/` and extend this audit to Go (`github-mcp-server`, `terraform-mcp-server`, `kubernetes-mcp-server`, `docker/mcp-gateway`, `mcp-grafana`, etc.).
-2. Submit private advisories for `AG-2026-001` through `AG-2026-006` via GitHub Security Advisories / maintainer contacts using `benchmarks/private/disclosure-q4.md`, and track patch commits and `verify-fix` results here.
-3. Feed anonymized aggregate statistics and patched case studies into the Q4.3 technical article.
+1. Submit private advisories for `AG-2026-001` through `AG-2026-006` via GitHub Security Advisories / maintainer contacts using `benchmarks/private/disclosure-q4.md`, and track patch commits and `verify-fix` results here.
+2. Add interprocedural argument-taint filtering to Go helper calls (mirroring Python/TS) so server-derived helper args (`downloadLogContent`, `executeLokiQuery`) are further separated from user-controlled tool inputs.

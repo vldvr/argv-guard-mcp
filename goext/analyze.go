@@ -488,6 +488,15 @@ func (fa *funcAnalyzer) isFixedOriginURL(expr ast.Expr) bool {
 			if lit, ok := stringLiteral(e.X); ok && fixedOriginRe.MatchString(lit) {
 				return true
 			}
+			// Untainted server-config baseURL/endpoint prefix: e.g. `c.baseURL + path` or `baseURL + "/api/" + id`
+			if _, xTainted := fa.exprTaint(e.X); !xTainted {
+				lowX := strings.ToLower(exprSource(fa.pf, e.X))
+				if strings.Contains(lowX, "baseurl") || strings.Contains(lowX, "base_url") ||
+					strings.Contains(lowX, "endpoint") || strings.Contains(lowX, "serverurl") ||
+					strings.Contains(lowX, "apiurl") || strings.Contains(lowX, "host") {
+					return true
+				}
+			}
 			return fa.isFixedOriginURL(e.X)
 		}
 	case *ast.CallExpr:
@@ -502,10 +511,19 @@ func (fa *funcAnalyzer) isFixedOriginURL(expr ast.Expr) bool {
 							return true
 						}
 					}
+					// Also handle fmt.Sprintf("%s/api/...", c.baseURL, id) where first format arg is untainted baseURL
+					if strings.HasPrefix(fmtStr, "%s/") && len(e.Args) >= 2 {
+						if _, firstTainted := fa.exprTaint(e.Args[1]); !firstTainted {
+							return true
+						}
+					}
 				}
 			}
 			if id, ok := sel.X.(*ast.Ident); ok && id.Name == "url" && sel.Sel.Name == "JoinPath" && len(e.Args) >= 1 {
 				if lit, ok := stringLiteral(e.Args[0]); ok && fixedOriginRe.MatchString(lit) {
+					return true
+				}
+				if _, firstTainted := fa.exprTaint(e.Args[0]); !firstTainted {
 					return true
 				}
 			}
@@ -864,14 +882,23 @@ func (fa *funcAnalyzer) checkGuardHelperCall(call *ast.CallExpr, line int) {
 	if fnName == "" {
 		return
 	}
-	gh, ok := fa.idx.GuardHelpers[fnName]
-	if !ok {
+	if gh, ok := fa.idx.GuardHelpers[fnName]; ok {
+		for _, arg := range call.Args {
+			if p, ok := fa.exprTaint(arg); ok {
+				for _, k := range gh.Kinds {
+					fa.addMitigation(k, "helper "+gh.Name+"()", p, line)
+				}
+			}
+		}
 		return
 	}
-	for _, arg := range call.Args {
-		if p, ok := fa.exprTaint(arg); ok {
-			for _, k := range gh.Kinds {
-				fa.addMitigation(k, "helper "+gh.Name+"()", p, line)
+	// Cross-package/receiver path validator methods (e.g. fs.validatePath(p), security.IsPathAllowed(p))
+	low := strings.ToLower(fnName)
+	if low == "validatepath" || low == "ispathallowed" || low == "ispathinalloweddirs" ||
+		low == "checkpathallowed" || low == "resolveallowedpath" || low == "safepath" {
+		for _, arg := range call.Args {
+			if p, ok := fa.exprTaint(arg); ok {
+				fa.addMitigation("path_confinement", "validator "+fnName+"()", p, line)
 			}
 		}
 	}
