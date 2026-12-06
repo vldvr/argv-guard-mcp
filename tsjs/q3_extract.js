@@ -1230,4 +1230,269 @@ function analyzeFunctionQ3(code, fn, isMcpTool, filePath, reachableMap, fileSche
   return out;
 }
 
-module.exports = { analyzeFunctionQ3, collectFileQ3Context, collectFileQ3Info };
+// ---------------------------------------------------------------------------
+// v1.2: MCP HTTP / SSE Transport Security (CWE-306, CWE-346, CWE-942)
+// ---------------------------------------------------------------------------
+const TRANSPORT_WILDCARD_HOSTS = new Set(["0.0.0.0", "::", "[::]"]);
+const TRANSPORT_MCP_CTORS = new Set([
+  "SSEServerTransport",
+  "StreamableHTTPServerTransport",
+  "WebStandardStreamableHTTPServerTransport",
+  "NodeStreamableHTTPServerTransport",
+]);
+const TS_AUTH_RE = /\b(requireBearerAuth|ProxyOAuthServerProvider|OAuthServerProvider|verifyAccessToken|timingSafeEqual|jwt\.verify|jwtVerify|verifyToken|validateToken|authMiddleware|authenticateRequest)\b/;
+const TS_ORIGIN_GUARD_RE = /\b(allowedOrigins|allowedHosts|ALLOWED_ORIGINS|ALLOWED_HOSTS|hostHeaderValidation|validateOrigin|checkOrigin|verifyOrigin|dnsRebindingProtection)\b/;
+
+function _tsBoolVal(node) {
+  if (!node) return null;
+  if (node.type === "BooleanLiteral") return node.value;
+  if (node.type === "Literal" && typeof node.value === "boolean") return node.value;
+  return null;
+}
+
+function _tsGetProp(objNode, propName) {
+  if (!objNode || objNode.type !== "ObjectExpression") return null;
+  for (const p of objNode.properties || []) {
+    if (p.type !== "Property" && p.type !== "ObjectProperty") continue;
+    const k = p.key.type === "Identifier" ? p.key.name : constStr(p.key);
+    if (k === propName) return p.value;
+  }
+  return null;
+}
+
+function _tsResolveHost(node, hostVars) {
+  if (!node) return null;
+  const s = constStr(node);
+  if (s !== null) return s;
+  if (node.type === "Identifier" && hostVars.has(node.name)) return hostVars.get(node.name);
+  if (node.type === "LogicalExpression" && (node.operator === "||" || node.operator === "??")) {
+    return _tsResolveHost(node.right, hostVars) || _tsResolveHost(node.left, hostVars);
+  }
+  return null;
+}
+
+function _tsMakeTransportCandidate(cwe, role, funcName, funcLine, sinkKind, subcommand, paramLabel, srcSnippet, filePath, line, mitigations) {
+  return {
+    tool: {
+      name: funcName || "<module>",
+      params: [],
+      is_mcp_tool: false,
+      file: filePath,
+      line: funcLine || 1,
+      tool_reachable: true,
+      reach_grade: "resolved",
+      reach_chain: [funcName || "<module>"],
+    },
+    site: {
+      kind: sinkKind,
+      binary: "http_transport",
+      binary_dynamic: false,
+      argv: [
+        { index: 0, is_literal: true, literal_value: "http_transport", tainted: false, source_param: null, role: "unknown", src: sinkKind },
+        { index: 1, is_literal: false, literal_value: null, tainted: true, source_param: paramLabel, role, src: srcSnippet },
+      ],
+      file: filePath,
+      line,
+    },
+    subcommand,
+    subcommand_index: null,
+    mitigations: mitigations || [],
+    constrained_params: [],
+    cwe,
+  };
+}
+
+function _walkAll(node, visit) {
+  if (!node || typeof node !== "object") return;
+  visit(node);
+  for (const k of Object.keys(node)) {
+    if (k === "parent" || k === "loc" || k === "range") continue;
+    const v = node[k];
+    if (Array.isArray(v)) {
+      for (const el of v) {
+        if (el && typeof el.type === "string") _walkAll(el, visit);
+      }
+    } else if (v && typeof v.type === "string") {
+      _walkAll(v, visit);
+    }
+  }
+}
+
+function analyzeFileTransport(code, ast, filePath) {
+  const out = [];
+  const hasMcpHttp = /(SSEServerTransport|StreamableHTTPServerTransport|WebStandardStreamableHTTPServerTransport|NodeStreamableHTTPServerTransport|createMcpExpressApp)/.test(code);
+  const hasAuth = TS_AUTH_RE.test(code);
+  const hasExplicitDnsDisable = /enableDnsRebindingProtection\s*:\s*false/.test(code);
+  const hasOriginGuard = !hasExplicitDnsDisable && (
+    TS_ORIGIN_GUARD_RE.test(code) ||
+    /enableDnsRebindingProtection\s*:\s*true/.test(code) ||
+    /req\.headers\.origin|request\.headers\.get\(\s*['"]origin['"]\s*\)/i.test(code)
+  );
+  const hasCredsHeader = /Access-Control-Allow-Credentials['"]?\s*[,:]\s*['"]?true/i.test(code);
+
+  // Collect simple host string bindings
+  const hostVars = new Map();
+  _walkAll(ast, (n) => {
+    if (n.type === "VariableDeclarator" && n.id && n.id.type === "Identifier" && n.init) {
+      const h = _tsResolveHost(n.init, hostVars);
+      if (h !== null) hostVars.set(n.id.name, h);
+    }
+  });
+
+  const seen = new Set();
+  const emitOnce = (cand) => {
+    const k = `${cand.cwe}:${cand.site.line}:${cand.subcommand || ""}`;
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(cand);
+    }
+  };
+
+  _walkAll(ast, (n) => {
+    const line = n.loc ? n.loc.start.line : 1;
+
+    // 1. Explicit enableDnsRebindingProtection: false (CWE-346)
+    if ((n.type === "Property" || n.type === "ObjectProperty") && n.key) {
+      const k = n.key.type === "Identifier" ? n.key.name : constStr(n.key);
+      if (k === "enableDnsRebindingProtection" && _tsBoolVal(n.value) === false) {
+        emitOnce(_tsMakeTransportCandidate(
+          "CWE-346", "origin_policy", "<module>", 1, "transport_options",
+          "dns_rebinding_disabled", "enableDnsRebindingProtection",
+          snippet(code, n), filePath, line, []
+        ));
+      }
+    }
+
+    // 2. MCP HTTP/SSE transport instantiation without Origin/Host validation (CWE-346)
+    if (n.type === "NewExpression" && n.callee) {
+      const cname = memberChain(n.callee).split(".").pop();
+      if (TRANSPORT_MCP_CTORS.has(cname)) {
+        const mitigs = hasOriginGuard ? [{ kind: "origin_validation", detail: "Origin/Host validation present", param: null, line }] : [];
+        emitOnce(_tsMakeTransportCandidate(
+          "CWE-346", "origin_policy", "<module>", 1, cname,
+          "missing_origin_check", "transport",
+          snippet(code, n), filePath, line, mitigs
+        ));
+      }
+    }
+
+    // 3. Call expressions: .listen(port, "0.0.0.0"), cors(...), setHeader("Access-Control-Allow-Origin", ...)
+    if (n.type === "CallExpression") {
+      const ch = memberChain(n.callee);
+      const last = ch.split(".").pop();
+      const args = n.arguments || [];
+
+      // 3a. .listen(port, "0.0.0.0") or .listen({ host: "0.0.0.0" }) in MCP HTTP server
+      if (last === "listen" && hasMcpHttp) {
+        let hostVal = null;
+        if (args.length >= 2) {
+          hostVal = _tsResolveHost(args[1], hostVars);
+        } else if (args.length === 1 && args[0].type === "ObjectExpression") {
+          hostVal = _tsResolveHost(_tsGetProp(args[0], "host"), hostVars);
+        }
+        if (hostVal && TRANSPORT_WILDCARD_HOSTS.has(hostVal)) {
+          const mitigs = hasAuth ? [{ kind: "auth_middleware", detail: "auth middleware present", param: null, line }] : [];
+          emitOnce(_tsMakeTransportCandidate(
+            "CWE-306", "transport_bind", "<module>", 1, ch || "listen",
+            "wildcard_host_bind", "host",
+            snippet(code, n), filePath, line, mitigs
+          ));
+        }
+      }
+
+      // 3b. cors({ origin: "*" | true, credentials: true })
+      if (last === "cors" && args.length >= 1 && args[0].type === "ObjectExpression") {
+        const orig = _tsGetProp(args[0], "origin");
+        const creds = _tsGetProp(args[0], "credentials");
+        const isWildcard = constStr(orig) === "*" || _tsBoolVal(orig) === true;
+        const isCreds = _tsBoolVal(creds) === true;
+        if (isWildcard && isCreds) {
+          emitOnce(_tsMakeTransportCandidate(
+            "CWE-942", "cors_policy", "<module>", 1, "cors",
+            "cors_wildcard_credentials", "origin",
+            snippet(code, n), filePath, line, []
+          ));
+        } else if (constStr(orig) === "*" && hasMcpHttp) {
+          emitOnce(_tsMakeTransportCandidate(
+            "CWE-942", "cors_policy", "<module>", 1, "cors",
+            "cors_wildcard_mcp", "origin",
+            snippet(code, n), filePath, line, []
+          ));
+        }
+      }
+
+      // 3c. res.setHeader("Access-Control-Allow-Origin", "*") or req.headers.origin
+      if ((last === "setHeader" || last === "header" || last === "set") && args.length >= 2) {
+        const hdr = (constStr(args[0]) || "").toLowerCase();
+        if (hdr === "access-control-allow-origin") {
+          const val = args[1];
+          if (constStr(val) === "*") {
+            if (hasCredsHeader || hasMcpHttp) {
+              emitOnce(_tsMakeTransportCandidate(
+                "CWE-942", "cors_policy", "<module>", 1, ch || last,
+                hasCredsHeader ? "cors_wildcard_credentials" : "cors_wildcard_mcp",
+                "Access-Control-Allow-Origin",
+                snippet(code, n), filePath, line, []
+              ));
+            }
+          } else {
+            const valSrc = snippet(code, val);
+            if (/headers\.origin|headers\[['"]origin['"]\]|headers\.get\(['"]origin['"]\)/i.test(valSrc) && !TS_ORIGIN_GUARD_RE.test(code)) {
+              emitOnce(_tsMakeTransportCandidate(
+                "CWE-942", "cors_policy", "<module>", 1, ch || last,
+                "cors_origin_reflection", "Access-Control-Allow-Origin",
+                snippet(code, n), filePath, line, []
+              ));
+            }
+          }
+        }
+      }
+    }
+
+    // 4. Weak Bearer check in a function (prefix-only `startsWith("Bearer ")` without verify/compare)
+    if (n.type === "FunctionDeclaration" || n.type === "FunctionExpression" || n.type === "ArrowFunctionExpression") {
+      const fname = (n.id && n.id.name) || n.__name || "<fn>";
+      if (/(mask|redact|sanitize|format|log|strip|extract|parse)/i.test(fname)) return;
+      const fnSrc = snippet(code, n, 2000);
+      if (/\.startsWith\(\s*['"]Bearer ['"]\s*\)/i.test(fnSrc) && !TS_AUTH_RE.test(fnSrc)) {
+        // Check if function actually compares token against something non-empty
+        let hasCompare = false;
+        let returnsBoolTrue = false;
+        let bearerLine = line;
+        _walkAll(n.body, (sub) => {
+          if (sub.type === "CallExpression" && sub.callee && sub.callee.type === "MemberExpression" && sub.callee.property && sub.callee.property.name === "startsWith") {
+            const a0 = (sub.arguments || [])[0];
+            if ((constStr(a0) || "").toLowerCase() === "bearer ") {
+              bearerLine = sub.loc ? sub.loc.start.line : bearerLine;
+            }
+          }
+          if (sub.type === "ReturnStatement" && _tsBoolVal(sub.argument) === true) {
+            returnsBoolTrue = true;
+          }
+          if (sub.type === "BinaryExpression" && ["===", "!==", "==", "!="].includes(sub.operator)) {
+            const r = sub.right;
+            const l = sub.left;
+            const isTrivial = (x) =>
+              constStr(x) === "" ||
+              x.type === "NullLiteral" ||
+              (x.type === "NumericLiteral" && x.value === 0) ||
+              (x.type === "Literal" && (x.value === "" || x.value === null || x.value === 0)) ||
+              (x.type === "Identifier" && x.name === "undefined");
+            if (!isTrivial(r) && !isTrivial(l)) hasCompare = true;
+          }
+        });
+        if (!hasCompare && (returnsBoolTrue || /(auth|verify|check|valid|guard|middleware|require)/i.test(fname))) {
+          emitOnce(_tsMakeTransportCandidate(
+            "CWE-306", "transport_bind", fname, line, "bearer_auth_check",
+            "weak_bearer_check", "authorization",
+            "startsWith('Bearer ')", filePath, bearerLine, []
+          ));
+        }
+      }
+    }
+  });
+
+  return out;
+}
+
+module.exports = { analyzeFunctionQ3, collectFileQ3Context, collectFileQ3Info, analyzeFileTransport };

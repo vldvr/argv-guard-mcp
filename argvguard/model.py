@@ -15,6 +15,7 @@ class Effect(str, Enum):
     FILE_WRITE = "file_write"
     FILE_READ = "file_read"
     SSRF = "ssrf"
+    AUTH_BYPASS = "auth_bypass"
     INFO_LEAK = "info_leak"
     CONFIG_OVERRIDE = "config_override"
 
@@ -23,6 +24,7 @@ class Effect(str, Enum):
 EFFECT_RANK = {
     Effect.CODE_EXEC: 5,
     Effect.FILE_WRITE: 4,
+    Effect.AUTH_BYPASS: 4,
     Effect.SSRF: 3,
     Effect.FILE_READ: 2,
     Effect.INFO_LEAK: 2,
@@ -39,6 +41,9 @@ class Role(str, Enum):
     URL_ARG = "url_arg"                # CWE-918: tainted outbound URL / host
     SECRET_LEAK = "secret_leak"        # CWE-200: sensitive env/secret returned to caller
     ERROR_LEAK = "error_leak"          # CWE-209: raw traceback/stack returned to caller
+    TRANSPORT_BIND = "transport_bind"  # CWE-306: unauthenticated 0.0.0.0 bind / weak Bearer check
+    ORIGIN_POLICY = "origin_policy"    # CWE-346: missing Origin/Host validation (DNS rebinding)
+    CORS_POLICY = "cors_policy"        # CWE-942: overly permissive CORS (* with credentials / MCP)
     UNKNOWN = "unknown"
 
 
@@ -153,6 +158,7 @@ class Finding:
         base = {
             Effect.CODE_EXEC: "critical",
             Effect.FILE_WRITE: "high",
+            Effect.AUTH_BYPASS: "high",
             Effect.SSRF: "high",
             Effect.FILE_READ: "medium",
             Effect.INFO_LEAK: "medium",

@@ -356,3 +356,87 @@ server.tool("parse_id", {}, async ({ raw }: { raw: string }) => {
   }
 });
 ```
+
+---
+
+## `argv-guard/cwe-306/transport-auth`
+
+- **CWE:** `CWE-306` (Missing Authentication for Critical Function)
+- **Default level:** `error` · **Security severity:** `8.1`
+- **What it detects:** An MCP HTTP/SSE server binds to all network interfaces (`0.0.0.0`, `::`, or `:port` in Go) without authentication middleware/token verification, or performs a prefix-only `Bearer ` header check without verifying the token.
+
+### Python
+
+```python
+# Vulnerable
+mcp.run(transport="sse", host="0.0.0.0", port=8000)
+
+# Safe / Fix (bind to loopback or enforce strong token verification)
+mcp.run(transport="sse", host="127.0.0.1", port=8000)
+```
+
+### TypeScript / JavaScript
+
+```ts
+// Vulnerable
+app.listen(3000, "0.0.0.0");
+
+// Safe / Fix
+app.listen(3000, "127.0.0.1");
+```
+
+---
+
+## `argv-guard/cwe-346/dns-rebinding-origin`
+
+- **CWE:** `CWE-346` (Origin Validation Error)
+- **Default level:** `warning` · **Security severity:** `7.1`
+- **What it detects:** An MCP HTTP or SSE server exposes tool execution over HTTP without validating `Origin`/`Host` headers or explicitly disables DNS rebinding protection (`enable_dns_rebinding_protection=False` / `enableDnsRebindingProtection: false`).
+
+### Python
+
+```python
+# Vulnerable
+mcp = FastMCP("demo", transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False))
+
+# Safe / Fix
+mcp = FastMCP("demo", transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=["127.0.0.1:8000"]))
+```
+
+### TypeScript / JavaScript
+
+```ts
+// Vulnerable
+const transport = new StreamableHTTPServerTransport({ enableDnsRebindingProtection: false });
+
+// Safe / Fix
+const transport = new StreamableHTTPServerTransport({ enableDnsRebindingProtection: true, allowedHosts: ["127.0.0.1:3000"] });
+```
+
+---
+
+## `argv-guard/cwe-942/permissive-cors`
+
+- **CWE:** `CWE-942` (Permissive Cross-domain Policy with Untrusted Domains)
+- **Default level:** `error` · **Security severity:** `7.5`
+- **What it detects:** An MCP HTTP/SSE server configures wildcard `Access-Control-Allow-Origin: *` (especially combined with credentials/cookies) or unconditionally reflects the request `Origin` header.
+
+### Python
+
+```python
+# Vulnerable
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True)
+
+# Safe / Fix
+app.add_middleware(CORSMiddleware, allow_origins=["https://app.example.com"], allow_credentials=True)
+```
+
+### TypeScript / JavaScript
+
+```ts
+// Vulnerable
+app.use(cors({ origin: "*", credentials: true }));
+
+// Safe / Fix
+app.use(cors({ origin: ["https://app.example.com"], credentials: true }));
+```

@@ -456,6 +456,80 @@ def _analyze_info_leak(cand: Candidate) -> list[ElemVerdict]:
     return out
 
 
+def _analyze_transport(cand: Candidate) -> list[ElemVerdict]:
+    """CWE-306 / CWE-346 / CWE-942: MCP HTTP/SSE transport security misconfigurations."""
+    out: list[ElemVerdict] = []
+    target = cand.site.binary or "http_transport"
+
+    if cand.cwe == "CWE-306":
+        default_role = Role.TRANSPORT_BIND
+        clear_kinds = {"auth_middleware", "loopback_bind"}
+        effect = Effect.AUTH_BYPASS
+        fix = (
+            "bind local MCP HTTP/SSE servers to loopback (127.0.0.1 / localhost) by default, "
+            "or enforce strong OAuth/Bearer token verification (constant-time comparison against "
+            "a configured secret or verified JWT/JWKS) on every request"
+        )
+    elif cand.cwe == "CWE-346":
+        default_role = Role.ORIGIN_POLICY
+        clear_kinds = {"origin_validation", "host_validation", "dns_rebinding_protection"}
+        effect = Effect.AUTH_BYPASS
+        fix = (
+            "enable DNS rebinding protection (TransportSecuritySettings(enable_dns_rebinding_protection=True) "
+            "or TrustedHostMiddleware) and validate incoming Origin and Host headers against an explicit "
+            "allowlist on HTTP/SSE MCP endpoints"
+        )
+    else:  # CWE-942
+        default_role = Role.CORS_POLICY
+        clear_kinds = {"cors_allowlist"}
+        effect = Effect.AUTH_BYPASS
+        fix = (
+            "replace wildcard Access-Control-Allow-Origin '*' and unrestricted Origin reflection "
+            "with an explicit origin allowlist, and never combine wildcard CORS with credentials/cookies"
+        )
+
+    for el in cand.site.argv:
+        if not el.tainted or el.index == 0:
+            continue
+        role = el.role if el.role != Role.UNKNOWN else default_role
+        m = _has_mitigation(cand, clear_kinds, el.source_param)
+        if m is not None:
+            out.append(ElemVerdict(
+                el.source_param, role, target, cand.subcommand, "cleared",
+                reason=f"transport guard ({m.kind}): {m.detail or m.kind}",
+            ))
+            continue
+
+        conf = _reach_confidence(cand)
+        if cand.subcommand == "missing_origin_check" and conf == Confidence.HIGH:
+            conf = Confidence.MEDIUM
+        taint_path = [
+            f"transport '{el.source_param or target}'",
+            f"config ({role.value}) = {el.src}",
+            f"{cand.site.kind}(...)",
+        ]
+        _append_reach_chain(cand, taint_path)
+        out.append(ElemVerdict(
+            el.source_param, role, target, cand.subcommand, "finding",
+            finding=Finding(
+                tool_name=cand.tool.name,
+                source_param=el.source_param,
+                exec_site=f"{cand.site.file}:{cand.site.line}",
+                binary=target,
+                subcommand=cand.subcommand,
+                dangerous_options=[cand.site.kind],
+                effect=effect,
+                role=role,
+                mitigations_seen=list(cand.mitigations),
+                confidence=conf,
+                evidence=Evidence(taint_path=taint_path),
+                suggested_fix=fix,
+                cwe=cand.cwe,
+            ),
+        ))
+    return out
+
+
 def analyze(cand: Candidate) -> list[ElemVerdict]:
     """Per tainted sink element: a finding, or a cleared verdict with its reason."""
     if cand.cwe == "CWE-78":
@@ -466,6 +540,8 @@ def analyze(cand: Candidate) -> list[ElemVerdict]:
         return _analyze_cwe918(cand)
     if cand.cwe in ("CWE-200", "CWE-209"):
         return _analyze_info_leak(cand)
+    if cand.cwe in ("CWE-306", "CWE-346", "CWE-942"):
+        return _analyze_transport(cand)
 
     spec = kb.lookup(cand.site.binary or "")
     if spec is None:

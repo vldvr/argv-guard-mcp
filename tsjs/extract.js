@@ -2013,6 +2013,10 @@ function analyzeOne(filePath, fixedWrappers) {
     }
     catch (e) { fnErrors.push(`${fn.__name || "<fn>"}: ${String(e)}`); }
   }
+  try {
+    out.push(...q3Extract.analyzeFileTransport(code, ast, filePath));
+  }
+  catch (e) { fnErrors.push(`<transport>: ${String(e)}`); }
   return { candidates: out, fnErrors };
 }
 

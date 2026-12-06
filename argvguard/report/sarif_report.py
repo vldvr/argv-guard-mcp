@@ -278,6 +278,96 @@ _RULES = {
             "security-severity": "5.0",
         },
     },
+    "transport_bind": {
+        "id": "argv-guard/cwe-306/transport-auth",
+        "name": "UnauthenticatedTransportExposure",
+        "shortDescription": {
+            "text": "Unauthenticated MCP HTTP/SSE network exposure or weak Bearer auth (CWE-306)",
+        },
+        "fullDescription": {
+            "text": (
+                "An MCP HTTP/SSE server binds to all network interfaces (0.0.0.0 / ::) without "
+                "authentication middleware, or validates Bearer/OAuth headers using a weak check."
+            ),
+        },
+        "help": {
+            "text": (
+                "Bind local MCP servers to 127.0.0.1/localhost or enforce strong OAuth/Bearer "
+                "token verification on every request."
+            ),
+            "markdown": (
+                "Bind local MCP servers to `127.0.0.1` / `localhost` or enforce strong OAuth/Bearer "
+                "token verification on every request."
+            ),
+        },
+        "defaultConfiguration": {"level": "error"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-306", "mcp"],
+            "precision": "high",
+            "problem.severity": "error",
+            "security-severity": "8.1",
+        },
+    },
+    "origin_policy": {
+        "id": "argv-guard/cwe-346/dns-rebinding-origin",
+        "name": "MissingOriginHostValidation",
+        "shortDescription": {
+            "text": "MCP HTTP/SSE server missing Origin/Host validation / DNS rebinding protection (CWE-346)",
+        },
+        "fullDescription": {
+            "text": (
+                "An MCP HTTP or SSE server exposes tool execution over HTTP without validating "
+                "Origin/Host headers or with DNS rebinding protection disabled, allowing cross-site "
+                "requests from arbitrary browser tabs to invoke local MCP tools."
+            ),
+        },
+        "help": {
+            "text": (
+                "Enable DNS rebinding protection and validate Origin and Host headers against "
+                "an explicit allowlist."
+            ),
+            "markdown": (
+                "Enable DNS rebinding protection (`enable_dns_rebinding_protection=True` / "
+                "`TrustedHostMiddleware`) and validate `Origin` and `Host` headers."
+            ),
+        },
+        "defaultConfiguration": {"level": "warning"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-346", "mcp"],
+            "precision": "medium",
+            "problem.severity": "warning",
+            "security-severity": "7.1",
+        },
+    },
+    "cors_policy": {
+        "id": "argv-guard/cwe-942/permissive-cors",
+        "name": "PermissiveCORSPolicy",
+        "shortDescription": {
+            "text": "Overly permissive CORS policy on MCP HTTP/SSE server (CWE-942)",
+        },
+        "fullDescription": {
+            "text": (
+                "An MCP HTTP/SSE server configures Access-Control-Allow-Origin '*' (especially with "
+                "credentials/cookies enabled) or unconditionally reflects the request Origin header."
+            ),
+        },
+        "help": {
+            "text": (
+                "Use an explicit origin allowlist and never combine wildcard CORS with credentials."
+            ),
+            "markdown": (
+                "Replace `Access-Control-Allow-Origin: *` / reflected `Origin` with an explicit "
+                "origin allowlist and never combine wildcard CORS with `allow_credentials=True`."
+            ),
+        },
+        "defaultConfiguration": {"level": "error"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-942", "mcp"],
+            "precision": "high",
+            "problem.severity": "error",
+            "security-severity": "7.5",
+        },
+    },
 }
 
 _CANONICAL_RULE_ORDER = (
@@ -289,6 +379,9 @@ _CANONICAL_RULE_ORDER = (
     "url_arg",
     "secret_leak",
     "error_leak",
+    "transport_bind",
+    "origin_policy",
+    "cors_policy",
 )
 
 
@@ -377,6 +470,17 @@ def _format_message(d: dict) -> str:
         msg = (
             f"{label} ({cwe}) in '{d['tool']}': "
             f"'{param}' flows into tool output via '{opts or d['binary']}'. "
+            f"Fix: {d['suggested_fix']}"
+        )
+    elif cwe in ("CWE-306", "CWE-346", "CWE-942"):
+        labels = {
+            "CWE-306": "Unauthenticated transport exposure",
+            "CWE-346": "Missing Origin/Host validation",
+            "CWE-942": "Permissive CORS policy",
+        }
+        msg = (
+            f"{labels[cwe]} ({cwe}) in '{d['tool']}': "
+            f"'{param}' at '{opts or d['binary']}'. "
             f"Fix: {d['suggested_fix']}"
         )
     else:

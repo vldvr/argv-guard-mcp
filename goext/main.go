@@ -63,6 +63,15 @@ func main() {
 		}
 
 		idx := buildPackageIndex(dir, parsed)
+		for _, pf := range parsed {
+			tcands := analyzeFileTransport(pf)
+			if len(tcands) == 0 {
+				continue
+			}
+			fo := out.Files[pf.Path]
+			fo.Candidates = append(fo.Candidates, tcands...)
+			out.Files[pf.Path] = fo
+		}
 		for _, key := range idx.FuncOrder {
 			fu := idx.Funcs[key]
 			cands := analyzeFunction(idx, fu)

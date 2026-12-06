@@ -468,12 +468,13 @@ const EFFECT_COLOR = {
 };
 const EFFECT_LABEL = {
   code_exec:"code exec", file_write:"file write", file_read:"file read",
-  ssrf:"ssrf", info_leak:"info leak", config_override:"config override"
+  ssrf:"ssrf", auth_bypass:"auth bypass", info_leak:"info leak", config_override:"config override"
 };
-const ALL_CWES = ["CWE-88","CWE-78","CWE-22","CWE-918","CWE-200","CWE-209"];
+const ALL_CWES = ["CWE-88","CWE-78","CWE-22","CWE-918","CWE-200","CWE-209","CWE-306","CWE-346","CWE-942"];
 const CWE_SHORT = {
   "CWE-88":"Arg Injection", "CWE-78":"Shell Injection", "CWE-22":"Path Traversal",
-  "CWE-918":"SSRF", "CWE-200":"Secret Leak", "CWE-209":"Stack Leak"
+  "CWE-918":"SSRF", "CWE-200":"Secret Leak", "CWE-209":"Stack Leak",
+  "CWE-306":"Transport Auth", "CWE-346":"Origin/DNS Rebind", "CWE-942":"CORS Policy"
 };
 function makeCwePicker(containerId){
   const box = document.getElementById(containerId);
@@ -972,7 +973,8 @@ function renderDecides(){
     ["CWE-22 · Path Traversal","Unconfined filesystem reads/writes (`open`, `Path.*`, `os.*`, `fs.*`). Cleared by base-dir confinement (`is_relative_to`, `startsWith`), `basename`/`Path.stem`, path-safe regex, or cross-file validators."],
     ["CWE-918 · SSRF","Uncontrolled outbound HTTP URLs (`requests`, `httpx`, `aiohttp`, `urllib`, `fetch`, `axios`). Cleared by hardcoded base URLs, hostname allowlists, or private-IP blocking."],
     ["CWE-200 · Sensitive Data Leak","MCP tool entry points returning `os.environ` / `process.env`, secret env vars, or sensitive files (`.env`, `id_rsa`) without redaction."],
-    ["CWE-209 · Error / Stack Leak","MCP tool entry points returning raw `traceback.format_exc()` or `err.stack` across the trust boundary."]
+    ["CWE-209 · Error / Stack Leak","MCP tool entry points returning raw `traceback.format_exc()` or `err.stack` across the trust boundary."],
+    ["CWE-306/346/942 · HTTP/SSE Transport","Unauthenticated `0.0.0.0` binds, weak Bearer checks, missing `Origin`/`Host` DNS rebinding protection, and wildcard CORS (`*`) with credentials on MCP HTTP/SSE servers."]
   ];
   const tc=document.getElementById("threat-classes"); clear(tc);
   threats.forEach(([nm,vd])=>{

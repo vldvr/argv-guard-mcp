@@ -126,7 +126,10 @@ _EFFECT_ORDER = [
     Effect.INFO_LEAK.value,
     Effect.CONFIG_OVERRIDE.value,
 ]
-_CWE_ORDER = ["CWE-88", "CWE-78", "CWE-22", "CWE-918", "CWE-200", "CWE-209"]
+_CWE_ORDER = [
+    "CWE-88", "CWE-78", "CWE-22", "CWE-918", "CWE-200", "CWE-209",
+    "CWE-306", "CWE-346", "CWE-942",
+]
 
 
 # --------------------------------------------------------------------------- KB

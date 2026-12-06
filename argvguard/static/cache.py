@@ -34,6 +34,7 @@ def engine_fingerprint() -> str:
         pkg_root / "static" / "python_backend.py",
         pkg_root / "static" / "python_reach.py",
         pkg_root / "static" / "python_q3.py",
+        pkg_root / "static" / "python_transport.py",
         pkg_root / "static" / "tsjs_backend.py",
         pkg_root / "static" / "go_backend.py",
         pkg_root / "static" / "detect.py",

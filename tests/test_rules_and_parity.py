@@ -17,7 +17,7 @@ def test_rules_doc_in_sync_with_sarif_rules():
     assert RULES_DOC.is_file(), "docs/rules.md must exist"
     doc = RULES_DOC.read_text(encoding="utf-8")
     rules = sarif_report.list_rules()
-    assert len(rules) == 8
+    assert len(rules) == 11
     for r in rules:
         rid = r["id"]
         assert f"## `{rid}`" in doc, f"missing section heading for {rid} in docs/rules.md"
@@ -33,7 +33,7 @@ def test_cli_rules_text_and_json(tmp_path):
     rc = cli.main(["rules", "--format", "json", "-o", str(out_json)])
     assert rc == 0
     rows = json.loads(out_json.read_text(encoding="utf-8"))
-    assert len(rows) == 8
+    assert len(rows) == 11
     ids = {r["id"] for r in rows}
     assert "argv-guard/cwe-88/positional" in ids
     assert "argv-guard/cwe-78/shell-injection" in ids
@@ -41,6 +41,9 @@ def test_cli_rules_text_and_json(tmp_path):
     assert "argv-guard/cwe-918/ssrf" in ids
     assert "argv-guard/cwe-200/sensitive-data-leak" in ids
     assert "argv-guard/cwe-209/error-info-leak" in ids
+    assert "argv-guard/cwe-306/transport-auth" in ids
+    assert "argv-guard/cwe-346/dns-rebinding-origin" in ids
+    assert "argv-guard/cwe-942/permissive-cors" in ids
     for r in rows:
         assert r["help_uri"].startswith("https://")
 
@@ -48,7 +51,7 @@ def test_cli_rules_text_and_json(tmp_path):
     rc2 = cli.main(["rules", "-o", str(out_txt)])
     assert rc2 == 0
     txt = out_txt.read_text(encoding="utf-8")
-    assert "8 canonical SARIF rules" in txt
+    assert "11 canonical SARIF rules" in txt
     assert "argv-guard/cwe-88/positional" in txt
 
 
