@@ -674,8 +674,87 @@ def _analyze_prompt_poison(cand: Candidate) -> list[ElemVerdict]:
     return out
 
 
+def _analyze_oauth(cand: Candidate) -> list[ElemVerdict]:
+    """CWE-287 / CWE-863 / CWE-306: MCP Authorization / OAuth 2.1 spec checks."""
+    out: list[ElemVerdict] = []
+    target = cand.site.binary or "mcp_oauth"
+    for el in cand.site.argv:
+        if not el.tainted or el.index == 0:
+            continue
+        role = el.role if el.role != Role.UNKNOWN else Role.OAUTH_MISSING_AUDIENCE
+        m = _has_mitigation(cand, {"oauth_audience_check", "oauth_pkce_s256", "oauth_www_authenticate", "oauth_token_exchange"}, el.source_param)
+        if m is not None:
+            out.append(ElemVerdict(
+                el.source_param, role, target, cand.subcommand, "cleared",
+                reason=f"OAuth 2.1 control ({m.kind}): {m.detail or m.kind}",
+            ))
+            continue
+
+        if role == Role.OAUTH_TOKEN_PASSTHROUGH:
+            fix = (
+                "never forward the client's MCP access token directly to third-party upstream APIs "
+                "(MCP Auth Spec: Token Passthrough anti-pattern); exchange or obtain a separate "
+                "downstream token scoped specifically for the upstream service"
+            )
+            effect = Effect.AUTH_BYPASS
+        elif role == Role.OAUTH_MISSING_AUDIENCE:
+            fix = (
+                "validate the JWT `aud` claim against this MCP server's canonical resource URI "
+                "(RFC 8707 `resource` indicator) to prevent confused-deputy token replay"
+            )
+            effect = Effect.AUTH_BYPASS
+        elif role == Role.OAUTH_WEAK_PKCE:
+            fix = (
+                "require PKCE with `code_challenge_method = 'S256'` (RFC 7636); reject `plain` "
+                "or unauthenticated authorization code flows"
+            )
+            effect = Effect.AUTH_BYPASS
+        else:
+            fix = (
+                "return HTTP 401 with `WWW-Authenticate: Bearer resource_metadata=\"...\"` and expose "
+                "`/.well-known/oauth-protected-resource` per the MCP Authorization specification"
+            )
+            effect = Effect.AUTH_BYPASS
+
+        conf = Confidence.HIGH if cand.scope == "server" else Confidence.LOW
+        taint_path = [
+            f"oauth ({role.value}) = {el.src}",
+            f"{cand.site.kind}({target})",
+        ]
+        out.append(ElemVerdict(
+            el.source_param, role, target, cand.subcommand, "finding",
+            finding=Finding(
+                tool_name=cand.tool.name,
+                source_param=el.source_param,
+                exec_site=f"{cand.site.file}:{cand.site.line}",
+                binary=target,
+                subcommand=cand.subcommand,
+                dangerous_options=[cand.subcommand or role.value],
+                effect=effect,
+                role=role,
+                mitigations_seen=list(cand.mitigations),
+                confidence=conf,
+                evidence=Evidence(taint_path=taint_path),
+                suggested_fix=fix,
+                cwe=cand.cwe,
+                scope=cand.scope,
+            ),
+        ))
+    return out
+
+
 def analyze(cand: Candidate) -> list[ElemVerdict]:
     """Per tainted sink element: a finding, or a cleared verdict with its reason."""
+    if cand.cwe in ("CWE-287", "CWE-863") or any(
+        el.role in (
+            Role.OAUTH_TOKEN_PASSTHROUGH,
+            Role.OAUTH_MISSING_AUDIENCE,
+            Role.OAUTH_WEAK_PKCE,
+            Role.OAUTH_MISSING_WWW_AUTH,
+        )
+        for el in cand.site.argv
+    ):
+        return _analyze_oauth(cand)
     if cand.cwe == "CWE-78":
         return _analyze_cwe78(cand)
     if cand.cwe == "CWE-22":

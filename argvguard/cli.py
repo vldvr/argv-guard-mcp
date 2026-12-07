@@ -29,11 +29,14 @@ from .runtime import (
     wrap_config,
 )
 from .static import audit_surface
+from .static import audit_workspace
 from .static import cache as scan_cache
 from .static import csharp_backend
 from .static import detect
 from .static import go_backend
 from .static import java_backend
+from .static import mcp_primitives
+from .static import oauth_audit
 from .static import prompt_poison
 from .static import rust_backend
 from .static import schema_diff
@@ -407,6 +410,44 @@ def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
                 if (cand.site.file, cand.site.line) in existing_cwe89_sites:
                     continue
                 existing_cwe89_sites.add((cand.site.file, cand.site.line))
+                candidates.append(cand)
+                if reachable_only and not _is_reachable(cand):
+                    continue
+                findings.extend(detect.detect(cand))
+
+    # --- v3.5: MCP Primitives (Resources, Prompts, Sampling, Elicitation) ---
+    prim_cwes = {"CWE-22", "CWE-918", "CWE-200", "CWE-74"}
+    if cwes is None or (cwes & prim_cwes):
+        for f in files:
+            pr_cands = mcp_primitives.scan_file_primitives(f)
+            if not pr_cands:
+                continue
+            pr_cands = _prepare_candidates(
+                pr_cands, scan_root, is_dir=is_dir,
+                include_examples=include_examples, root_is_sdk=root_is_sdk,
+            )
+            for cand in pr_cands:
+                if cwes is not None and cand.cwe not in cwes:
+                    continue
+                candidates.append(cand)
+                if reachable_only and not _is_reachable(cand):
+                    continue
+                findings.extend(detect.detect(cand))
+
+    # --- v3.5: MCP Authorization / OAuth 2.1 Spec Auditor ---
+    oauth_cwes = {"CWE-287", "CWE-863", "CWE-306"}
+    if cwes is None or (cwes & oauth_cwes):
+        for f in files:
+            oa_cands = oauth_audit.scan_file_oauth(f)
+            if not oa_cands:
+                continue
+            oa_cands = _prepare_candidates(
+                oa_cands, scan_root, is_dir=is_dir,
+                include_examples=include_examples, root_is_sdk=root_is_sdk,
+            )
+            for cand in oa_cands:
+                if cwes is not None and cand.cwe not in cwes:
+                    continue
                 candidates.append(cand)
                 if reachable_only and not _is_reachable(cand):
                     continue
@@ -1069,6 +1110,42 @@ def cmd_audit_surface(args) -> int:
     return 0
 
 
+def cmd_audit_workspace(args) -> int:
+    clients = [args.client] if getattr(args, "client", None) else None
+    explicit = Path(args.config) if getattr(args, "config", None) else None
+    configs = discover_client_configs(clients=clients, explicit_config=explicit)
+    if not configs:
+        print(
+            "argv-guard audit-workspace: no MCP client configs found. "
+            "Pass --config <path> or run inside a project containing .cursor/mcp.json, .vscode/mcp.json, or .mcp.json.",
+            file=sys.stderr,
+        )
+        return 2
+
+    report = audit_workspace.analyze_workspace(
+        configs,
+        probe=bool(getattr(args, "probe", False)),
+        probe_timeout=float(getattr(args, "probe_timeout", 6.0) or 6.0),
+    )
+    for w in report.warnings:
+        print(f"argv-guard audit-workspace: warning: {w}", file=sys.stderr)
+
+    fmt = getattr(args, "format", None) or "text"
+    if fmt == "json":
+        rendered = audit_workspace.render_json(report)
+    elif fmt == "markdown":
+        rendered = audit_workspace.render_markdown(report)
+    else:
+        rendered = audit_workspace.render_text(report)
+    _write_output(rendered, getattr(args, "output", None))
+
+    if getattr(args, "strict", False):
+        max_grade = getattr(args, "max_grade", "C") or "C"
+        if report.fails_strict(max_grade=max_grade):
+            return 1
+    return 0
+
+
 def cmd_init(args) -> int:
     target = Path(getattr(args, "path", ".") or ".").resolve()
     if not target.is_dir():
@@ -1428,6 +1505,27 @@ def main(argv=None) -> int:
     au.add_argument("--no-cache", action="store_true",
                     help="disable scan cache")
     au.set_defaults(func=cmd_audit_surface)
+
+    aw = sub.add_parser(
+        "audit-workspace",
+        help="audit all connected MCP servers in mcp.json / claude_desktop_config.json for cross-server Lethal Trifecta")
+    aw.add_argument("--client", choices=SUPPORTED_CLIENTS, default=None,
+                    help="filter to a specific MCP client (default: auto-discover)")
+    aw.add_argument("--config", default=None,
+                    help="explicit path to an MCP client JSON config file")
+    aw.add_argument("--probe", action="store_true",
+                    help="optionally query live tools/list from stdio servers when no local source path is present")
+    aw.add_argument("--probe-timeout", type=float, default=6.0,
+                    help="timeout in seconds per server for --probe (default: 6.0)")
+    aw.add_argument("--format", choices=("text", "json", "markdown"), default="text",
+                    help="output format (default: text)")
+    aw.add_argument("-o", "--output", default=None,
+                    help="write report to file instead of stdout")
+    aw.add_argument("--strict", action="store_true",
+                    help="exit non-zero when cross-server Lethal Trifecta is detected or grade exceeds --max-grade")
+    aw.add_argument("--max-grade", choices=("A", "B", "C", "D", "F"), default="C",
+                    help="worst allowed workspace grade under --strict (default: C)")
+    aw.set_defaults(func=cmd_audit_workspace)
 
     ini = sub.add_parser(
         "init", help="create .argv-guard.yml and a .pre-commit-config.yaml snippet for the current repo")

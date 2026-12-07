@@ -17,7 +17,7 @@ def test_rules_doc_in_sync_with_sarif_rules():
     assert RULES_DOC.is_file(), "docs/rules.md must exist"
     doc = RULES_DOC.read_text(encoding="utf-8")
     rules = sarif_report.list_rules()
-    assert len(rules) == 14
+    assert len(rules) == 21
     for r in rules:
         rid = r["id"]
         assert f"## `{rid}`" in doc, f"missing section heading for {rid} in docs/rules.md"
@@ -33,7 +33,7 @@ def test_cli_rules_text_and_json(tmp_path):
     rc = cli.main(["rules", "--format", "json", "-o", str(out_json)])
     assert rc == 0
     rows = json.loads(out_json.read_text(encoding="utf-8"))
-    assert len(rows) == 14
+    assert len(rows) == 21
     ids = {r["id"] for r in rows}
     assert "argv-guard/cwe-74/tool-poisoning" in ids
     assert "argv-guard/cwe-88/positional" in ids
@@ -54,7 +54,7 @@ def test_cli_rules_text_and_json(tmp_path):
     rc2 = cli.main(["rules", "-o", str(out_txt)])
     assert rc2 == 0
     txt = out_txt.read_text(encoding="utf-8")
-    assert "14 canonical SARIF rules" in txt
+    assert "21 canonical SARIF rules" in txt
     assert "argv-guard/cwe-88/positional" in txt
 
 

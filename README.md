@@ -38,6 +38,7 @@ python3 -m argvguard.cli ui
 python3 -m argvguard.cli scan path/to/project --format json --suggest-fix
 python3 -m argvguard.cli scan path/to/project --format sarif --output argv-guard.sarif --reachable-only --check-prompts
 python3 -m argvguard.cli audit-surface path/to/project --format markdown
+python3 -m argvguard.cli audit-workspace --format markdown --strict
 python3 -m argvguard.cli verify-fix tests/fixtures/verifyfix/before tests/fixtures/verifyfix/after
 python3 -m argvguard.cli verify-schema path/to/before path/to/after
 python3 -m argvguard.cli wrap --client cursor --probe

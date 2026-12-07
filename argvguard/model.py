@@ -51,6 +51,13 @@ class Role(str, Enum):
     SQL_QUERY = "sql_query"            # CWE-89: SQL injection / weak read_only guard
     NOSQL_QUERY = "nosql_query"        # CWE-943: NoSQL / Cypher query injection
     PROMPT_POISON = "prompt_poison"    # CWE-74: MCP tool poisoning / description injection
+    RESOURCE_URI = "resource_uri"      # CWE-22/918/200: MCP resources/read & URI template sink
+    PROMPT_TEMPLATE = "prompt_template"  # CWE-74: MCP prompts/get injection / system prompt leak
+    SAMPLING_ABUSE = "sampling_abuse"  # CWE-74: MCP sampling/createMessage or elicitation untrusted forwarding
+    OAUTH_TOKEN_PASSTHROUGH = "oauth_token_passthrough"  # CWE-863: MCP OAuth 2.1 token passthrough
+    OAUTH_MISSING_AUDIENCE = "oauth_missing_audience"    # CWE-287: MCP OAuth 2.1 missing aud/resource indicator check
+    OAUTH_WEAK_PKCE = "oauth_weak_pkce"                  # CWE-287: MCP OAuth 2.1 weak/disabled PKCE
+    OAUTH_MISSING_WWW_AUTH = "oauth_missing_www_auth"    # CWE-306: MCP OAuth 2.1 missing WWW-Authenticate / metadata
     UNKNOWN = "unknown"
 
 

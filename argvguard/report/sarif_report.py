@@ -464,6 +464,213 @@ _RULES = {
             "security-severity": "8.5",
         },
     },
+    "resource_uri": {
+        "id": "argv-guard/cwe-22/resource-uri",
+        "name": "McpResourceUriSink",
+        "shortDescription": {
+            "text": "Unsafe MCP resources/read or URI template sink (CWE-22 / CWE-918 / CWE-200)",
+        },
+        "fullDescription": {
+            "text": (
+                "An MCP resource handler or URI template interpolates caller-controlled template "
+                "variables into a filesystem path, outbound URL, or secret source without confinement "
+                "or allowlist validation."
+            ),
+        },
+        "help": {
+            "text": (
+                "Resolve and confine resource paths within a fixed base directory, validate outbound "
+                "hosts against an allowlist, and avoid exposing raw secrets via MCP resources."
+            ),
+            "markdown": (
+                "Resolve and confine resource paths within a fixed base directory, validate outbound "
+                "hosts against an allowlist, and avoid exposing raw secrets via MCP resources."
+            ),
+        },
+        "defaultConfiguration": {"level": "error"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-22", "external/cwe/cwe-918", "mcp"],
+            "precision": "high",
+            "problem.severity": "error",
+            "security-severity": "8.0",
+        },
+    },
+    "prompt_template": {
+        "id": "argv-guard/cwe-74/prompt-template",
+        "name": "McpPromptTemplateInjection",
+        "shortDescription": {
+            "text": "MCP prompts/get template injection or system prompt leak (CWE-74)",
+        },
+        "fullDescription": {
+            "text": (
+                "An MCP prompt handler directly interpolates untrusted external content or exposes "
+                "sensitive secrets/system instructions inside a returned prompt template."
+            ),
+        },
+        "help": {
+            "text": (
+                "Delimit and sanitize untrusted arguments in MCP prompt templates and never embed "
+                "secrets or raw environment variables in prompt messages."
+            ),
+            "markdown": (
+                "Delimit and sanitize untrusted arguments in MCP prompt templates and never embed "
+                "secrets or raw environment variables in prompt messages."
+            ),
+        },
+        "defaultConfiguration": {"level": "warning"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-74", "mcp", "ai-security"],
+            "precision": "medium",
+            "problem.severity": "warning",
+            "security-severity": "7.0",
+        },
+    },
+    "sampling_abuse": {
+        "id": "argv-guard/cwe-74/sampling-abuse",
+        "name": "McpSamplingElicitationAbuse",
+        "shortDescription": {
+            "text": "Unsafe MCP sampling/createMessage or elicitation forwarding (CWE-74)",
+        },
+        "fullDescription": {
+            "text": (
+                "An MCP server forwards untrusted user or external data directly into "
+                "sampling/createMessage or elicitation requests (potentially overriding systemPrompt "
+                "or triggering hidden LLM calls on the client)."
+            ),
+        },
+        "help": {
+            "text": (
+                "Treat external data passed to sampling/createMessage or elicitation as untrusted, "
+                "avoid dynamic systemPrompt overrides, and require explicit user confirmation."
+            ),
+            "markdown": (
+                "Treat external data passed to `sampling/createMessage` or `elicitation` as untrusted, "
+                "avoid dynamic `systemPrompt` overrides, and require explicit user confirmation."
+            ),
+        },
+        "defaultConfiguration": {"level": "error"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-74", "mcp", "ai-security"],
+            "precision": "high",
+            "problem.severity": "error",
+            "security-severity": "8.0",
+        },
+    },
+    "oauth_token_passthrough": {
+        "id": "argv-guard/cwe-863/oauth-token-passthrough",
+        "name": "McpOAuthTokenPassthrough",
+        "shortDescription": {
+            "text": "MCP OAuth 2.1 token passthrough anti-pattern (CWE-863)",
+        },
+        "fullDescription": {
+            "text": (
+                "The MCP server forwards the incoming client Authorization Bearer token directly "
+                "to a third-party upstream API, violating the MCP Authorization specification."
+            ),
+        },
+        "help": {
+            "text": (
+                "Never forward the client's MCP access token to upstream APIs; mint or exchange a "
+                "separate downstream token scoped to the target service."
+            ),
+            "markdown": (
+                "Never forward the client's MCP access token to upstream APIs; mint or exchange a "
+                "separate downstream token scoped to the target service."
+            ),
+        },
+        "defaultConfiguration": {"level": "error"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-863", "mcp", "oauth"],
+            "precision": "high",
+            "problem.severity": "error",
+            "security-severity": "8.5",
+        },
+    },
+    "oauth_missing_audience": {
+        "id": "argv-guard/cwe-287/oauth-missing-audience",
+        "name": "McpOAuthMissingAudience",
+        "shortDescription": {
+            "text": "MCP OAuth 2.1 missing audience / resource indicator validation (CWE-287)",
+        },
+        "fullDescription": {
+            "text": (
+                "JWT/OAuth token verification disables or omits audience (`aud` / RFC 8707 `resource` "
+                "indicator) validation, enabling confused-deputy token replay across MCP servers."
+            ),
+        },
+        "help": {
+            "text": (
+                "Enforce strict `aud` / `resource` indicator validation matching this MCP server's "
+                "canonical resource URI."
+            ),
+            "markdown": (
+                "Enforce strict `aud` / `resource` indicator validation matching this MCP server's "
+                "canonical resource URI."
+            ),
+        },
+        "defaultConfiguration": {"level": "error"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-287", "mcp", "oauth"],
+            "precision": "high",
+            "problem.severity": "error",
+            "security-severity": "8.0",
+        },
+    },
+    "oauth_weak_pkce": {
+        "id": "argv-guard/cwe-287/oauth-weak-pkce",
+        "name": "McpOAuthWeakPkce",
+        "shortDescription": {
+            "text": "MCP OAuth 2.1 weak or disabled PKCE (CWE-287)",
+        },
+        "fullDescription": {
+            "text": (
+                "OAuth 2.1 configuration disables PKCE or allows the insecure `plain` "
+                "code_challenge_method instead of requiring `S256`."
+            ),
+        },
+        "help": {
+            "text": "Require PKCE with `code_challenge_method = 'S256'` per OAuth 2.1 / MCP Auth spec.",
+            "markdown": "Require PKCE with `code_challenge_method = 'S256'` per OAuth 2.1 / MCP Auth spec.",
+        },
+        "defaultConfiguration": {"level": "error"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-287", "mcp", "oauth"],
+            "precision": "high",
+            "problem.severity": "error",
+            "security-severity": "7.5",
+        },
+    },
+    "oauth_missing_www_auth": {
+        "id": "argv-guard/cwe-306/oauth-missing-www-authenticate",
+        "name": "McpOAuthMissingWwwAuthenticate",
+        "shortDescription": {
+            "text": "MCP OAuth 2.1 missing WWW-Authenticate / protected resource metadata (CWE-306)",
+        },
+        "fullDescription": {
+            "text": (
+                "An authenticated MCP HTTP/SSE endpoint rejects unauthorized requests with 401 "
+                "without returning a `WWW-Authenticate` Bearer challenge pointing to "
+                "`/.well-known/oauth-protected-resource` metadata."
+            ),
+        },
+        "help": {
+            "text": (
+                "Return `WWW-Authenticate: Bearer resource_metadata=\"...\"` on HTTP 401 responses "
+                "and serve `/.well-known/oauth-protected-resource`."
+            ),
+            "markdown": (
+                "Return `WWW-Authenticate: Bearer resource_metadata=\"...\"` on HTTP 401 responses "
+                "and serve `/.well-known/oauth-protected-resource`."
+            ),
+        },
+        "defaultConfiguration": {"level": "warning"},
+        "properties": {
+            "tags": ["security", "external/cwe/cwe-306", "mcp", "oauth"],
+            "precision": "medium",
+            "problem.severity": "warning",
+            "security-severity": "5.5",
+        },
+    },
 }
 
 _CANONICAL_RULE_ORDER = (
@@ -481,6 +688,13 @@ _CANONICAL_RULE_ORDER = (
     "sql_query",
     "nosql_query",
     "prompt_poison",
+    "resource_uri",
+    "prompt_template",
+    "sampling_abuse",
+    "oauth_token_passthrough",
+    "oauth_missing_audience",
+    "oauth_weak_pkce",
+    "oauth_missing_www_auth",
 )
 
 
@@ -587,6 +801,13 @@ def _format_message(d: dict) -> str:
         msg = (
             f"{label} ({cwe}) in '{d['tool']}': "
             f"parameter '{param}' reaches database sink '{opts or d['binary']}'. "
+            f"Fix: {d['suggested_fix']}"
+        )
+    elif cwe in ("CWE-287", "CWE-863"):
+        label = "MCP OAuth 2.1 token passthrough" if cwe == "CWE-863" else "MCP OAuth 2.1 authentication flaw"
+        msg = (
+            f"{label} ({cwe}) in '{d['tool']}': "
+            f"detected '{d.get('subcommand') or d.get('role')}' at '{opts or d['binary']}'. "
             f"Fix: {d['suggested_fix']}"
         )
     elif cwe == "CWE-74":

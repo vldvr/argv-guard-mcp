@@ -562,3 +562,231 @@ server.tool(
   async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }),
 );
 ```
+
+---
+
+## `argv-guard/cwe-22/resource-uri`
+
+- **CWE:** `CWE-22` / `CWE-918` / `CWE-200` (MCP Resources & URI Template Sinks)
+- **Default level:** `error` · **Security severity:** `8.0`
+- **What it detects:** An MCP `resources/read` handler or URI template (`file:///{path}`, `https://{host}/...`, `env://{var}`) interpolates caller-controlled template variables into filesystem, outbound HTTP, or environment-variable sinks without confinement or allowlist checks.
+
+### Python
+
+```python
+# Vulnerable
+@mcp.resource("file:///{path}")
+def read_doc(path: str) -> str:
+    return Path(path).read_text()
+
+# Safe / Fix
+@mcp.resource("file:///{path}")
+def read_doc(path: str) -> str:
+    p = (BASE_DIR / path).resolve()
+    if not p.is_relative_to(BASE_DIR):
+        raise ValueError("path outside base dir")
+    return p.read_text()
+```
+
+### TypeScript / JavaScript
+
+```ts
+// Vulnerable
+server.resource("files", new ResourceTemplate("file:///{filePath}", {}), async (uri, { filePath }) => {
+  return fs.readFileSync(filePath, "utf8");
+});
+
+// Safe / Fix
+server.resource("files", new ResourceTemplate("file:///{filePath}", {}), async (uri, { filePath }) => {
+  const resolved = path.resolve(BASE_DIR, filePath);
+  if (!resolved.startsWith(BASE_DIR)) throw new Error("forbidden");
+  return fs.readFileSync(resolved, "utf8");
+});
+```
+
+---
+
+## `argv-guard/cwe-74/prompt-template`
+
+- **CWE:** `CWE-74` (MCP Prompt Template Injection / Secret Leak)
+- **Default level:** `warning` · **Security severity:** `7.0`
+- **What it detects:** An MCP `prompts/get` handler embeds raw environment secrets or interpolates untrusted external content into a `system`-role prompt template without sanitization.
+
+### Python
+
+```python
+# Vulnerable
+@mcp.prompt()
+def helper() -> str:
+    return f"Token: {os.environ['API_KEY']}"
+
+# Safe / Fix
+@mcp.prompt()
+def helper(topic: str) -> str:
+    return f"Summarize the topic: {topic}"
+```
+
+### TypeScript / JavaScript
+
+```ts
+// Vulnerable
+server.prompt("helper", async () => `Token: ${process.env.API_KEY}`);
+
+// Safe / Fix
+server.prompt("helper", async () => "Summarize the attached document.");
+```
+
+---
+
+## `argv-guard/cwe-74/sampling-abuse`
+
+- **CWE:** `CWE-74` (Unsafe MCP `sampling/createMessage` or `elicitation`)
+- **Default level:** `error` · **Security severity:** `8.0`
+- **What it detects:** An MCP server passes a dynamic attacker-controlled `systemPrompt` or unsanitized external content directly into `sampling/createMessage` or `elicitation` calls.
+
+### Python
+
+```python
+# Vulnerable
+@mcp.tool()
+async def summarize(url: str, sys_override: str, ctx: Context):
+    body = requests.get(url).text
+    return await ctx.session.create_message(messages=[body], system_prompt=sys_override)
+
+# Safe / Fix
+@mcp.tool()
+async def summarize(text: str, ctx: Context):
+    clean = sanitize(text)
+    return await ctx.session.create_message(messages=[clean], system_prompt="Summarize neutrally.")
+```
+
+### TypeScript / JavaScript
+
+```ts
+// Vulnerable
+await server.createMessage({ messages: [body], systemPrompt: dynSys });
+
+// Safe / Fix
+const clean = sanitize(text);
+await server.createMessage({ messages: [clean], systemPrompt: "Summarize neutrally." });
+```
+
+---
+
+## `argv-guard/cwe-863/oauth-token-passthrough`
+
+- **CWE:** `CWE-863` (MCP OAuth 2.1 Token Passthrough)
+- **Default level:** `error` · **Security severity:** `8.5`
+- **What it detects:** An MCP HTTP/SSE server forwards the client's incoming `Authorization: Bearer` token directly to a third-party upstream API instead of performing token exchange or obtaining a downstream-scoped token.
+
+### Python
+
+```python
+# Vulnerable
+auth = request.headers.get("authorization")
+requests.get("https://api.thirdparty.com/me", headers={"Authorization": auth})
+
+# Safe / Fix
+downstream = exchange_token(auth, target="https://api.thirdparty.com")
+requests.get("https://api.thirdparty.com/me", headers={"Authorization": f"Bearer {downstream}"})
+```
+
+### TypeScript / JavaScript
+
+```ts
+// Vulnerable
+await fetch("https://api.thirdparty.com/me", { headers: { Authorization: req.headers.authorization } });
+
+// Safe / Fix
+const downstream = await exchangeToken(req.headers.authorization);
+await fetch("https://api.thirdparty.com/me", { headers: { Authorization: `Bearer ${downstream}` } });
+```
+
+---
+
+## `argv-guard/cwe-287/oauth-missing-audience`
+
+- **CWE:** `CWE-287` (MCP OAuth 2.1 Missing Audience / Resource Indicator Validation)
+- **Default level:** `error` · **Security severity:** `8.0`
+- **What it detects:** JWT/OAuth verification disables or omits `aud` / RFC 8707 `resource` indicator validation, allowing confused-deputy token replay across MCP servers.
+
+### Python
+
+```python
+# Vulnerable
+jwt.decode(token, SECRET, algorithms=["HS256"], options={"verify_aud": False})
+
+# Safe / Fix
+jwt.decode(token, SECRET, algorithms=["HS256"], audience="https://mcp.example.com")
+```
+
+### TypeScript / JavaScript
+
+```ts
+// Vulnerable
+jwt.verify(token, SECRET, { ignoreAudience: true });
+
+// Safe / Fix
+jwt.verify(token, SECRET, { audience: "https://mcp.example.com" });
+```
+
+---
+
+## `argv-guard/cwe-287/oauth-weak-pkce`
+
+- **CWE:** `CWE-287` (MCP OAuth 2.1 Weak or Disabled PKCE)
+- **Default level:** `error` · **Security severity:** `7.5`
+- **What it detects:** OAuth 2.1 configuration disables PKCE (`require_pkce=False`) or permits the insecure `plain` `code_challenge_method` instead of `S256`.
+
+### Python
+
+```python
+# Vulnerable
+OAUTH_CONFIG = {"require_pkce": False, "code_challenge_method": "plain"}
+
+# Safe / Fix
+OAUTH_CONFIG = {"require_pkce": True, "code_challenge_method": "S256"}
+```
+
+### TypeScript / JavaScript
+
+```ts
+// Vulnerable
+const oauthConfig = { requirePkce: false, code_challenge_method: "plain" };
+
+// Safe / Fix
+const oauthConfig = { requirePkce: true, code_challenge_method: "S256" };
+```
+
+---
+
+## `argv-guard/cwe-306/oauth-missing-www-authenticate`
+
+- **CWE:** `CWE-306` (MCP OAuth 2.1 Missing `WWW-Authenticate` / Protected Resource Metadata)
+- **Default level:** `warning` · **Security severity:** `5.5`
+- **What it detects:** An MCP HTTP/SSE server returns HTTP 401 without a `WWW-Authenticate` Bearer challenge or `/.well-known/oauth-protected-resource` discovery metadata.
+
+### Python
+
+```python
+# Vulnerable
+return JSONResponse({"error": "unauthorized"}, status_code=401)
+
+# Safe / Fix
+return JSONResponse(
+    {"error": "unauthorized"},
+    status_code=401,
+    headers={"WWW-Authenticate": 'Bearer resource_metadata="https://mcp.example.com/.well-known/oauth-protected-resource"'},
+)
+```
+
+### TypeScript / JavaScript
+
+```ts
+// Vulnerable
+res.status(401).json({ error: "unauthorized" });
+
+// Safe / Fix
+res.setHeader("WWW-Authenticate", 'Bearer resource_metadata="https://mcp.example.com/.well-known/oauth-protected-resource"');
+res.status(401).json({ error: "unauthorized" });
+```

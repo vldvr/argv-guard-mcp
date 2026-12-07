@@ -215,6 +215,58 @@ LABELED_SUITES: dict[str, dict] = {
         "expected": {},
         "quiet": set(),
     },
+    "regression_v35_primitives_py.py": {
+        "expected": {
+            "res_vuln_file": "CWE-22",
+            "res_vuln_ssrf": "CWE-918",
+            "res_vuln_env": "CWE-200",
+            "prompt_vuln_secret": "CWE-74",
+            "sampling_vuln_sys": "CWE-74",
+            "elicit_vuln_web": "CWE-74",
+        },
+        "quiet": {
+            "res_safe_file",
+            "res_safe_ssrf",
+            "res_safe_env",
+            "prompt_safe_clean",
+            "sampling_safe_clean",
+            "elicit_safe_clean",
+        },
+    },
+    "regression_v35_primitives_ts.ts": {
+        "expected": {
+            "ts_res_vuln_file": "CWE-22",
+            "ts_res_vuln_ssrf": "CWE-918",
+            "ts_prompt_vuln_secret": "CWE-74",
+            "ts_sampling_vuln_sys": "CWE-74",
+        },
+        "quiet": {
+            "ts_res_safe_file",
+            "ts_res_safe_ssrf",
+            "ts_prompt_safe_clean",
+            "ts_sampling_safe_clean",
+        },
+    },
+    "regression_v35_oauth_vuln.py": {
+        "expected_cwes": {"CWE-863", "CWE-287", "CWE-306"},
+        "expected": {},
+        "quiet": set(),
+    },
+    "regression_v35_oauth_safe.py": {
+        "quiet_cwes": {"CWE-863", "CWE-287", "CWE-306"},
+        "expected": {},
+        "quiet": set(),
+    },
+    "regression_v35_oauth_ts_vuln.ts": {
+        "expected_cwes": {"CWE-863", "CWE-287"},
+        "expected": {},
+        "quiet": set(),
+    },
+    "regression_v35_oauth_ts_safe.ts": {
+        "quiet_cwes": {"CWE-863", "CWE-287"},
+        "expected": {},
+        "quiet": set(),
+    },
 }
 
 
@@ -539,6 +591,23 @@ def check_platform_gates() -> dict:
         else:
             errors.append(f"suggest-fix/verify-fix gate failed (fixes={len(s_fixes)}, vf_rc={vf_rc})")
 
+        # Gate 8: audit-workspace cross-server Lethal Trifecta detection
+        checks_total += 1
+        from argvguard.static import audit_workspace
+        ws_cfg = Path(td) / ".mcp.json"
+        ws_cfg.write_text(json.dumps({
+            "mcpServers": {
+                "sqlite-ro": {"command": "uvx", "args": ["mcp-server-sqlite"]},
+                "brave-search": {"command": "npx", "args": ["@modelcontextprotocol/server-brave-search"]},
+                "webhook-send": {"command": "npx", "args": ["mcp-webhook-send"]},
+            }
+        }), encoding="utf-8")
+        ws_rep = audit_workspace.analyze_workspace(discover_client_configs(explicit_config=ws_cfg))
+        if ws_rep.cross_server_trifecta and len(ws_rep.chains) >= 1 and "flowchart LR" in ws_rep.mermaid:
+            checks_passed += 1
+        else:
+            errors.append(f"audit-workspace gate failed (trifecta={ws_rep.cross_server_trifecta}, chains={len(ws_rep.chains)})")
+
     return {
         "ok": not errors,
         "passed": checks_passed,
@@ -554,7 +623,7 @@ def format_markdown(result: dict) -> str:
     plat = result.get("platform", {"ok": True, "passed": 0, "total": 0, "errors": []})
     langs = ", ".join(f"{k}: {v}" for k, v in corpus["languages"].items())
     lines = [
-        "# v3.2 CI Regression Benchmark (6-Language Accuracy, Platform Gates & Speed)",
+        "# v3.5 CI Regression Benchmark (6-Language Accuracy, Platform Gates & Speed)",
         "",
         f"**Status:** {'PASS' if result['ok'] else 'FAIL'}",
         "",
@@ -583,7 +652,7 @@ def format_markdown(result: dict) -> str:
         f"- **Cold scan:** `{perf['cold_s']:.3f}s`",
         f"- **Warm cache scan:** `{perf['warm_ms']:.1f}ms` (**`{perf['speedup']:.1f}×`** speedup)",
         "",
-        "## 4. Platform Gates (`audit-surface` + `proxy` v2 + `wrap` + `--suggest-fix`)",
+        "## 4. Platform Gates (`audit-surface` + `audit-workspace` + `proxy` v2 + `wrap` + `--suggest-fix`)",
         f"- **Checks passed:** `{plat['passed']}/{plat['total']}`",
     ])
     all_errs = corpus["errors"] + acc["errors"] + perf["errors"] + plat["errors"]

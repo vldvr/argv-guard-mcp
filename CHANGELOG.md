@@ -5,6 +5,27 @@ All notable changes to `argv-guard` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.0] - 2026-12-08
+
+Agentic & Multi-Server Security: cross-server Lethal Trifecta workspace auditing (`argv-guard audit-workspace`), full MCP primitive coverage (Resources, Prompts, Sampling, Elicitation), and an MCP Authorization / OAuth 2.1 static auditor.
+
+### Added
+- **Cross-Server Workspace Trifecta (`argv-guard audit-workspace` — `argvguard/static/audit_workspace.py`):**
+  - Parses real MCP client configs (`claude_desktop_config.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.mcp.json`) and evaluates all connected MCP servers together (offline-first via local source paths, `--schema-lock`, active proxy policies, and server heuristics, plus optional live `--probe`).
+  - Detects cross-server Lethal Trifecta exfiltration chains where individually safe servers combine in one AI agent, generates an actionable mitigation plan (profile separation, `argv-guard wrap`, `read_only` policies, `--trifecta-guard`), and renders a Mermaid risk map (`--format text|json|markdown`, `--strict`).
+- **Full MCP Primitive Coverage (`argvguard/static/mcp_primitives.py`):**
+  - Audits `resources/read` & URI templates (`file:///{path}`, `http://{host}/...`, `env://{var}`) for `CWE-22`, `CWE-918`, and `CWE-200` (`argv-guard/cwe-22/resource-uri`).
+  - Audits `prompts/get` handlers for secret leaks and untrusted system-prompt template injection (`CWE-74`, `argv-guard/cwe-74/prompt-template`).
+  - Detects unsafe `sampling/createMessage` (dynamic `systemPrompt` overrides) and `elicitation` forwarding of untrusted external data (`CWE-74`, `argv-guard/cwe-74/sampling-abuse`).
+- **MCP Authorization / OAuth 2.1 Spec Auditor (`argvguard/static/oauth_audit.py`):**
+  - Added canonical `CWE-287` & `CWE-863` support and 4 dedicated SARIF 2.1.0 rules across all 6 languages:
+    - `argv-guard/cwe-863/oauth-token-passthrough` (forwarding client Bearer token to third-party upstream APIs)
+    - `argv-guard/cwe-287/oauth-missing-audience` (missing/disabled `aud` / RFC 8707 `resource` indicator check)
+    - `argv-guard/cwe-287/oauth-weak-pkce` (disabled or `plain` PKCE instead of `S256`)
+    - `argv-guard/cwe-306/oauth-missing-www-authenticate` (HTTP 401 without `WWW-Authenticate` / `/.well-known/oauth-protected-resource` metadata)
+- **132-Case CI Regression Gate (`scripts/regression_gate.py`):**
+  - Expanded to `132` labeled cases (`69 TP / 0 FP / 0 FN`, `100.0% / 100.0%` across 13 CWE classes and 6 languages) plus `8/8` automated platform gates.
+
 ## [3.2.0] - 2026-12-07
 
 One-command MCP client protection (`argv-guard wrap` / `unwrap` / `status`), optional `tree-sitter` AST layer (`pip install 'argv-guard[treesitter]'`) for Rust/C#/Java/Kotlin, and deterministic patch suggestions (`--suggest-fix`, `--apply-fix`, and SARIF 2.1.0 `fixes`).
