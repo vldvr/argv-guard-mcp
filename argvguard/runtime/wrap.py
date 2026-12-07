@@ -22,7 +22,10 @@ from typing import Any, Optional
 try:
     import tomllib  # Python 3.11+ stdlib
 except ImportError:  # pragma: no cover
-    tomllib = None  # type: ignore[assignment]
+    try:
+        import tomli as tomllib  # type: ignore[import-not-found,no-redef]
+    except ImportError:
+        tomllib = None  # type: ignore[assignment]
 
 from .policy import verify_or_pin_tools_list
 
@@ -108,6 +111,96 @@ def _claude_desktop_config_path(home: Path, platform: Optional[str] = None) -> P
     return home / ".config" / "Claude" / "claude_desktop_config.json"
 
 
+def _parse_toml_scalar(val: str) -> Any:
+    """Parse a minimal TOML value (string, bool, int, flat array, or inline table)."""
+    s = val.strip()
+    if not s:
+        return ""
+    if (s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'")):
+        if s.startswith('"'):
+            try:
+                return json.loads(s)
+            except json.JSONDecodeError:
+                return s[1:-1]
+        return s[1:-1]
+    if s == "true":
+        return True
+    if s == "false":
+        return False
+    if re.fullmatch(r"-?\d+", s):
+        return int(s)
+    if s.startswith("[") and s.endswith("]"):
+        inner = s[1:-1].strip()
+        if not inner:
+            return []
+        try:
+            parsed = json.loads(s)
+            if isinstance(parsed, list):
+                return parsed
+        except json.JSONDecodeError:
+            pass
+        return [_parse_toml_scalar(part) for part in inner.split(",") if part.strip()]
+    if s.startswith("{") and s.endswith("}"):
+        out: dict[str, Any] = {}
+        inner = s[1:-1].strip()
+        if inner:
+            for item in inner.split(","):
+                if "=" in item:
+                    k, v = item.split("=", 1)
+                    out[k.strip().strip('"').strip("'")] = _parse_toml_scalar(v)
+        return out
+    return s
+
+
+def _strip_toml_comment(line: str) -> str:
+    """Remove trailing `# ...` comments outside quoted strings."""
+    in_quote: Optional[str] = None
+    escaped = False
+    for i, ch in enumerate(line):
+        if escaped:
+            escaped = False
+            continue
+        if ch == "\\" and in_quote == '"':
+            escaped = True
+            continue
+        if ch in ('"', "'"):
+            if in_quote is None:
+                in_quote = ch
+            elif in_quote == ch:
+                in_quote = None
+        elif ch == "#" and in_quote is None:
+            return line[:i]
+    return line
+
+
+def _parse_toml_fallback(raw: str) -> dict[str, Any]:
+    """Zero-dependency TOML subset parser for Python 3.10 without tomllib/tomli."""
+    root: dict[str, Any] = {}
+    cur: dict[str, Any] = root
+    for raw_line in raw.splitlines():
+        line = _strip_toml_comment(raw_line).strip()
+        if not line:
+            continue
+        if line.startswith("[") and line.endswith("]") and not line.startswith("[["):
+            header = line[1:-1].strip()
+            parts = [p.strip().strip('"').strip("'") for p in re.findall(r'"[^"]*"|\'[^\']*\'|[^.]+', header) if p.strip()]
+            node = root
+            for part in parts:
+                nxt = node.get(part)
+                if not isinstance(nxt, dict):
+                    nxt = {}
+                    node[part] = nxt
+                node = nxt
+            cur = node
+            continue
+        if "=" in line:
+            k, v = line.split("=", 1)
+            key = k.strip().strip('"').strip("'")
+            if key:
+                cur[key] = _parse_toml_scalar(v)
+    return root
+
+
 def _load_config_doc(path: Path) -> Optional[dict[str, Any]]:
     """Load a JSON or TOML MCP client config file into a dict (or None on error)."""
     try:
@@ -115,10 +208,14 @@ def _load_config_doc(path: Path) -> Optional[dict[str, Any]]:
     except OSError:
         return None
     if path.suffix.lower() == ".toml":
-        if tomllib is None:
-            return None
+        if tomllib is not None:
+            try:
+                doc = tomllib.loads(raw)
+                return doc if isinstance(doc, dict) else None
+            except Exception:
+                return None
         try:
-            doc = tomllib.loads(raw)
+            doc = _parse_toml_fallback(raw)
             return doc if isinstance(doc, dict) else None
         except Exception:
             return None

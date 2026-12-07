@@ -1,31 +1,572 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>argv-guard · Reviewing an MCP fix</title>
-<meta name="description" content="Trace an MCP tool argument into kubectl and inspect how argv-guard verifies the fix.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>argv-guard · Interactive Walkthrough</title>
+<meta name="description" content="Two CLI-generated runs: cross-server Lethal Trifecta detection with audit-workspace and strict patch verification with verify-fix.">
 <style>
-*{box-sizing:border-box}html{color-scheme:light}body{margin:0;background:#f7f6ef;color:#182920;font:17px/1.55 system-ui,sans-serif}main,header,footer{max-width:980px;margin:auto;padding:0 32px}header,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header{border-bottom:1px solid #bcc6b8;min-height:68px}header b,code,pre,.file,th{font-family:ui-monospace,Menlo,monospace}header b{font-size:21px}a,summary{color:#195e3b;text-underline-offset:4px}a:focus-visible,summary:focus-visible{outline:3px solid #ba5a0d;outline-offset:3px}h1,h2,h3,p{margin:0}h1{font:500 clamp(42px,6vw,72px)/1.02 Georgia,serif;letter-spacing:-.045em;max-width:760px;margin:20px 0}h2{font:500 32px/1.15 Georgia,serif;margin:28px 0 12px}h3{font-size:18px;margin:18px 0 8px}.intro{padding:44px 0 30px}.intro p{max-width:65ch}.meta,.file{font-size:14px}.meta{color:#475b4c}.case{border-top:2px solid #415e4b}.code{padding:20px 22px;background:#1c3026;color:#f1f3e9;border-radius:4px;margin:14px 0}.file,.file a{color:#b7d1bc}.code pre{margin-bottom:0}pre,code,th{overflow-wrap:anywhere;white-space:pre-wrap}pre{font-size:15px}.trace{font:14px/1.7 ui-monospace,Menlo,monospace;color:#31553f}details{margin:18px 0}summary{cursor:pointer;font-weight:650;padding:10px 0;width:fit-content}.outcomes{width:100%;border-collapse:collapse;font-size:15px;margin:12px 0}td,th{padding:12px 8px;text-align:left;border-bottom:1px solid #c3ccbf}th{font-size:14px}footer{padding-top:24px;padding-bottom:36px;border-top:1px solid #bcc6b8;font-size:14px}footer a{display:inline-block;padding:8px}section:last-child{margin-bottom:32px}@media(max-width:620px){main,header,footer{padding-left:18px;padding-right:18px}.intro{padding:24px 0}.code{padding:16px}td,th{padding:10px 4px}.outcomes{font-size:14px}header{min-height:58px}}
+  :root {
+    --bg: #0c1017;
+    --surface: #121823;
+    --surface-2: #171f2e;
+    --code-bg: #0a0e14;
+    --border: rgba(226, 232, 240, 0.09);
+    --border-strong: rgba(226, 232, 240, 0.16);
+    --text: #edf1f7;
+    --text-2: #9aa7ba;
+    --muted: #6f7d92;
+    --accent: #38bdf8;
+    --green: #34d399;
+    --green-bg: rgba(52, 211, 153, 0.12);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251, 191, 36, 0.12);
+    --red: #fb7185;
+    --red-bg: rgba(251, 113, 133, 0.12);
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.6 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  a:focus-visible, button:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  code, pre, .mono { font-family: var(--mono); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .shell { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    background: rgba(12, 16, 23, 0.88);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .header-inner {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text);
+  }
+  .brand-tag {
+    font-family: var(--sans);
+    font-weight: 400;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .top-nav { display: flex; align-items: center; gap: 20px; font-size: 13px; }
+  .top-nav a { color: var(--text-2); }
+  .top-nav a:hover { color: var(--text); text-decoration: none; }
+
+  .hero { padding: 40px 0 24px; }
+  .hero h1 {
+    margin: 0 0 12px;
+    font-size: clamp(28px, 4vw, 38px);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    max-width: 720px;
+  }
+  .hero p {
+    margin: 0;
+    color: var(--text-2);
+    max-width: 68ch;
+    font-size: 15px;
+  }
+
+  .tabs {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    margin-top: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .tab {
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    font: 500 13px/1 var(--sans);
+    padding: 8px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .tab:hover { color: var(--text); }
+  .tab[aria-selected="true"] {
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+
+  main { padding-bottom: 56px; }
+  .run {
+    margin-top: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .run[hidden] { display: none; }
+  .run-head {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .run-kicker {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .run-head h2 {
+    margin: 0 0 4px;
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .run-head p { margin: 0; color: var(--text-2); font-size: 14px; max-width: 62ch; }
+  .badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid var(--border-strong);
+    color: var(--text-2);
+    background: var(--surface-2);
+  }
+  .pill.fail { color: var(--red); background: var(--red-bg); border-color: rgba(251, 113, 133, 0.28); }
+  .pill.warn { color: var(--amber); background: var(--amber-bg); border-color: rgba(251, 191, 36, 0.28); }
+  .pill.pass { color: var(--green); background: var(--green-bg); border-color: rgba(52, 211, 153, 0.28); }
+
+  .cmd-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 24px;
+    background: var(--code-bg);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text);
+    overflow-x: auto;
+  }
+  .cmd-bar code { white-space: nowrap; }
+  .cmd-prompt { color: var(--muted); user-select: none; margin-right: 8px; }
+  .copy-btn {
+    flex-shrink: 0;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text-2);
+    font: 500 12px/1 var(--sans);
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: color 140ms ease, border-color 140ms ease;
+  }
+  .copy-btn:hover { color: var(--text); border-color: var(--accent); }
+
+  .run-body { padding: 24px; display: grid; gap: 20px; }
+
+  /* Run 1: Workspace flow */
+  .chain-grid {
+    display: grid;
+    grid-template-columns: 1fr 28px 1fr 28px 1fr;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .node {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .node-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .node-name { font-family: var(--mono); font-size: 14px; font-weight: 600; }
+  .grade-chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(148, 163, 184, 0.14);
+    color: var(--text-2);
+  }
+  .axis-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    width: fit-content;
+  }
+  .axis-untrusted { background: var(--amber-bg); color: var(--amber); }
+  .axis-private { background: rgba(56, 189, 248, 0.12); color: var(--accent); }
+  .axis-egress { background: var(--red-bg); color: var(--red); }
+  .node-cmd { font-family: var(--mono); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+  .arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 16px;
+  }
+
+  .callout {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--red);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 14px;
+    color: var(--text-2);
+  }
+  .callout strong { color: var(--text); font-weight: 500; }
+
+  .mit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .mit-list li {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13.5px;
+    color: var(--text-2);
+  }
+  .prio {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .prio-high { background: var(--red-bg); color: var(--red); }
+  .prio-medium { background: var(--amber-bg); color: var(--amber); }
+
+  /* Run 2: Verify-fix */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .stat {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .stat-value { font-family: var(--mono); font-size: 22px; font-weight: 500; }
+  .stat-value.green { color: var(--green); }
+  .stat-value.red { color: var(--red); }
+  .stat-value.amber { color: var(--amber); }
+
+  .diff-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .code-box {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .code-head {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .code-box pre {
+    margin: 0;
+    padding: 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-x: auto;
+    color: var(--text);
+  }
+  .trace-box {
+    padding: 12px 14px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+    overflow-x: auto;
+  }
+  .reason-line { font-size: 14px; color: var(--text-2); margin: 0; }
+  .reason-line strong { color: var(--text); font-weight: 500; }
+
+  table.outcomes {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  table.outcomes th, table.outcomes td {
+    padding: 12px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  table.outcomes th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  table.outcomes td.handler { font-family: var(--mono); color: var(--text); font-size: 13px; }
+  table.outcomes tbody tr:last-child td { border-bottom: 0; }
+  .dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 7px;
+    vertical-align: middle;
+  }
+  .dot-fixed { background: var(--green); }
+  .dot-remaining { background: var(--red); }
+  .dot-vanished { background: var(--amber); }
+
+  details {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+  summary {
+    cursor: pointer;
+    padding: 12px 16px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text);
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font-family: var(--mono); color: var(--muted); }
+  details[open] summary::after { content: "-"; }
+  details .code-box { border: 0; border-top: 1px solid var(--border); border-radius: 0; }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 20px 0 36px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .footer-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
+
+  @media (max-width: 780px) {
+    .chain-grid { grid-template-columns: 1fr; }
+    .arrow { transform: rotate(90deg); height: 20px; }
+    .diff-grid { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .brand-tag { display: none; }
+  }
 </style>
-</head><body>
-<header><b>argv-guard</b><span>Static analysis for MCP tools</span></header>
-<main>
-<section class="intro"><div class="meta">TypeScript &nbsp;/&nbsp; kubectl &nbsp;/&nbsp; CWE-88</div>
-<h1>When a name becomes a command option.</h1>
-<p>An MCP tool accepts a resource name and passes it to <code>kubectl get</code>. Follow the argument through a bundled test case, then inspect what the analyzer can verify after a code change.</p></section>
-<section class="case" aria-labelledby="finding"><h2 id="finding">Follow the argument</h2>
-<div class="code"><div class="file">Before · <a href="before-handlers.txt">$site</a></div><pre>$original</pre></div>
-<p><code>input.name</code> occupies a positional slot. A leading dash lets the command interpret that value as an option. Passing an argument array still leaves this decision to kubectl.</p>
-<h3>Path recorded by the analyzer</h3><p class="trace">$path</p>
-<details id="fix"><summary>Inspect the fix and verification results</summary>
-<div class="code"><div class="file">After · <a href="after-handlers.txt">handlers.ts:$after_line</a></div><pre>$changed</pre></div>
-<p>The handler now delegates to a validating wrapper. argv-guard reads its policy and compares it with the options covered by its kubectl rule.</p>
-<details><summary>Read the wrapper source</summary><div class="code"><div class="file">after/guard.ts</div><pre>$guard</pre></div></details>
-<h3>Why this finding was cleared</h3><p>$reason</p>
-<h2>What changed across the fixture?</h2><p>$before_count findings before the edit, $after_count after. The comparison tracks each handler separately.</p>
-<table class="outcomes"><thead><tr><th>Handler</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody>$rows</tbody></table></details></section>
-<section><details><summary>Reproduce locally</summary><p>From an argv-guard checkout with Python 3.10+ and Node.js installed, run:</p><div class="code"><pre>npm ci --prefix tsjs
-python3 -m argvguard.cli verify-fix tests/fixtures/verifyfix/before tests/fixtures/verifyfix/after
-python3 -m argvguard.cli ui</pre></div><p>In the local web console, open <b>Verify fix</b> and enter the same two directories.</p></details></section>
-</main><footer><span>Reports from the bundled fixture</span><nav aria-label="JSON reports"><a href="before.json">Before</a><a href="after.json">After</a><a href="comparison.json">Comparison</a></nav></footer>
-</body></html>
+</head>
+<body>
+<header>
+  <div class="shell header-inner">
+    <div class="brand">argv-guard <span class="brand-tag">Offline MCP security analysis</span></div>
+    <nav class="top-nav" aria-label="Primary">
+      <a href="../security-index/">Security Index</a>
+      <a href="../security-index/verified-fixes.html">Verified Fixes</a>
+      <a href="https://github.com/vldvr/argv-guard-mcp">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<div class="shell">
+  <section class="hero">
+    <h1>Two checks reviewers do not have to run by hand</h1>
+    <p>Both runs below are generated directly from <code>argv-guard</code> CLI JSON reports: first, how three ordinary MCP servers form a cross-server exfiltration chain when connected together; second, how <code>verify-fix --strict</code> separates a verified mitigation from a missed or vanished call site.</p>
+    <div class="tabs" role="tablist" aria-label="Demo runs">
+      <button class="tab" role="tab" aria-selected="true" data-filter="all">Both runs</button>
+      <button class="tab" role="tab" aria-selected="false" data-filter="workspace">1. audit-workspace</button>
+      <button class="tab" role="tab" aria-selected="false" data-filter="verifyfix">2. verify-fix</button>
+    </div>
+  </section>
+
+  <main>
+    <!-- RUN 1: audit-workspace -->
+    <section class="run" data-run="workspace" aria-labelledby="run1-title">
+      <div class="run-head">
+        <div>
+          <div class="run-kicker">Run 1 · Cross-server Lethal Trifecta</div>
+          <h2 id="run1-title">Risk that only appears when servers share one agent</h2>
+          <p>Individually, none of the three servers forms a Lethal Trifecta (<code>$ws_single_trifecta</code> single-server trifectas). Together in one MCP config, they combine untrusted input, private data access, and outbound egress.</p>
+        </div>
+        <div class="badges">
+          <span class="pill fail num">Grade $ws_grade · Score $ws_score</span>
+          <span class="pill warn num">$ws_chain_count cross-server chains</span>
+          <span class="pill">exit $ws_exit_code</span>
+        </div>
+      </div>
+      <div class="cmd-bar">
+        <code><span class="cmd-prompt">$$</span>argv-guard audit-workspace --config scripts/demo/workspace-mcp.json --strict</code>
+        <button class="copy-btn" data-copy="argv-guard audit-workspace --config scripts/demo/workspace-mcp.json --strict">Copy</button>
+      </div>
+      <div class="run-body">
+        <div class="chain-grid">
+          $ws_nodes
+        </div>
+        <div class="callout">
+          <strong>Detected chain:</strong> $ws_primary_chain
+        </div>
+        <div>
+          <div class="run-kicker" style="margin-bottom:8px;">Recommended mitigations from CLI report</div>
+          <ul class="mit-list">$ws_mitigations</ul>
+        </div>
+        <details>
+          <summary>Inspect input config (workspace-mcp.json)</summary>
+          <div class="code-box"><pre>$ws_config_raw</pre></div>
+        </details>
+      </div>
+    </section>
+
+    <!-- RUN 2: verify-fix -->
+    <section class="run" data-run="verifyfix" aria-labelledby="run2-title">
+      <div class="run-head">
+        <div>
+          <div class="run-kicker">Run 2 · Deterministic patch verification (VF-2026-001)</div>
+          <h2 id="run2-title">Proving a fix cleared the flag injection, not just hid it</h2>
+          <p>Three TypeScript MCP handlers pass <code>input.name</code> into <code>kubectl get</code>. After an edit, warnings drop from <span class="num">$before_count</span> to <span class="num">$after_count</span>, but <code>--strict</code> still fails because only one handler has a modeled guard.</p>
+        </div>
+        <div class="badges">
+          <span class="pill fail num">$vf_verdict ($before_count &rarr; $after_count)</span>
+          <span class="pill">exit $vf_exit_code</span>
+        </div>
+      </div>
+      <div class="cmd-bar">
+        <code><span class="cmd-prompt">$$</span>argv-guard verify-fix tests/fixtures/verifyfix/before tests/fixtures/verifyfix/after --strict</code>
+        <button class="copy-btn" data-copy="argv-guard verify-fix tests/fixtures/verifyfix/before tests/fixtures/verifyfix/after --strict">Copy</button>
+      </div>
+      <div class="run-body">
+        <div class="stats">
+          <div class="stat"><div class="stat-label">Before &rarr; After</div><div class="stat-value num">$before_count &rarr; $after_count</div></div>
+          <div class="stat"><div class="stat-label">Verified fixed</div><div class="stat-value green num">$vf_fixed_count</div></div>
+          <div class="stat"><div class="stat-label">Remaining</div><div class="stat-value red num">$vf_remaining_count</div></div>
+          <div class="stat"><div class="stat-label">Vanished (unverified)</div><div class="stat-value amber num">$vf_vanished_count</div></div>
+        </div>
+
+        <div class="diff-grid">
+          <div class="code-box">
+            <div class="code-head"><span>Before · $site</span><a href="before-handlers.txt">raw file</a></div>
+            <pre>$original</pre>
+          </div>
+          <div class="code-box">
+            <div class="code-head"><span>After · handlers.ts:$after_line</span><a href="after-handlers.txt">raw file</a></div>
+            <pre>$changed</pre>
+          </div>
+        </div>
+
+        <div>
+          <div class="run-kicker" style="margin-bottom:6px;">Recorded taint path</div>
+          <div class="trace-box">$path</div>
+        </div>
+
+        <p class="reason-line"><strong>Why <code>get_fixed</code> passed:</strong> $reason</p>
+
+        <table class="outcomes">
+          <thead>
+            <tr><th>Handler</th><th>Outcome</th><th>Evidence</th></tr>
+          </thead>
+          <tbody>$rows</tbody>
+        </table>
+
+        <details>
+          <summary>Read validating wrapper source (after/guard.ts)</summary>
+          <div class="code-box"><pre>$guard</pre></div>
+        </details>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="shell footer-inner">
+    <span>Generated from live CLI JSON reports by <code>python3 scripts/build_demo.py</code></span>
+    <nav class="footer-links" aria-label="Raw JSON reports">
+      <a href="workspace.json">workspace.json</a>
+      <a href="before.json">before.json</a>
+      <a href="after.json">after.json</a>
+      <a href="comparison.json">comparison.json</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+  const tabs = document.querySelectorAll('.tab');
+  const runs = document.querySelectorAll('.run');
+  tabs.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.filter;
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t === btn)));
+      runs.forEach((sec) => {
+        sec.hidden = target !== 'all' && sec.dataset.run !== target;
+      });
+    });
+  });
+  document.querySelectorAll('.copy-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const text = btn.dataset.copy || '';
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = btn.textContent;
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = orig; }, 1400);
+      } catch (_) {}
+    });
+  });
+</script>
+</body>
+</html>

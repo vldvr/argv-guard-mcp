@@ -135,3 +135,23 @@ def test_slug_matching_respects_language(tmp_path: Path):
     ids = {s["id"] for s in payload["servers"]}
     assert "unity-mcp-cs" in ids
     assert "unity-mcp-py" not in ids
+
+
+def test_verified_fixes_json_matches_live_cli_output():
+    """CI drift guard: published verified-fixes.json must match live `verify-fix --strict --format json`."""
+    repo_root = Path(__file__).resolve().parents[1]
+    published_path = repo_root / "docs" / "security-index" / "verified-fixes.json"
+    published = json.loads(published_path.read_text(encoding="utf-8"))
+    live = security_index.generate_verified_fixes_from_cli(repo_root)
+    assert published == live, (
+        "docs/security-index/verified-fixes.json drifted from CLI output; "
+        "re-run `python3 scripts/build_security_index.py`"
+    )
+    by_id = {row["id"]: row for row in live}
+    assert by_id["VF-2026-001"]["verdict"] == "FAIL"
+    assert by_id["VF-2026-001"]["exit_code"] == 1
+    assert (by_id["VF-2026-001"]["before_findings"], by_id["VF-2026-001"]["after_findings"]) == (3, 1)
+    assert by_id["VF-2026-002"]["verdict"] == "PASS"
+    assert by_id["VF-2026-002"]["exit_code"] == 0
+    assert by_id["VF-2026-003"]["verdict"] == "PASS"
+    assert by_id["VF-2026-003"]["exit_code"] == 0

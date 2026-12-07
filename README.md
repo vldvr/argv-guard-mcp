@@ -18,23 +18,31 @@ Supports **Python, TypeScript/JavaScript, Go, Rust, C#/.NET, and Java/Kotlin** a
 ```sh
 pip install argv-guard                           # zero-dependency core (optional: pip install 'argv-guard[treesitter]')
 
-# 1. Protect your local Cursor / Claude Desktop / VS Code / Claude Code MCP servers in one command
-argv-guard wrap --probe
-
-# 2. Audit all connected MCP servers together for cross-server Lethal Trifecta exfiltration chains
+# 1. Audit all connected MCP servers together for cross-server Lethal Trifecta exfiltration chains
 argv-guard audit-workspace --format markdown
 
-# 3. Scan an MCP server repo with deterministic auto-fix previews (or SARIF 2.1.0 fixes for GitHub/VS Code)
-argv-guard scan path/to/project --reachable-only --check-prompts --suggest-fix
+# 2. Prove a security patch actually eliminates the flagged attack path in CI
+argv-guard verify-fix tests/fixtures/verifyfix/before tests/fixtures/verifyfix/after --strict
 
-# 4. Prove a security patch actually eliminates the flagged attack path in CI
-argv-guard verify-fix path/to/before path/to/after --strict
+# 3. Preview runtime firewall wrapping without modifying configs or launching servers
+argv-guard wrap --dry-run
+#    Apply wrapping in place and pin live tools/list schemas (launches matching stdio servers):
+argv-guard wrap --probe
+
+# 4. Scan an MCP server repo with deterministic auto-fix previews (or SARIF 2.1.0 fixes for GitHub/VS Code)
+argv-guard scan path/to/project --reachable-only --check-prompts --suggest-fix
 
 # 5. Generate an SVG security grade badge for your MCP server README
 argv-guard badge path/to/project -o badge.svg --markdown
 ```
 
-Open `docs/demo/index.html` in a browser from a local checkout. The case follows a TypeScript parameter into `kubectl get` and explains three outcomes after an edit. Expand the fix to read the wrapper and inspect the generated reports. Rebuild the walkthrough with `npm ci --prefix tsjs` and `python3 scripts/build_demo.py`.
+> **Note on `wrap` and TOML configs (Codex):** `argv-guard wrap --dry-run` is read-only and never launches servers or edits files, whereas `wrap --probe` spawns matching stdio servers to pin `tools/list` schemas and rewrites JSON client configs (`Cursor`, `Claude Desktop`, `Claude Code`, `VS Code`). For Codex `~/.codex/config.toml`, `argv-guard status` and `argv-guard audit-workspace` discover and inspect all `[mcp_servers.*]` entries, while `argv-guard wrap` intentionally skips `.toml` files with a warning and exits `0` rather than rewriting TOML in place.
+
+Open [docs/demo/index.html](docs/demo/index.html) (or the [live interactive walkthrough](https://vldvr.github.io/argv-guard-mcp/demo/)) to inspect **two short runs** generated directly from CLI JSON reports:
+1. **`audit-workspace` (Cross-Server Lethal Trifecta):** how connecting three individually normal MCP servers (`filesystem`, `fetch`, `github`) creates a private-data + untrusted-input + outbound-exfiltration chain.
+2. **`verify-fix` (Deterministic Patch Verification):** tracing a TypeScript parameter into `kubectl get` and separating three post-patch outcomes (`Fixed`, `Remaining`, `Vanished`) under `--strict`.
+
+Rebuild the walkthrough with `npm ci --prefix tsjs` and `python3 scripts/build_demo.py`.
 
 ![Interactive walkthrough showing a handler, its argument path and the result of checking the fix](docs/demo-preview.png)
 

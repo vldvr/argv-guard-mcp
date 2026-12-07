@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "postgres-readonly": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-postgres", "postgresql://readonly@db.internal/app"]
+    },
+    "rss-reader": {
+      "command": "uvx",
+      "args": ["mcp-server-rss"]
+    },
+    "webhook-publish": {
+      "command": "npx",
+      "args": ["-y", "@internal/mcp-webhook-publish"]
+    }
+  }
+}

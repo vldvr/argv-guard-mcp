@@ -194,3 +194,28 @@ def test_discover_global_claude_json_and_codex_toml(tmp_path: Path):
     wres = wrap_config(by_client["codex"])
     assert wres.changed is False
     assert any("TOML" in w for w in wres.warnings)
+
+
+def test_codex_toml_fallback_without_tomllib(tmp_path: Path, monkeypatch):
+    """Python 3.10 zero-dep fallback parses Codex [mcp_servers.*] even when tomllib is None."""
+    from argvguard.runtime import wrap as wrap_mod
+
+    monkeypatch.setattr(wrap_mod, "tomllib", None)
+    codex_cfg = tmp_path / "config.toml"
+    codex_cfg.write_text(
+        '# Codex MCP config\n'
+        '[mcp_servers.node_repl]\n'
+        'command = "/usr/local/bin/node_repl"\n'
+        'args = ["--port", "3000"] # inline comment\n'
+        '[mcp_servers.node_repl.env]\n'
+        'NODE_ENV = "production"\n',
+        encoding="utf-8",
+    )
+    cfgs = discover_client_configs(explicit_config=codex_cfg)
+    assert len(cfgs) == 1
+    assert cfgs[0].root_key == "mcp_servers"
+    statuses = inspect_configs(cfgs)
+    assert len(statuses) == 1
+    assert statuses[0].name == "node_repl"
+    assert statuses[0].command == "/usr/local/bin/node_repl"
+    assert statuses[0].args == ["--port", "3000"]

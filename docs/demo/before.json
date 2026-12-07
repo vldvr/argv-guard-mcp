@@ -30,6 +30,7 @@
       ],
       "suggested_fix": "insert '--' before the user-controlled argument so kubectl stops parsing it as an option (kubectl honors -- to stop option parsing for most subcommands)",
       "cwe": "CWE-88",
+      "scope": "server",
       "is_mcp_tool": true,
       "tool_reachable": true,
       "reach_grade": "",
@@ -61,6 +62,7 @@
       ],
       "suggested_fix": "insert '--' before the user-controlled argument so kubectl stops parsing it as an option (kubectl honors -- to stop option parsing for most subcommands)",
       "cwe": "CWE-88",
+      "scope": "server",
       "is_mcp_tool": true,
       "tool_reachable": true,
       "reach_grade": "",
@@ -92,6 +94,7 @@
       ],
       "suggested_fix": "insert '--' before the user-controlled argument so kubectl stops parsing it as an option (kubectl honors -- to stop option parsing for most subcommands)",
       "cwe": "CWE-88",
+      "scope": "server",
       "is_mcp_tool": true,
       "tool_reachable": true,
       "reach_grade": "",
@@ -127,7 +130,12 @@
     "CWE-22",
     "CWE-918",
     "CWE-200",
-    "CWE-209"
+    "CWE-209",
+    "CWE-306",
+    "CWE-346",
+    "CWE-942",
+    "CWE-89",
+    "CWE-943"
   ],
   "supported_cwes": [
     "CWE-88",
@@ -135,7 +143,12 @@
     "CWE-22",
     "CWE-918",
     "CWE-200",
-    "CWE-209"
+    "CWE-209",
+    "CWE-306",
+    "CWE-346",
+    "CWE-942",
+    "CWE-89",
+    "CWE-943"
   ],
   "reachable_only": false,
   "verify_dynamic": false

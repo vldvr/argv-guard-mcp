@@ -18,7 +18,10 @@ from dataclasses import asdict, dataclass, field
 from datetime import date
 import html
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 from typing import Any, Optional
 
 from .. import __version__
@@ -546,41 +549,151 @@ def render_index_html(payload: dict[str, Any]) -> str:
 """
 
 
-DEFAULT_VERIFIED_FIXES: list[dict[str, Any]] = [
+VERIFIED_FIX_SPECS: list[dict[str, Any]] = [
     {
         "id": "VF-2026-001",
-        "project": "kubectl-mcp-reference (TypeScript)",
+        "project": "kubectl-mcp-reference (TypeScript · 3-outcome partial fix demo)",
         "cwe": "CWE-88",
-        "title": "Argv wrapper allowlist + '--' separator on kubectl positional parameters",
-        "before_findings": 3,
-        "after_findings": 0,
-        "verdict": "FIXED",
-        "repro_command": "argv-guard verify-fix tests/fixtures/verifyfix/before tests/fixtures/verifyfix/after --strict",
-        "patch_summary": "Inserted option-stopping separator and validated leading '-' before invoking child_process.execFileSync.",
-        "verified_date": "2026-12-07",
+        "title": "Argv wrapper denylist on kubectl get (1 fixed, 1 remaining, 1 vanished)",
+        "before": "tests/fixtures/verifyfix/before",
+        "after": "tests/fixtures/verifyfix/after",
+        "cwe_filter": None,
+        "patch_summary": "Demonstrates strict patch verification across 3 handlers: get_fixed is cleared by execFileSyncSafe, get_remaining still reaches kubectl unguarded, and get_vanished loses its sink so --strict fails (exit 1).",
+        "verified_date": "2026-12-08",
     },
     {
         "id": "VF-2026-002",
         "project": "git-mcp-reference (Python)",
         "cwe": "CWE-88",
-        "title": "Inserted '--end-of-options' via `argv-guard scan --apply-fix`",
-        "before_findings": 1,
-        "after_findings": 0,
-        "verdict": "FIXED",
-        "repro_command": "argv-guard scan server.py --apply-fix && argv-guard verify-fix before/ after/ --strict",
-        "patch_summary": "Added `--end-of-options` before branch/ref positional arguments to block `--upload-pack` / `--output` flag injection.",
-        "verified_date": "2026-12-07",
+        "title": "Inserted '--end-of-options' before git clone positional URL",
+        "before": "tests/fixtures/verified_fixes/git_end_of_options/before",
+        "after": "tests/fixtures/verified_fixes/git_end_of_options/after",
+        "cwe_filter": None,
+        "patch_summary": "Added `--end-of-options` before the positional repository URL to block `--upload-pack` / `--config` flag injection.",
+        "verified_date": "2026-12-08",
     },
     {
         "id": "VF-2026-003",
         "project": "archive-mcp-reference (Python)",
         "cwe": "CWE-22",
-        "title": "Path confinement (`is_relative_to`) and `tarfile.extractall(filter='data')`",
-        "before_findings": 2,
+        "title": "Path confinement (`is_relative_to`) on workspace file reads",
+        "before": "tests/fixtures/verified_fixes/archive_path_confinement/before",
+        "after": "tests/fixtures/verified_fixes/archive_path_confinement/after",
+        "cwe_filter": "CWE-22",
+        "patch_summary": "Resolved paths against a fixed workspace root with `is_relative_to(BASE_DIR)` and enabled PEP 706 `filter='data'` on tar extraction.",
+        "verified_date": "2026-12-08",
+    },
+]
+
+
+def generate_verified_fixes_from_cli(
+    repo_root: Path,
+    specs: Optional[list[dict[str, Any]]] = None,
+) -> list[dict[str, Any]]:
+    """Run `argv-guard verify-fix --strict --format json` for each spec and build records."""
+    records: list[dict[str, Any]] = []
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(repo_root)
+    for spec in (specs if specs is not None else VERIFIED_FIX_SPECS):
+        before = str(spec["before"])
+        after = str(spec["after"])
+        cwe_filter = spec.get("cwe_filter")
+        cmd = [sys.executable, "-m", "argvguard.cli", "verify-fix", before, after]
+        repro_parts = ["argv-guard", "verify-fix", before, after]
+        if cwe_filter:
+            cmd.extend(["--cwe", str(cwe_filter)])
+            repro_parts.extend(["--cwe", str(cwe_filter)])
+        cmd.extend(["--strict", "--format", "json"])
+        repro_parts.append("--strict")
+
+        proc = subprocess.run(
+            cmd,
+            cwd=str(repo_root),
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if not proc.stdout.strip():
+            raise RuntimeError(
+                f"verify-fix produced no JSON for {spec['id']} (exit {proc.returncode}): {proc.stderr.strip()}"
+            )
+        report = json.loads(proc.stdout)
+        summary = report.get("summary") or {}
+        records.append({
+            "id": spec["id"],
+            "project": spec["project"],
+            "cwe": spec["cwe"],
+            "title": spec["title"],
+            "before_findings": int(summary.get("before_findings", 0)),
+            "after_findings": int(summary.get("after_findings", 0)),
+            "fixed": int(summary.get("fixed", 0)),
+            "remaining": int(summary.get("remaining", 0)),
+            "vanished": int(summary.get("vanished", 0)),
+            "unproven": int(summary.get("unproven", 0)),
+            "new": int(summary.get("new", 0)),
+            "verdict": str(report.get("verdict", "FAIL")),
+            "exit_code": int(proc.returncode),
+            "repro_command": " ".join(repro_parts),
+            "patch_summary": spec["patch_summary"],
+            "verified_date": spec.get("verified_date", date.today().isoformat()),
+        })
+    return records
+
+
+DEFAULT_VERIFIED_FIXES: list[dict[str, Any]] = [
+    {
+        "id": "VF-2026-001",
+        "project": "kubectl-mcp-reference (TypeScript · 3-outcome partial fix demo)",
+        "cwe": "CWE-88",
+        "title": "Argv wrapper denylist on kubectl get (1 fixed, 1 remaining, 1 vanished)",
+        "before_findings": 3,
+        "after_findings": 1,
+        "fixed": 1,
+        "remaining": 1,
+        "vanished": 1,
+        "unproven": 0,
+        "new": 0,
+        "verdict": "FAIL",
+        "exit_code": 1,
+        "repro_command": "argv-guard verify-fix tests/fixtures/verifyfix/before tests/fixtures/verifyfix/after --strict",
+        "patch_summary": "Demonstrates strict patch verification across 3 handlers: get_fixed is cleared by execFileSyncSafe, get_remaining still reaches kubectl unguarded, and get_vanished loses its sink so --strict fails (exit 1).",
+        "verified_date": "2026-12-08",
+    },
+    {
+        "id": "VF-2026-002",
+        "project": "git-mcp-reference (Python)",
+        "cwe": "CWE-88",
+        "title": "Inserted '--end-of-options' before git clone positional URL",
+        "before_findings": 1,
         "after_findings": 0,
-        "verdict": "FIXED",
-        "repro_command": "argv-guard verify-fix before/ after/ --cwe CWE-22 --strict",
-        "patch_summary": "Resolved paths against a fixed workspace root and enabled PEP 706 `filter='data'` extraction.",
+        "fixed": 1,
+        "remaining": 0,
+        "vanished": 0,
+        "unproven": 0,
+        "new": 0,
+        "verdict": "PASS",
+        "exit_code": 0,
+        "repro_command": "argv-guard verify-fix tests/fixtures/verified_fixes/git_end_of_options/before tests/fixtures/verified_fixes/git_end_of_options/after --strict",
+        "patch_summary": "Added `--end-of-options` before the positional repository URL to block `--upload-pack` / `--config` flag injection.",
+        "verified_date": "2026-12-08",
+    },
+    {
+        "id": "VF-2026-003",
+        "project": "archive-mcp-reference (Python)",
+        "cwe": "CWE-22",
+        "title": "Path confinement (`is_relative_to`) on workspace file reads",
+        "before_findings": 1,
+        "after_findings": 0,
+        "fixed": 1,
+        "remaining": 0,
+        "vanished": 0,
+        "unproven": 0,
+        "new": 0,
+        "verdict": "PASS",
+        "exit_code": 0,
+        "repro_command": "argv-guard verify-fix tests/fixtures/verified_fixes/archive_path_confinement/before tests/fixtures/verified_fixes/archive_path_confinement/after --cwe CWE-22 --strict",
+        "patch_summary": "Resolved paths against a fixed workspace root with `is_relative_to(BASE_DIR)` and enabled PEP 706 `filter='data'` on tar extraction.",
         "verified_date": "2026-12-08",
     },
 ]
@@ -657,12 +770,27 @@ def render_verified_fixes_html(entries: list[dict[str, Any]]) -> str:
     """Render the standalone `verified-fixes.html` showcase page."""
     rows_html: list[str] = []
     for e in entries:
+        verdict = str(e.get("verdict", "PASS"))
+        is_pass = verdict.upper() in {"PASS", "FIXED"}
+        vcls = "verdict pass" if is_pass else "verdict fail"
+        breakdown_parts = []
+        if "fixed" in e:
+            breakdown_parts.append(f'{e["fixed"]} fixed')
+        if e.get("remaining"):
+            breakdown_parts.append(f'{e["remaining"]} remaining')
+        if e.get("vanished"):
+            breakdown_parts.append(f'{e["vanished"]} vanished')
+        if e.get("unproven"):
+            breakdown_parts.append(f'{e["unproven"]} unproven')
+        if "exit_code" in e:
+            breakdown_parts.append(f'exit {e["exit_code"]}')
+        breakdown = f' · {" · ".join(breakdown_parts)}' if breakdown_parts else ""
         rows_html.append(
             f'<article class="card">'
             f'<div class="top"><div><h3>{html.escape(str(e["title"]))}</h3>'
             f'<div class="meta">{html.escape(str(e["id"]))} · {html.escape(str(e["project"]))} · '
-            f'<span class="pill">{html.escape(str(e["cwe"]))}</span> · Verified {html.escape(str(e.get("verified_date", "")))}</div></div>'
-            f'<span class="verdict">{html.escape(str(e.get("verdict", "FIXED")))} ({e.get("before_findings", 0)} → {e.get("after_findings", 0)})</span></div>'
+            f'<span class="pill">{html.escape(str(e["cwe"]))}</span> · Verified {html.escape(str(e.get("verified_date", "")))}{html.escape(breakdown)}</div></div>'
+            f'<span class="{vcls}">{html.escape(verdict)} ({e.get("before_findings", 0)} → {e.get("after_findings", 0)})</span></div>'
             f'<p>{html.escape(str(e.get("patch_summary", "")))}</p>'
             f'<pre><code>{html.escape(str(e.get("repro_command", "")))}</code></pre>'
             f"</article>"
@@ -675,7 +803,7 @@ def render_verified_fixes_html(entries: list[dict[str, Any]]) -> str:
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Verified Fixes — Public MCP Security Index (argv-guard)</title>
   <style>
-    :root {{ --bg:#0b0f17; --card:#121826; --border:#1f2937; --text:#e5e7eb; --muted:#9ca3af; --green:#22c55e; --accent:#38bdf8; }}
+    :root {{ --bg:#0b0f17; --card:#121826; --border:#1f2937; --text:#e5e7eb; --muted:#9ca3af; --green:#22c55e; --amber:#f59e0b; --accent:#38bdf8; }}
     * {{ box-sizing:border-box; }}
     body {{ margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }}
     main {{ max-width:960px; margin:0 auto; padding:32px 20px 64px; }}
@@ -687,7 +815,9 @@ def render_verified_fixes_html(entries: list[dict[str, Any]]) -> str:
     h3 {{ margin:0 0 6px; font-size:17px; }}
     .meta {{ color:var(--muted); font-size:13px; }}
     .pill {{ background:#1e293b; padding:2px 8px; border-radius:999px; color:#f8fafc; font-size:12px; }}
-    .verdict {{ background:rgba(34,197,94,.15); color:var(--green); border:1px solid rgba(34,197,94,.35); padding:4px 10px; border-radius:999px; font-weight:600; font-size:12px; }}
+    .verdict {{ padding:4px 10px; border-radius:999px; font-weight:600; font-size:12px; }}
+    .verdict.pass {{ background:rgba(34,197,94,.15); color:var(--green); border:1px solid rgba(34,197,94,.35); }}
+    .verdict.fail {{ background:rgba(245,158,11,.15); color:var(--amber); border:1px solid rgba(245,158,11,.35); }}
     pre {{ background:#090d14; border:1px solid var(--border); border-radius:8px; padding:10px 12px; overflow-x:auto; font-size:12px; }}
   </style>
 </head>
@@ -695,11 +825,12 @@ def render_verified_fixes_html(entries: list[dict[str, Any]]) -> str:
 <main>
   <div class="nav">
     <a href="./index.html">← Back to MCP Security Index</a>
+    <a href="../demo/">Interactive Case Study</a>
     <a href="https://github.com/vldvr/argv-guard-mcp/issues/new?template=rescan-after-fix.yml">Request Rescan After Fix</a>
     <a href="https://github.com/vldvr/argv-guard-mcp/issues/new?template=dispute-fp.yml">Dispute False Positive</a>
   </div>
   <h1>Verified MCP Security Fixes</h1>
-  <p style="color:var(--muted)">Every patch listed below has been deterministically verified using <code>argv-guard verify-fix --strict</code> (confirming the sink still exists and is now protected by a modeled guard).</p>
+  <p style="color:var(--muted)">Every card below is generated directly from the JSON output of <code>argv-guard verify-fix --strict --format json</code> in CI so the showcase and CLI always report the exact same verdict and counts.</p>
   {cards}
 </main>
 </body>
@@ -716,6 +847,7 @@ def write_security_index(
     disclosed_ids: Optional[set[str]] = None,
     redact_undisclosed: bool = True,
     verified_fix_records: Optional[list[dict[str, Any]]] = None,
+    repo_root: Optional[Path] = None,
 ) -> dict[str, Any]:
     """Generate Security Index v2 (`data.json`, `index.html`, `history.json`, `badges/`, `verified-fixes.html`)."""
     payload = build_index_payload(
@@ -728,7 +860,12 @@ def write_security_index(
     out_dir.mkdir(parents=True, exist_ok=True)
     history = _update_history(out_dir, payload)
     badges_written = _generate_badges(out_dir, payload)
-    vf_records = verified_fix_records if verified_fix_records is not None else list(DEFAULT_VERIFIED_FIXES)
+    if verified_fix_records is not None:
+        vf_records = verified_fix_records
+    elif repo_root is not None:
+        vf_records = generate_verified_fixes_from_cli(repo_root)
+    else:
+        vf_records = list(DEFAULT_VERIFIED_FIXES)
     (out_dir / "verified-fixes.json").write_text(json.dumps(vf_records, indent=2) + "\n", encoding="utf-8")
     (out_dir / "verified-fixes.html").write_text(render_verified_fixes_html(vf_records), encoding="utf-8")
 

@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "configs_analyzed": [
+    "scripts/demo/workspace-mcp.json"
+  ],
+  "summary": {
+    "server_count": 3,
+    "wrapped_count": 0,
+    "workspace_axes": [
+      "exfiltration_mutation",
+      "private_data",
+      "untrusted_input"
+    ],
+    "cross_server_trifecta": true,
+    "single_server_trifecta_count": 0,
+    "chain_count": 2,
+    "score": 100,
+    "grade": "F"
+  },
+  "servers": [
+    {
+      "name": "postgres-readonly",
+      "client": "custom",
+      "config_path": "scripts/demo/workspace-mcp.json",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-postgres",
+        "postgresql://readonly@db.internal/app"
+      ],
+      "wrapped": false,
+      "trifecta_guard": false,
+      "policy_read_only": false,
+      "evidence_source": "heuristic",
+      "axes": [
+        "private_data"
+      ],
+      "tool_count": 0,
+      "individual_grade": "B",
+      "signals": [
+        "server hint 'postgres-readonly' -> private_data"
+      ]
+    },
+    {
+      "name": "rss-reader",
+      "client": "custom",
+      "config_path": "scripts/demo/workspace-mcp.json",
+      "command": "uvx",
+      "args": [
+        "mcp-server-rss"
+      ],
+      "wrapped": false,
+      "trifecta_guard": false,
+      "policy_read_only": false,
+      "evidence_source": "heuristic",
+      "axes": [
+        "untrusted_input"
+      ],
+      "tool_count": 0,
+      "individual_grade": "B",
+      "signals": [
+        "server hint 'rss-reader' -> untrusted_input"
+      ]
+    },
+    {
+      "name": "webhook-publish",
+      "client": "custom",
+      "config_path": "scripts/demo/workspace-mcp.json",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@internal/mcp-webhook-publish"
+      ],
+      "wrapped": false,
+      "trifecta_guard": false,
+      "policy_read_only": false,
+      "evidence_source": "heuristic",
+      "axes": [
+        "exfiltration_mutation",
+        "untrusted_input"
+      ],
+      "tool_count": 0,
+      "individual_grade": "C",
+      "signals": [
+        "server hint 'webhook-publish' -> untrusted_input",
+        "server hint 'webhook-publish' -> exfiltration_mutation"
+      ]
+    }
+  ],
+  "chains": [
+    {
+      "private_server": "postgres-readonly",
+      "untrusted_server": "rss-reader",
+      "egress_server": "webhook-publish",
+      "cross_server": true,
+      "summary": "Untrusted content from 'rss-reader' can hijack the agent to read private data via 'postgres-readonly' and exfiltrate/mutate via 'webhook-publish'"
+    },
+    {
+      "private_server": "postgres-readonly",
+      "untrusted_server": "webhook-publish",
+      "egress_server": "webhook-publish",
+      "cross_server": true,
+      "summary": "Untrusted content from 'webhook-publish' can hijack the agent to read private data via 'postgres-readonly' and exfiltrate/mutate via 'webhook-publish'"
+    }
+  ],
+  "mitigations": [
+    {
+      "priority": "high",
+      "category": "profile_separation",
+      "servers": [
+        "postgres-readonly",
+        "rss-reader",
+        "webhook-publish"
+      ],
+      "action": "Separate untrusted-input server(s) (rss-reader, webhook-publish) from private-data server(s) (postgres-readonly) into distinct client/project profiles so they cannot run in the same agent session."
+    },
+    {
+      "priority": "high",
+      "category": "wrap_proxy",
+      "servers": [
+        "webhook-publish"
+      ],
+      "action": "Wrap egress/mutation server(s) (webhook-publish) with `argv-guard wrap` to enforce `--trifecta-guard`, `--schema-lock`, and Policy-as-Code."
+    }
+  ],
+  "mermaid": "flowchart LR\n    S1[\"postgres-readonly (B: private_data)\"]\n    S2[\"rss-reader (B: untrusted_input)\"]\n    S3[\"webhook-publish (C: exfiltration_mutation, untrusted_input)\"]\n    S2 -->|\"untrusted input\"| S1\n    S1 -->|\"private data egress\"| S3\n    S3 -->|\"untrusted input\"| S1",
+  "warnings": []
+}

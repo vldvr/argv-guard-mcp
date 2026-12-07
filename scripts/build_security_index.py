@@ -35,6 +35,7 @@ def main(argv: list[str] | None = None) -> int:
         corpus_path=Path(args.corpus),
         benchmark_json_path=bench_path if bench_path.is_file() else None,
         out_dir=Path(args.out_dir),
+        repo_root=ROOT,
     )
     s = payload["summary"]
     print(
