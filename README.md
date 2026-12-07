@@ -44,7 +44,7 @@ Open [docs/demo/index.html](docs/demo/index.html) (or the [live interactive walk
 
 Rebuild the walkthrough with `npm ci --prefix tsjs` and `python3 scripts/build_demo.py`.
 
-![Interactive walkthrough showing a handler, its argument path and the result of checking the fix](docs/demo-preview.png)
+![Interactive walkthrough showing cross-server Lethal Trifecta detection (audit-workspace) and strict patch verification (verify-fix)](docs/demo-preview.png)
 
 The analyzer reads source code. Its conclusions depend on recognized calls, guards and options in the knowledge base. A finding identifies code to review. Runtime exploitability requires separate evidence.
 
