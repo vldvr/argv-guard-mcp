@@ -38,7 +38,8 @@ from .static.base import SUPPORTED_CWES, normalize_cwes
 from .static.python_backend import scan_files as scan_python_files
 
 _SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".tox", "dist", "build", "vendor", "_vendor", "target", "bin", "obj"}
-_TEST_DIRS = {"tests", "test", "__tests__", "servertest"}
+_TEST_DIRS = {"tests", "test", "__tests__", "servertest", "testdata", "test-data", "__fixtures__"}
+_ALL_EXT = frozenset({".py", ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".go", ".rs", ".cs", ".java", ".kt"})
 _PY_EXT = {".py"}
 _TS_EXT = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
 _GO_EXT = {".go"}
@@ -72,17 +73,24 @@ def _iter_files(root: Path, include_tests: bool = False,
     if root.is_file():
         yield root
         return
-    for p in root.rglob("*"):
-        if p.suffix not in (_PY_EXT | _TS_EXT | _GO_EXT | _RS_EXT | _CS_EXT | _JVM_EXT) or not p.is_file():
-            continue
-        rel = p.relative_to(root)
-        if any(part in _SKIP_DIRS for part in rel.parts[:-1]):
-            continue
-        if not include_tests and _is_test_file(rel):
-            continue
-        if ignore_paths and config_mod.matches_ignore_path(rel, ignore_paths):
-            continue
-        yield p
+    import os
+    skip = _SKIP_DIRS if include_tests else (_SKIP_DIRS | _TEST_DIRS)
+    root_str = str(root)
+    for dirpath, dirnames, filenames in os.walk(root_str):
+        # Prune skipped/test directories in-place so os.walk never descends into
+        # .git, node_modules, target, vendor, or test trees.
+        dirnames[:] = sorted(d for d in dirnames if d not in skip)
+        for fname in sorted(filenames):
+            dot = fname.rfind(".")
+            if dot == -1 or fname[dot:] not in _ALL_EXT:
+                continue
+            p = Path(dirpath) / fname
+            rel = p.relative_to(root)
+            if not include_tests and _is_test_file(rel):
+                continue
+            if ignore_paths and config_mod.matches_ignore_path(rel, ignore_paths):
+                continue
+            yield p
 
 
 def _is_reachable(cand) -> bool:

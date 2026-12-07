@@ -1,0 +1,25 @@
+# argv-guard proxy policy preset: Read-Only Database MCP Server
+# Use with Postgres, SQLite, MySQL, ClickHouse, or DuckDB MCP servers.
+#
+# Example:
+#   argv-guard proxy --mode block --policy docs/policies/read-only-db.yaml \
+#     --schema-lock mcp-schemas.lock.json -- npx -y @modelcontextprotocol/server-postgres "$DATABASE_URL"
+
+read_only: true
+block_private_ips: true
+trifecta_guard: true
+
+# Deny tools that explicitly mutate schema or data
+denied_tools:
+  - execute_write
+  - run_migration
+  - drop_table
+  - truncate_table
+
+# Extra CLI flags to block if the server wraps psql/sqlite3/mysql binaries
+denied_flags:
+  - --command
+  - --file
+  - -c
+  - -f
+  - --init

@@ -1,0 +1,28 @@
+# argv-guard proxy policy preset: Workspace-Confined Filesystem & Git MCP Server
+# Confines file arguments to the current workspace and blocks dangerous Git/CLI flags.
+#
+# Example:
+#   argv-guard proxy --mode block --policy docs/policies/workspace-fs.yaml \
+#     --schema-lock mcp-schemas.lock.json --trifecta-guard \
+#     -- npx -y @modelcontextprotocol/server-filesystem /path/to/workspace
+
+read_only: false
+block_private_ips: true
+trifecta_guard: true
+
+# Replace with your actual project workspace directory
+allowed_paths:
+  - ./
+  - /workspace
+
+# Block dangerous Git / ripgrep / tar / curl flags at runtime
+denied_flags:
+  - --upload-pack
+  - --receive-pack
+  - --exec
+  - --pre
+  - --pre-glob
+  - --checkpoint-action
+  - --kubeconfig
+  - --output
+  - --config

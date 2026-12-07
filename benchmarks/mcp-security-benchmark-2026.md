@@ -1,9 +1,9 @@
 # Public MCP Security Benchmark (2026)
 
 **Date:** 2026-12-07  
-**Analyzer:** `argv-guard` v3.0.0 (Python + TypeScript/JavaScript + Go + Rust + C#/.NET + Java/Kotlin · 12 CWE classes · `--reachable-only --check-prompts`)  
+**Analyzer:** `argv-guard` v3.1.0 (Python + TypeScript/JavaScript + Go + Rust + C#/.NET + Java/Kotlin · 12 CWE classes · `--reachable-only --check-prompts`)  
 **Corpus Manifest:** `205` public MCP servers in [corpus.jsonl](corpus.jsonl)  
-**Live Scan Snapshot:** `73` locally cached repositories (`15,781` source files, `0` parse errors, `303.87s` cold wall-clock / `19.26ms` per file)
+**Live Scan Snapshot:** `166` locally cached repositories (`44,469` source files, `0` parse errors, `482.0s` cold wall-clock / `10.84ms` per file)
 
 ---
 
@@ -28,30 +28,35 @@
 
 | Language | Repos Scanned | Source Files | Reachable Findings |
 | --- | ---: | ---: | ---: |
-| `go` | `16` | `1,864` | `34` |
-| `python` | `23` | `3,528` | `123` |
-| `typescript` | `34` | `10,389` | `52` |
-| **Total** | **`73`** | **`15,781`** | **`209`** |
+| `csharp` | `5` | `8,677` | `14` |
+| `go` | `41` | `4,315` | `118` |
+| `java` | `7` | `4,842` | `6` |
+| `kotlin` | `3` | `1,461` | `2` |
+| `python` | `41` | `6,270` | `145` |
+| `rust` | `10` | `5,102` | `6` |
+| `typescript` | `59` | `13,802` | `159` |
+| **Total** | **`166`** | **`44,469`** | **`450`** |
 
 ### By Threat Class (CWE)
 
 | Threat Class | Reachable Findings | Share |
 | --- | ---: | ---: |
-| `CWE-22` | `66` | `31.6%` |
-| `CWE-88` | `57` | `27.3%` |
-| `CWE-346` | `41` | `19.6%` |
-| `CWE-918` | `17` | `8.1%` |
-| `CWE-306` | `11` | `5.3%` |
-| `CWE-942` | `8` | `3.8%` |
-| `CWE-78` | `5` | `2.4%` |
-| `CWE-209` | `1` | `0.5%` |
-| `CWE-74` | `1` | `0.5%` |
-| `CWE-89` | `1` | `0.5%` |
-| `CWE-943` | `1` | `0.5%` |
+| `CWE-918` | `172` | `38.2%` |
+| `CWE-22` | `94` | `20.9%` |
+| `CWE-346` | `76` | `16.9%` |
+| `CWE-88` | `57` | `12.7%` |
+| `CWE-306` | `17` | `3.8%` |
+| `CWE-942` | `15` | `3.3%` |
+| `CWE-78` | `7` | `1.6%` |
+| `CWE-89` | `7` | `1.6%` |
+| `CWE-209` | `2` | `0.4%` |
+| `CWE-200` | `1` | `0.2%` |
+| `CWE-74` | `1` | `0.2%` |
+| `CWE-943` | `1` | `0.2%` |
 
 ---
 
-## 3. Version Dynamics (`v1.0` → `v3.0`)
+## 3. Version Dynamics (`v1.0` → `v3.1`)
 
 | Release | Languages | Threat Classes (CWE) | Corpus Size | Key Precision & Coverage Milestones |
 | --- | --- | --- | ---: | --- |
@@ -60,7 +65,8 @@
 | `v1.2.0` | Python, TS/JS, Go | 11 (+`CWE-306/346/942/89/943`) | `105` | Tier-1 22-repo audit (4,315 files, 0 parse errors), SSRF v2 redirect bypass, 4 FP fixes |
 | `v1.5.0` | Python, TS/JS, Go | 12 (+`CWE-74`) | `105` | Tool Poisoning (`--check-prompts`), Rug-Pull schema diff (`verify-schema`), experimental stdio Runtime Guard (`proxy`) |
 | `v2.0.0` | Python, TS/JS, Go, **Rust** | 12 | `155` | Zero-dependency Rust backend (`rmcp`/`#[tool]`), official `pre-commit` hooks, Marketplace-ready Action, 155-server benchmark |
-| `v3.0.x` | Python, TS/JS, Go, Rust, **C#/.NET**, **Java/Kotlin** | 12 | `205` | 6-language SAST, `.argv-guard.yml` + `init` (>3.2× CWE-346 noise reduction), `audit-surface` (Lethal Trifecta), `proxy` v2 (HTTP/SSE, Policy-as-Code, Schema Pinning), 30-binary CLI KB, Public MCP Security Index |
+| `v3.0.x` | Python, TS/JS, Go, Rust, **C#/.NET**, **Java/Kotlin** | 12 | `205` | 6-language SAST, `.argv-guard.yml` + `init` (>3.2× CWE-346 noise reduction), `audit-surface` (Lethal Trifecta), `proxy` v2, 30-binary CLI KB, Public MCP Security Index |
+| `v3.1.0` | All **6 languages** live-hardened | 12 | `205` | Live field hardening across 150+ repos (all 6 languages), 156× C#/Java/Rust BFS fan-out FP reduction, `os.walk` pruning + parallel TS/JS sharding, 102-case CI regression gate + `audit-surface`/`proxy` v2 gates, client proxy presets |
 
 ---
 
@@ -70,11 +76,12 @@
 | --- | --- | --- | --- | --- | --- |
 | `AG-2026-001` | Git MCP server (`git_pull` / `git_fetch`) | Python | `CWE-88` | Critical | Reported (2026-12-06) |
 | `AG-2026-002` | Ripgrep search MCP server (`executeRipgrep`) | TypeScript | `CWE-88` | Critical | Reported (2026-12-06) |
-| `AG-2026-003` | Kubernetes & Helm MCP server (`kubectl`/`helm`) | Python | `CWE-88` | High | Verified · Pending contact |
+| `AG-2026-003` | Kubernetes & Helm MCP server (`kubectl`/`helm`) | Python | `CWE-88` | High | Reported via email (2026-12-07) |
 | `AG-2026-004` | Kubernetes MCP server (`port-forward`/`k8s_cp`) | Python | `CWE-88`, `CWE-22` | High | Reported via GHSA (2026-12-06) |
 | `AG-2026-005` | HTTP/cURL wrapper MCP server (`executeCurl`) | TypeScript | `CWE-88` | High | Reported via email (2026-12-07) |
 | `AG-2026-006` | Project scaffolding MCP server | Python | `CWE-918`, `CWE-22` | High | Reported via email (2026-12-07) |
 | `AG-2026-007` | Multi-SQL database MCP server (`executeRead` / `classifySql`) | TypeScript | `CWE-89` | High | Reported via email (2026-12-07) |
+| `AG-2026-008` | JDBC database MCP server (`read_query` missing `setReadOnly`) | Java | `CWE-89` | High | Verified · Ready for disclosure |
 
 ---
 
@@ -82,33 +89,33 @@
 
 | Repository | Language | Files | Reachable | CWE Breakdown | Time |
 | --- | --- | ---: | ---: | --- | ---: |
-| `undisclosed-mcp-01` | `python` | `33` | `29` | `CWE-22`: 25, `CWE-306`: 1, `CWE-346`: 1, `CWE-78`: 1, `CWE-918`: 1 | `0.631s` |
-| `undisclosed-mcp-02` | `python` | `172` | `24` | `CWE-22`: 6, `CWE-88`: 18 | `3.099s` |
-| `undisclosed-mcp-03` | `python` | `68` | `22` | `CWE-88`: 22 | `3.594s` |
-| `undisclosed-mcp-04` | `typescript` | `5136` | `15` | `CWE-22`: 3, `CWE-346`: 5, `CWE-89`: 1, `CWE-918`: 6 | `72.575s` |
-| `undisclosed-mcp-05` | `python` | `543` | `11` | `CWE-22`: 4, `CWE-306`: 1, `CWE-346`: 5, `CWE-918`: 1 | `17.2s` |
-| `undisclosed-mcp-06` | `go` | `20` | `11` | `CWE-22`: 11 | `0.024s` |
-| `undisclosed-mcp-07` | `python` | `602` | `9` | `CWE-22`: 2, `CWE-306`: 6, `CWE-346`: 1 | `36.009s` |
-| `undisclosed-mcp-08` | `typescript` | `48` | `9` | `CWE-22`: 2, `CWE-88`: 7 | `0.462s` |
-| `undisclosed-mcp-09` | `python` | `15` | `7` | `CWE-22`: 4, `CWE-88`: 3 | `0.648s` |
-| `undisclosed-mcp-10` | `python` | `590` | `7` | `CWE-346`: 3, `CWE-942`: 4 | `6.617s` |
-| `undisclosed-mcp-11` | `typescript` | `135` | `7` | `CWE-22`: 4, `CWE-346`: 2, `CWE-918`: 1 | `2.142s` |
-| `undisclosed-mcp-12` | `typescript` | `443` | `6` | `CWE-346`: 3, `CWE-918`: 1, `CWE-942`: 2 | `2.082s` |
-| `undisclosed-mcp-13` | `go` | `4` | `5` | `CWE-346`: 2, `CWE-918`: 3 | `0.018s` |
-| `undisclosed-mcp-14` | `python` | `1` | `5` | `CWE-88`: 5 | `0.025s` |
-| `undisclosed-mcp-15` | `go` | `147` | `4` | `CWE-346`: 4 | `0.163s` |
-| `undisclosed-mcp-16` | `go` | `127` | `3` | `CWE-209`: 1, `CWE-918`: 1, `CWE-942`: 1 | `0.511s` |
-| `undisclosed-mcp-17` | `typescript` | `350` | `3` | `CWE-306`: 1, `CWE-346`: 2 | `2.317s` |
-| `undisclosed-mcp-18` | `python` | `4` | `3` | `CWE-346`: 1, `CWE-78`: 2 | `0.014s` |
-| `undisclosed-mcp-19` | `python` | `6` | `2` | `CWE-22`: 2 | `0.104s` |
-| `undisclosed-mcp-20` | `go` | `102` | `2` | `CWE-346`: 1, `CWE-942`: 1 | `0.339s` |
+| `undisclosed-mcp-01` | `typescript` | `132` | `100` | `CWE-22`: 6, `CWE-918`: 94 | `1.558s` |
+| `undisclosed-mcp-02` | `go` | `48` | `41` | `CWE-918`: 41 | `0.075s` |
+| `undisclosed-mcp-03` | `python` | `33` | `29` | `CWE-22`: 25, `CWE-306`: 1, `CWE-346`: 1, `CWE-78`: 1, `CWE-918`: 1 | `0.653s` |
+| `undisclosed-mcp-04` | `python` | `172` | `24` | `CWE-22`: 6, `CWE-88`: 18 | `3.046s` |
+| `undisclosed-mcp-05` | `python` | `68` | `22` | `CWE-88`: 22 | `3.696s` |
+| `undisclosed-mcp-06` | `typescript` | `5136` | `15` | `CWE-22`: 3, `CWE-346`: 5, `CWE-89`: 1, `CWE-918`: 6 | `68.459s` |
+| `undisclosed-mcp-07` | `python` | `1236` | `11` | `CWE-22`: 3, `CWE-346`: 2, `CWE-89`: 1, `CWE-918`: 5 | `34.98s` |
+| `undisclosed-mcp-08` | `python` | `543` | `11` | `CWE-22`: 4, `CWE-306`: 1, `CWE-346`: 5, `CWE-918`: 1 | `18.236s` |
+| `undisclosed-mcp-09` | `go` | `20` | `11` | `CWE-22`: 11 | `0.027s` |
+| `undisclosed-mcp-10` | `go` | `20` | `11` | `CWE-22`: 11 | `0.021s` |
+| `undisclosed-mcp-11` | `csharp` | `460` | `10` | `CWE-200`: 1, `CWE-346`: 4, `CWE-918`: 5 | `1.603s` |
+| `undisclosed-mcp-12` | `python` | `602` | `9` | `CWE-22`: 2, `CWE-306`: 6, `CWE-346`: 1 | `35.621s` |
+| `undisclosed-mcp-13` | `typescript` | `48` | `9` | `CWE-22`: 2, `CWE-88`: 7 | `0.451s` |
+| `undisclosed-mcp-14` | `python` | `15` | `7` | `CWE-22`: 4, `CWE-88`: 3 | `0.643s` |
+| `undisclosed-mcp-15` | `python` | `590` | `7` | `CWE-346`: 3, `CWE-942`: 4 | `6.668s` |
+| `undisclosed-mcp-16` | `typescript` | `135` | `7` | `CWE-22`: 4, `CWE-346`: 2, `CWE-918`: 1 | `2.13s` |
+| `undisclosed-mcp-17` | `rust` | `1590` | `6` | `CWE-22`: 3, `CWE-78`: 2, `CWE-89`: 1 | `8.529s` |
+| `undisclosed-mcp-18` | `typescript` | `443` | `6` | `CWE-346`: 3, `CWE-918`: 1, `CWE-942`: 2 | `1.556s` |
+| `undisclosed-mcp-19` | `go` | `4` | `5` | `CWE-346`: 2, `CWE-918`: 3 | `0.018s` |
+| `undisclosed-mcp-20` | `go` | `4` | `5` | `CWE-346`: 2, `CWE-918`: 3 | `0.017s` |
 
 ---
 
 ## 6. Reproduce This Benchmark
 
 ```sh
-# 1. Run CI regression gate (205-server manifest + 78-case multi-language accuracy + cache speedup)
+# 1. Run CI regression gate (205-server manifest + 102-case 6-language accuracy + audit-surface/proxy v2 + cache speedup)
 python3 scripts/regression_gate.py
 
 # 2. Re-run the full benchmark on locally cached repositories

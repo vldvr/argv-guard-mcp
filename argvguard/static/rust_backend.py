@@ -1253,7 +1253,7 @@ def _compute_rust_crate_reachability(
                     cands = by_mod_fn.get((real_mod, fn_tok))
                     if cands:
                         _add(cands, "resolved" if len(cands) == 1 else "ambiguous")
-                    elif fn_tok in by_name:
+                    elif fn_tok in by_name and len(by_name[fn_tok]) <= 3:
                         cands = by_name[fn_tok]
                         _add(cands, "resolved" if len(cands) == 1 else "ambiguous")
 
@@ -1265,7 +1265,7 @@ def _compute_rust_crate_reachability(
                 same = by_file_fn.get((path, meth))
                 if same:
                     _add(same, "resolved")
-                else:
+                elif len(by_name[meth]) <= 3:
                     cands = by_name[meth]
                     _add(cands, "resolved" if len(cands) == 1 else "ambiguous")
 

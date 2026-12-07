@@ -5,6 +5,28 @@ All notable changes to `argv-guard` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.0] - 2026-12-07
+
+Field hardening across all 6 languages on 166 live public MCP servers (`44,469` files, `0` parse errors), cold-scan performance optimization (`10.84 ms/file`), 102-case CI regression gate, and client proxy guides/presets.
+
+### Added
+- **Expanded Live Multi-Language Benchmark & Security Index (`benchmarks/benchmark-v3.1.json`, `docs/security-index/`):**
+  - Live-scanned **`166`** public MCP repositories (`44,469` source files, `0` parse failures, `10.84 ms/file` cold wall-clock) across all 6 languages (`python: 41`, `typescript: 59`, `go: 41`, `rust: 10`, `java: 7`, `csharp: 5`, `kotlin: 3`).
+  - Confirmed Wave-2 Java vulnerability (`AG-2026-008`, `CWE-89` missing `setReadOnly` in a JDBC MCP server `read_query` handler; anonymized under 90-day disclosure policy).
+- **102-Case 6-Language CI Regression Gate (`scripts/regression_gate.py`):**
+  - Added full Go regression suite (`tests/fixtures/regression_v31_go.go`), prompt-poisoning & SQL Guard v2 suite (`regression_v31_prompts_sql.py`), and HTTP/SSE transport suite (`regression_v31_transport_{vuln,safe}.py`) covering 11 CWE classes at `100.0%` precision / `100.0%` recall (`54` TP / `0` FP / `0` FN + `48` quiet controls).
+  - Added automated platform gates (`5/5`) covering `audit-surface` (Lethal Trifecta) and `proxy` v2 (`CWE-88` blocking, Policy-as-Code, HTTP `Origin`/`Host`/Bearer boundary, runtime `--schema-lock` rug-pull detection, and `SessionTaintTracker`).
+- **Client Proxy Guides & Policy Presets (`docs/proxy-clients.md`, `docs/policies/`):**
+  - Copy-paste `argv-guard proxy` v2 configurations for Claude Desktop, Cursor, Claude Code, and `--http` local HTTP/SSE hardening.
+  - Ready-to-use YAML policy presets: `read-only-db.yaml`, `workspace-fs.yaml`, and `restricted-http.yaml`.
+
+### Changed & Fixed
+- **Cross-File Reachability Precision (`csharp_backend.py`, `java_backend.py`, `rust_backend.py`):**
+  - Bounded receiver-unknown global method-name BFS resolution to specific helpers (`≤ 3` repo-wide definitions), eliminating monorepo-wide reachability fan-out on ubiquitous names (`Run`, `Load`, `Execute`, `save`, `delete`) — cutting noise by `156×` on `dotnet/aspire` (`469 → 3`) and eliminating FPs on `spring-ai` (`17 → 0`) and `langchain4j` (`22 → 0`).
+  - Added Java path-validator helper recognition (`validateAndResolvePath`, `validatePath`, `resolveSafePath`, etc.) in `java_backend.py`.
+- **Cold-Scan Performance (`argvguard/cli.py`, `argvguard/static/tsjs_backend.py`):**
+  - Replaced `Path.rglob("*")` with in-place pruned `os.walk` (skipping `.git`, `node_modules`, `target`, `vendor`, and test/fixture directories before descent) and added 4-worker parallel Node `--batch` sharding for large TS/JS repositories, reducing median cold scan time from `19.26 ms/file` to `10.84 ms/file`.
+
 ## [3.0.1] - 2026-12-07
 
 Release consistency, Security Index deduplication, and benchmark documentation alignment.

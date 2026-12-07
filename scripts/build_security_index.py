@@ -26,7 +26,7 @@ from argvguard.report.security_index import write_security_index  # noqa: E402
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Build the static Public MCP Security Index (GitHub Pages)")
     ap.add_argument("--corpus", default=str(ROOT / "benchmarks" / "corpus.jsonl"))
-    ap.add_argument("--benchmark", default=str(ROOT / "benchmarks" / "benchmark-v3.0.json"))
+    ap.add_argument("--benchmark", default=str(ROOT / "benchmarks" / "benchmark-v3.1.json"))
     ap.add_argument("--out-dir", default=str(ROOT / "docs" / "security-index"))
     args = ap.parse_args(argv)
 

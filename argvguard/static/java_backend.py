@@ -956,8 +956,14 @@ def _extract_other_sinks(
 
     # 1. CWE-22: Path Traversal
     has_path_confinement = bool(
-        re.search(r"\.(?:normalize|toRealPath|getCanonicalPath|canonicalPath)\b", body)
-        and re.search(r"\.startsWith\s*\(", body)
+        (
+            re.search(r"\.(?:normalize|toRealPath|getCanonicalPath|canonicalPath)\b", body)
+            and re.search(r"\.startsWith\s*\(", body)
+        )
+        or re.search(
+            r"\b(?:validateAndResolvePath|validatePath|resolveSafePath|sanitizePath|ensureWithin|checkPathAllowed)\s*\(",
+            body,
+        )
     )
     if not has_path_confinement:
         for m in _JVM_FS_SINKS_RE.finditer(body):
@@ -1284,7 +1290,11 @@ def _compute_jvm_reachability(
                     _add(cands, "resolved" if len(cands) == 1 else "ambiguous")
                 elif meth in by_name:
                     cands = by_name[meth]
-                    _add(cands, "resolved" if len(cands) == 1 else "ambiguous")
+                    # Only resolve receiver-unknown calls when the method name is
+                    # specific (<= 3 definitions repo-wide); prevents monorepo-wide
+                    # reachability explosion on generic names like execute/save/delete.
+                    if len(cands) <= 3:
+                        _add(cands, "resolved" if len(cands) == 1 else "ambiguous")
 
             for m in bare_call_re.finditer(fn.body):
                 callee = m.group(1)

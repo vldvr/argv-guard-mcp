@@ -1312,7 +1312,11 @@ def _compute_cs_reachability(
                     _add(cands, "resolved" if len(cands) == 1 else "ambiguous")
                 elif meth in by_name:
                     cands = by_name[meth]
-                    _add(cands, "resolved" if len(cands) == 1 else "ambiguous")
+                    # Only resolve receiver-unknown calls when the method name is
+                    # specific (<= 3 definitions repo-wide); prevents monorepo-wide
+                    # reachability explosion on generic names like Run/Load/Execute.
+                    if len(cands) <= 3:
+                        _add(cands, "resolved" if len(cands) == 1 else "ambiguous")
 
             for m in bare_call_re.finditer(fn.body):
                 callee = m.group(1)

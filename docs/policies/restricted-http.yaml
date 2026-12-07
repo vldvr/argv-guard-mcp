@@ -1,0 +1,29 @@
+# argv-guard proxy policy preset: Restricted HTTP / Fetch MCP Server
+# Blocks SSRF to loopback, RFC1918 private networks, and cloud metadata endpoints
+# (169.254.169.254), and restricts outbound requests to an explicit host allowlist.
+#
+# Example:
+#   argv-guard proxy --mode block --policy docs/policies/restricted-http.yaml \
+#     --check-prompts --trifecta-guard -- uvx mcp-server-fetch
+
+read_only: true
+block_private_ips: true
+trifecta_guard: true
+
+# Customize with the exact upstream domains your agent is permitted to fetch
+allowed_hosts:
+  - api.github.com
+  - docs.python.org
+  - modelcontextprotocol.io
+  - pypi.org
+  - registry.npmjs.org
+
+denied_flags:
+  - --output
+  - -o
+  - --upload-file
+  - -T
+  - --config
+  - -K
+  - --form
+  - -F

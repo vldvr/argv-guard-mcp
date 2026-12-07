@@ -7,7 +7,9 @@ Requires Node.js on PATH; if absent, TS/JS files are skipped with a warning.
 """
 from __future__ import annotations
 
+import concurrent.futures
 import json
+import os
 import os.path
 import shutil
 import subprocess
@@ -124,6 +126,46 @@ def _run_extractor(args: list[str], stdin_data: Optional[str] = None,
         return json.loads(proc.stdout), None
     except json.JSONDecodeError as e:
         return None, f"bad extractor JSON: {e}"
+
+
+def _run_extractor_sharded(
+    resolved: list[str],
+    base_payload: dict,
+    timeout: int,
+    *,
+    shard_threshold: int = 120,
+) -> tuple[dict[str, dict], Optional[str], bool]:
+    """Run Node `--batch` extractor, sharding large file lists across parallel workers."""
+    n = len(resolved)
+    workers = min(4, os.cpu_count() or 1)
+    if n < shard_threshold or workers <= 1:
+        payload = dict(base_payload)
+        payload["files"] = resolved
+        batch, err = _run_extractor(["--batch"], stdin_data=json.dumps(payload), timeout=timeout)
+        if batch is None:
+            return {}, err, False
+        return (batch.get("results") or {}), None, True
+
+    chunk_size = (n + workers - 1) // workers
+    chunks = [resolved[i : i + chunk_size] for i in range(0, n, chunk_size)]
+
+    def _run_chunk(files_chunk: list[str]):
+        payload = dict(base_payload)
+        payload["files"] = files_chunk
+        return _run_extractor(["--batch"], stdin_data=json.dumps(payload), timeout=timeout)
+
+    merged: dict[str, dict] = {}
+    any_ok = False
+    first_err: Optional[str] = None
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(chunks)) as ex:
+        for batch, err in ex.map(_run_chunk, chunks):
+            if batch is None:
+                if first_err is None:
+                    first_err = err
+            else:
+                any_ok = True
+                merged.update(batch.get("results") or {})
+    return merged, first_err, any_ok
 
 
 _RAW_SINK_NAMES = {"execFile", "execFileSync", "spawn", "spawnSync", "execa", "execaSync"}
@@ -313,20 +355,15 @@ def collect_registry(paths: list[Path]) -> dict:
     errors = 0
     resolved = [str(p.resolve()) for p in paths]
     batch_timeout = max(60, min(300, len(resolved) * 2))
-    batch, _err = _run_extractor(
-        ["--batch"],
-        stdin_data=json.dumps({"mode": "collect", "files": resolved}),
-        timeout=batch_timeout,
+    results, _err, ok = _run_extractor_sharded(
+        resolved, {"mode": "collect"}, timeout=batch_timeout
     )
-    if batch is None:
+    if not ok:
         errors = len(resolved)
-        results: dict[str, dict] = {}
-    else:
-        results = batch.get("results") or {}
     for rpath in resolved:
         data = results.get(rpath)
         if data is None or data.get("error"):
-            if batch is not None:
+            if ok:
                 errors += 1
             continue
         for name, w in (data.get("wrappers") or {}).items():
@@ -559,14 +596,11 @@ def scan_files(paths: list[Path], registry: Optional[dict] = None):
         "fixed_wrappers": reg.get("fixed_wrappers") or {},
     }
     batch_timeout = max(60, min(300, len(resolved) * 2))
-    batch, err = _run_extractor(
-        ["--batch"],
-        stdin_data=json.dumps(payload),
-        timeout=batch_timeout,
+    results, err, ok = _run_extractor_sharded(
+        resolved, payload, timeout=batch_timeout
     )
-    results = (batch.get("results") or {}) if batch is not None else {}
     for p, rpath in zip(paths, resolved):
-        if batch is None:
+        if not ok:
             yield p, ScanResult([], err)
         else:
             yield p, _result_from_data(results.get(rpath), err)

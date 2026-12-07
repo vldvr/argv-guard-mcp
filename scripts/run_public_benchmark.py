@@ -31,7 +31,7 @@ from argvguard import __version__, cli  # noqa: E402
 CORPUS_PATH = ROOT / "benchmarks" / "corpus.jsonl"
 DEFAULT_CACHE = ROOT / ".corpus-cache"
 DEFAULT_MD = ROOT / "benchmarks" / "mcp-security-benchmark-2026.md"
-DEFAULT_JSON = ROOT / "benchmarks" / "benchmark-v3.0.json"
+DEFAULT_JSON = ROOT / "benchmarks" / "benchmark-v3.1.json"
 
 
 def load_corpus(path: Path) -> list[dict]:
@@ -243,7 +243,7 @@ def render_markdown(data: dict) -> str:
         "",
         "---",
         "",
-        "## 3. Version Dynamics (`v1.0` → `v3.0`)",
+        "## 3. Version Dynamics (`v1.0` → `v3.1`)",
         "",
         "| Release | Languages | Threat Classes (CWE) | Corpus Size | Key Precision & Coverage Milestones |",
         "| --- | --- | --- | ---: | --- |",
@@ -252,7 +252,8 @@ def render_markdown(data: dict) -> str:
         "| `v1.2.0` | Python, TS/JS, Go | 11 (+`CWE-306/346/942/89/943`) | `105` | Tier-1 22-repo audit (4,315 files, 0 parse errors), SSRF v2 redirect bypass, 4 FP fixes |",
         "| `v1.5.0` | Python, TS/JS, Go | 12 (+`CWE-74`) | `105` | Tool Poisoning (`--check-prompts`), Rug-Pull schema diff (`verify-schema`), experimental stdio Runtime Guard (`proxy`) |",
         "| `v2.0.0` | Python, TS/JS, Go, **Rust** | 12 | `155` | Zero-dependency Rust backend (`rmcp`/`#[tool]`), official `pre-commit` hooks, Marketplace-ready Action, 155-server benchmark |",
-        f"| `v3.0.x` | Python, TS/JS, Go, Rust, **C#/.NET**, **Java/Kotlin** | 12 | `{corp['total_servers']}` | 6-language SAST, `.argv-guard.yml` + `init` (>3.2× CWE-346 noise reduction), `audit-surface` (Lethal Trifecta), `proxy` v2 (HTTP/SSE, Policy-as-Code, Schema Pinning), 30-binary CLI KB, Public MCP Security Index |",
+        "| `v3.0.x` | Python, TS/JS, Go, Rust, **C#/.NET**, **Java/Kotlin** | 12 | `205` | 6-language SAST, `.argv-guard.yml` + `init` (>3.2× CWE-346 noise reduction), `audit-surface` (Lethal Trifecta), `proxy` v2, 30-binary CLI KB, Public MCP Security Index |",
+        f"| `v3.1.0` | All **6 languages** live-hardened | 12 | `{corp['total_servers']}` | Live field hardening across 150+ repos (all 6 languages), 156× C#/Java/Rust BFS fan-out FP reduction, `os.walk` pruning + parallel TS/JS sharding, 102-case CI regression gate + `audit-surface`/`proxy` v2 gates, client proxy presets |",
         "",
         "---",
         "",
@@ -262,11 +263,12 @@ def render_markdown(data: dict) -> str:
         "| --- | --- | --- | --- | --- | --- |",
         "| `AG-2026-001` | Git MCP server (`git_pull` / `git_fetch`) | Python | `CWE-88` | Critical | Reported (2026-12-06) |",
         "| `AG-2026-002` | Ripgrep search MCP server (`executeRipgrep`) | TypeScript | `CWE-88` | Critical | Reported (2026-12-06) |",
-        "| `AG-2026-003` | Kubernetes & Helm MCP server (`kubectl`/`helm`) | Python | `CWE-88` | High | Verified · Pending contact |",
+        "| `AG-2026-003` | Kubernetes & Helm MCP server (`kubectl`/`helm`) | Python | `CWE-88` | High | Reported via email (2026-12-07) |",
         "| `AG-2026-004` | Kubernetes MCP server (`port-forward`/`k8s_cp`) | Python | `CWE-88`, `CWE-22` | High | Reported via GHSA (2026-12-06) |",
         "| `AG-2026-005` | HTTP/cURL wrapper MCP server (`executeCurl`) | TypeScript | `CWE-88` | High | Reported via email (2026-12-07) |",
         "| `AG-2026-006` | Project scaffolding MCP server | Python | `CWE-918`, `CWE-22` | High | Reported via email (2026-12-07) |",
         "| `AG-2026-007` | Multi-SQL database MCP server (`executeRead` / `classifySql`) | TypeScript | `CWE-89` | High | Reported via email (2026-12-07) |",
+        "| `AG-2026-008` | JDBC database MCP server (`read_query` missing `setReadOnly`) | Java | `CWE-89` | High | Verified · Ready for disclosure |",
         "",
         "---",
         "",
@@ -289,7 +291,7 @@ def render_markdown(data: dict) -> str:
         "## 6. Reproduce This Benchmark",
         "",
         "```sh",
-        f"# 1. Run CI regression gate ({corp['total_servers']}-server manifest + 78-case multi-language accuracy + cache speedup)",
+        f"# 1. Run CI regression gate ({corp['total_servers']}-server manifest + 102-case 6-language accuracy + audit-surface/proxy v2 + cache speedup)",
         "python3 scripts/regression_gate.py",
         "",
         "# 2. Re-run the full benchmark on locally cached repositories",
