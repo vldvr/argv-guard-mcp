@@ -151,13 +151,25 @@ def _make_oauth_candidate(
     )
 
 
+_MAX_FILE_BYTES = 1_000_000
+_FAST_OAUTH_TOKENS = (
+    "authorization", "Authorization", "jwt", "JWT",
+    "pkce", "PKCE", "code_challenge", "verify_aud",
+    "ValidateAudience", "ignoreAudience", "401", "StatusUnauthorized",
+)
+
+
 def scan_file_oauth(path: Path) -> list[Candidate]:
     """Scan one source file for MCP Authorization / OAuth 2.1 specification violations."""
     try:
+        if path.stat().st_size > _MAX_FILE_BYTES:
+            return []
         src = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return []
-    if not src.strip() or not _MCP_OR_OAUTH_CTX_RE.search(src):
+    if not src.strip() or not any(tok in src for tok in _FAST_OAUTH_TOKENS):
+        return []
+    if not _MCP_OR_OAUTH_CTX_RE.search(src):
         return []
 
     file_str = str(path)
@@ -207,11 +219,13 @@ def scan_file_oauth(path: Path) -> list[Candidate]:
     # ------------------------------------------------------------------
     # 2. Missing Audience / Resource Indicator Validation (CWE-287)
     # ------------------------------------------------------------------
+    aud_disabled_lines: set[int] = set()
     for m in _AUD_DISABLED_RE.finditer(src):
         line = _line_of(src, m.start())
         key = (line, "missing_audience")
         if key not in seen:
             seen.add(key)
+            aud_disabled_lines.add(line)
             cands.append(_make_oauth_candidate(
                 file_str=file_str,
                 line=line,
@@ -224,6 +238,10 @@ def scan_file_oauth(path: Path) -> list[Candidate]:
     for m in _JWT_VERIFY_CALL_RE.finditer(src):
         call_args = m.group(1)
         line = _line_of(src, m.start())
+        end_line = _line_of(src, m.end())
+        # Avoid duplicate finding when explicit verify_aud=False is inside this same call
+        if any(line <= dl <= end_line + 1 for dl in aud_disabled_lines):
+            continue
         window_after = src[m.end() : min(len(src), m.end() + 350)]
         if _AUD_CHECK_RE.search(call_args) or _AUD_CHECK_RE.search(window_after):
             continue

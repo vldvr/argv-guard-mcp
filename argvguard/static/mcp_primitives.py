@@ -112,8 +112,7 @@ _SAMPLING_CALL_RE = re.compile(
       | (?:ctx|session|server)\s*\.\s*elicit(?:Input)?\s*\(
       | CreateMessage\s*\(
     )
-    | ["']sampling/createMessage["']
-    | ["']elicitation/create["']
+    | method\s*[:=]\s*["'](?:sampling/createMessage|elicitation/create)["']
     """
 )
 _DYNAMIC_SYS_PROMPT_RE = re.compile(
@@ -124,7 +123,7 @@ _SAMPLING_GUARD_RE = re.compile(
     re.IGNORECASE,
 )
 _UNTRUSTED_SOURCE_RE = re.compile(
-    r"\b(?:requests\.get|httpx\.get|fetch\(|urlopen|http\.Get|read_text|readFile|issue|email|web_content|external|html|body)\b"
+    r"\b(?:requests\.(?:get|post)|httpx\.(?:get|post)|fetch\(|urlopen|http\.Get|read_text|readFile|web_content)\b"
 )
 
 _FN_NAME_RE = re.compile(r"\b(?:async\s+)?(?:def|function|func|fn)\s+([A-Za-z_][A-Za-z0-9_]*)")
@@ -132,6 +131,15 @@ _FN_NAME_RE = re.compile(r"\b(?:async\s+)?(?:def|function|func|fn)\s+([A-Za-z_][
 
 def _line_of(src: str, offset: int) -> int:
     return src.count("\n", 0, offset) + 1
+
+
+def _is_comment_line(src: str, offset: int) -> bool:
+    line_start = src.rfind("\n", 0, offset) + 1
+    line_end = src.find("\n", offset)
+    if line_end == -1:
+        line_end = len(src)
+    stripped = src[line_start:line_end].lstrip()
+    return stripped.startswith(("//", "#", "*", "/*", "'''", '"""'))
 
 
 _BLOCK_BOUNDARY_RE = re.compile(
@@ -216,13 +224,22 @@ def _make_candidate(
     )
 
 
+_MAX_FILE_BYTES = 1_000_000
+_FAST_PREFILTER_TOKENS = (
+    "resource", "Resource", "prompt", "Prompt",
+    "create_message", "createMessage", "elicit", "Elicit", "sampling/",
+)
+
+
 def scan_file_primitives(path: Path) -> list[Candidate]:
     """Scan one source file for unsafe MCP Resources, Prompts, Sampling, and Elicitation."""
     try:
+        if path.stat().st_size > _MAX_FILE_BYTES:
+            return []
         src = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return []
-    if not src.strip():
+    if not src.strip() or not any(tok in src for tok in _FAST_PREFILTER_TOKENS):
         return []
 
     file_str = str(path)
@@ -233,6 +250,8 @@ def scan_file_primitives(path: Path) -> list[Candidate]:
     # 1. MCP Resources & URI Templates (CWE-22 / CWE-918 / CWE-200)
     # ------------------------------------------------------------------
     for m in _RESOURCE_DECL_RE.finditer(src):
+        if _is_comment_line(src, m.start()):
+            continue
         uri_tpl = next((g for g in m.groups() if g), "")
         line = _line_of(src, m.start())
         window = _window_after(src, m.start())
@@ -315,6 +334,8 @@ def scan_file_primitives(path: Path) -> list[Candidate]:
     # 2. MCP Prompts (prompts/get) -> CWE-74
     # ------------------------------------------------------------------
     for m in _PROMPT_DECL_RE.finditer(src):
+        if _is_comment_line(src, m.start()):
+            continue
         line = _line_of(src, m.start())
         window = _window_after(src, m.start())
         explicit_name = next((g for g in m.groups() if g), "")
@@ -364,6 +385,8 @@ def scan_file_primitives(path: Path) -> list[Candidate]:
     # 3. MCP Sampling (sampling/createMessage) & Elicitation -> CWE-74
     # ------------------------------------------------------------------
     for m in _SAMPLING_CALL_RE.finditer(src):
+        if _is_comment_line(src, m.start()):
+            continue
         line = _line_of(src, m.start())
         # Inspect surrounding context (12 lines before, 15 lines after)
         start_ctx = max(0, src.rfind("\n", 0, max(0, m.start() - 600)))

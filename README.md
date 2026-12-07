@@ -1,8 +1,38 @@
 # argv-guard
 
-argv-guard traces arguments from **Python, TypeScript/JavaScript, Go, Rust, C#/.NET, and Java/Kotlin** MCP tools into command-line, filesystem, database, HTTP, and output sinks. It detects argument injection (`CWE-88`), command injection (`CWE-78`), path traversal (`CWE-22`), SQL/Cypher/NoSQL injection & `read_only` bypasses (`CWE-89`/`CWE-943`), SSRF & redirect bypasses (`CWE-918`), HTTP/SSE transport flaws (`CWE-306`/`CWE-346`/`CWE-942`), sensitive data/error leaks (`CWE-200`/`CWE-209`), and AI-native tool poisoning (`CWE-74`). It also audits server-wide Lethal Trifecta & Blast Radius (`audit-surface`), diffs MCP schemas across revisions (`verify-schema`), checks whether patches cover flagged options (`verify-fix`), and wraps stdio or HTTP/SSE MCP servers with a policy-enforced runtime firewall (`proxy`).
+<p>
+  <a href="https://pypi.org/project/argv-guard/"><img src="https://img.shields.io/pypi/v/argv-guard" alt="PyPI" height="20" /></a>
+  <a href="https://marketplace.visualstudio.com/items?itemName=vldvr.argv-guard-mcp"><img src="https://img.shields.io/badge/VS%20Code-Marketplace-007ACC" alt="VS Code Marketplace" height="20" /></a>
+  <a href="https://github.com/marketplace/actions/argv-guard-mcp-security-scanner"><img src="https://img.shields.io/badge/GitHub%20Marketplace-Action-blue" alt="GitHub Marketplace" height="20" /></a>
+  <a href="https://vldvr.github.io/argv-guard-mcp/security-index/"><img src="https://vldvr.github.io/argv-guard-mcp/security-index/badges/grade-A.svg" alt="MCP Security Index" height="20" /></a>
+</p>
 
-**[Public MCP Security Index](https://vldvr.github.io/argv-guard-mcp/security-index/)** · **[Interactive case study](https://vldvr.github.io/argv-guard-mcp/demo/)** · [Run your own check](#docker)
+**Offline SAST, Cross-Server Lethal Trifecta auditor, MCP OAuth 2.1 checker, deterministic patch verifier, and one-command runtime firewall for Model Context Protocol (MCP) servers.**
+
+Supports **Python, TypeScript/JavaScript, Go, Rust, C#/.NET, and Java/Kotlin** across **21 canonical SARIF 2.1.0 rules** (`CWE-88`, `CWE-78`, `CWE-22`, `CWE-89`/`943`, `CWE-918`, `CWE-200`/`209`, `CWE-306`/`346`/`942`, `CWE-74` Tool Poisoning / Prompts / Sampling / Elicitation, and MCP OAuth 2.1 `CWE-287`/`CWE-863`).
+
+**[Public MCP Security Index](https://vldvr.github.io/argv-guard-mcp/security-index/)** · **[Verified Fixes](https://vldvr.github.io/argv-guard-mcp/security-index/verified-fixes.html)** · **[Interactive case study](https://vldvr.github.io/argv-guard-mcp/demo/)** · **[VS Code Extension](editors/vscode/README.md)**
+
+## Quick Start (1 problem → 1 command)
+
+```sh
+pip install argv-guard                           # zero-dependency core (optional: pip install 'argv-guard[treesitter]')
+
+# 1. Protect your local Cursor / Claude Desktop / VS Code / Claude Code MCP servers in one command
+argv-guard wrap --probe
+
+# 2. Audit all connected MCP servers together for cross-server Lethal Trifecta exfiltration chains
+argv-guard audit-workspace --format markdown
+
+# 3. Scan an MCP server repo with deterministic auto-fix previews (or SARIF 2.1.0 fixes for GitHub/VS Code)
+argv-guard scan path/to/project --reachable-only --check-prompts --suggest-fix
+
+# 4. Prove a security patch actually eliminates the flagged attack path in CI
+argv-guard verify-fix path/to/before path/to/after --strict
+
+# 5. Generate an SVG security grade badge for your MCP server README
+argv-guard badge path/to/project -o badge.svg --markdown
+```
 
 Open `docs/demo/index.html` in a browser from a local checkout. The case follows a TypeScript parameter into `kubectl get` and explains three outcomes after an edit. Expand the fix to read the wrapper and inspect the generated reports. Rebuild the walkthrough with `npm ci --prefix tsjs` and `python3 scripts/build_demo.py`.
 
