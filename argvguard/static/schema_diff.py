@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import warnings
 import json
 import re
 from dataclasses import asdict, dataclass, field
@@ -297,7 +298,9 @@ def _py_extract_input_schema_dict(dict_node: ast.AST) -> dict[str, ParamSchema]:
 
 def extract_python_schemas(source: str, file_path: str) -> dict[str, ToolSchema]:
     try:
-        tree = ast.parse(source, filename=file_path)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            tree = ast.parse(source, filename=file_path)
     except SyntaxError:
         return {}
 

@@ -461,6 +461,7 @@ def _analyze_info_leak(cand: Candidate) -> list[ElemVerdict]:
                 evidence=Evidence(taint_path=taint_path),
                 suggested_fix=fix,
                 cwe=cand.cwe,
+                scope=cand.scope,
             ),
         ))
     return out
@@ -535,6 +536,7 @@ def _analyze_transport(cand: Candidate) -> list[ElemVerdict]:
                 evidence=Evidence(taint_path=taint_path),
                 suggested_fix=fix,
                 cwe=cand.cwe,
+                scope=cand.scope,
             ),
         ))
     return out
@@ -609,6 +611,7 @@ def _analyze_db_injection(cand: Candidate) -> list[ElemVerdict]:
                 evidence=Evidence(taint_path=taint_path),
                 suggested_fix=fix,
                 cwe=cand.cwe,
+                scope=cand.scope,
             ),
         ))
     return out

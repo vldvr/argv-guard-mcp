@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import warnings
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Optional
@@ -1278,8 +1279,14 @@ def _scan_module(source, path, tree, paths, exports=None, mod_imports=None, summ
     return out
 
 
+def _parse_ast_quiet(source: str, filename: str = "<unknown>") -> ast.AST:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)
+        return ast.parse(source, filename=filename)
+
+
 def scan_source(source: str, path: str) -> list[Candidate]:
-    tree = ast.parse(source)
+    tree = _parse_ast_quiet(source, filename=path)
     p = Path(path)
     modules = {p: (source, tree)}
     paths = tool_paths(modules, p.parent)
@@ -1300,7 +1307,7 @@ def scan_files(files: list[Path], root: Path):
             errors[path] = f"read error: {e}"
             continue
         try:
-            modules[path] = source, ast.parse(source)
+            modules[path] = source, _parse_ast_quiet(source, filename=str(path))
         except SyntaxError as e:
             errors[path] = f"syntax error: {e}"
     paths = tool_paths(modules, root)

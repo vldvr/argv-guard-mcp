@@ -157,9 +157,12 @@ class Finding:
     evidence: Evidence
     suggested_fix: str
     cwe: str = "CWE-88"
+    scope: str = "server"          # "server" | "sdk_library"
 
     @property
     def severity(self) -> str:
+        if self.scope == "sdk_library":
+            return "low"
         # base severity by worst-case effect; a leading-dash positional gives the
         # attacker the full option surface, so these map high.
         base = {

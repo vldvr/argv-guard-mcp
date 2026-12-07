@@ -642,6 +642,7 @@ def build_sarif_from_report(report: dict, root: Optional[str] = None) -> dict:
             "review_bucket": d.get("review_bucket", "finding"),
             "suggested_fix": d.get("suggested_fix", ""),
             "cwe": d.get("cwe", "CWE-88"),
+            "scope": d.get("scope", "server"),
         }
         if d.get("dynamic") is not None:
             props["dynamic"] = d["dynamic"]
@@ -702,12 +703,14 @@ def build_sarif(candidates: list[Candidate], analyzed: int, failed: int,
                 root: Optional[str] = None,
                 reachable_only: bool = False,
                 cwes: Optional[set[str]] = None,
-                dynamic_map: Optional[dict[tuple, dict]] = None) -> dict:
+                dynamic_map: Optional[dict[tuple, dict]] = None,
+                suppressions=None) -> dict:
     """Build a SARIF 2.1.0 log dict from scan candidates."""
     report = json_report.build_report(
         candidates, analyzed, failed, root=root,
         reachable_only=reachable_only, cwes=cwes,
         dynamic_map=dynamic_map,
+        suppressions=suppressions,
     )
     return build_sarif_from_report(report, root=root)
 
@@ -716,12 +719,14 @@ def render(candidates: list[Candidate], analyzed: int, failed: int,
            root: Optional[str] = None, indent: Optional[int] = 2,
            reachable_only: bool = False,
            cwes: Optional[set[str]] = None,
-           dynamic_map: Optional[dict[tuple, dict]] = None) -> str:
+           dynamic_map: Optional[dict[tuple, dict]] = None,
+           suppressions=None) -> str:
     return json.dumps(
         build_sarif(
             candidates, analyzed, failed, root=root,
             reachable_only=reachable_only, cwes=cwes,
             dynamic_map=dynamic_map,
+            suppressions=suppressions,
         ),
         indent=indent,
     )

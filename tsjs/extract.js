@@ -23,14 +23,31 @@ const SINKS = {
   execa: 1, execaSync: 1, execaCommandSync: null,
 };
 
-function parse(code) {
-  return parser.parse(code, {
+const BASE_PLUGINS = [
+  "typescript", "classProperties", "decorators-legacy",
+  "topLevelAwait", "optionalChaining", "nullishCoalescingOperator",
+  "explicitResourceManagement", "importAttributes", "importAssertions",
+];
+
+function parse(code, filePath) {
+  const ext = typeof filePath === "string" ? filePath.toLowerCase() : "";
+  const isPureTs = ext.endsWith(".ts") || ext.endsWith(".mts") || ext.endsWith(".cts");
+  const primaryPlugins = isPureTs ? BASE_PLUGINS : [...BASE_PLUGINS, "jsx"];
+  const fallbackPlugins = isPureTs ? [...BASE_PLUGINS, "jsx"] : BASE_PLUGINS;
+  const opts = {
     sourceType: "unambiguous",
-    plugins: ["typescript", "jsx", "classProperties", "decorators-legacy",
-              "topLevelAwait", "optionalChaining", "nullishCoalescingOperator"],
     errorRecovery: true,
     ranges: true,
-  });
+  };
+  try {
+    return parser.parse(code, { ...opts, plugins: primaryPlugins });
+  } catch (primaryErr) {
+    try {
+      return parser.parse(code, { ...opts, plugins: fallbackPlugins });
+    } catch (_fallbackErr) {
+      throw primaryErr;
+    }
+  }
 }
 
 function calleeName(node) {
@@ -1975,7 +1992,7 @@ function collectOne(filePath) {
   let code, ast;
   try {
     code = readSource(filePath);
-    ast = parse(code);
+    ast = parse(code, filePath);
   } catch (e) {
     return { file: FILE, wrappers: {}, guards: {}, error: String(e) };
   }
@@ -1996,7 +2013,7 @@ function analyzeOne(filePath, fixedWrappers) {
   let code, ast;
   try {
     code = readSource(filePath);
-    ast = parse(code);
+    ast = parse(code, filePath);
   } catch (e) {
     return { candidates: [], error: String(e) };
   }

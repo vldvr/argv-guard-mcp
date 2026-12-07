@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ast
 import symtable
+import warnings
 from collections import Counter, deque
 from pathlib import Path
 
@@ -272,7 +273,9 @@ def tool_paths(modules, root: Path):
 
     for path, (source, tree) in modules.items():
         try:
-            symbols = symtable.symtable(source, str(path), 'exec')
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", SyntaxWarning)
+                symbols = symtable.symtable(source, str(path), 'exec')
         except SyntaxError:
             continue
         scopes = _collect_symtable_scopes(symbols)

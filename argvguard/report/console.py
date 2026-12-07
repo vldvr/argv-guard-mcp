@@ -28,7 +28,8 @@ def render(findings: list[Finding]) -> str:
     for f in findings:
         sev = _c(_SEV_COLOR.get(f.severity, "0"), f.severity.upper())
         sub = f"/{f.subcommand}" if f.subcommand else ""
-        lines.append(f"[{sev}] {f.cwe}  {f.binary}{sub}  ({f.effect.value})")
+        scope_tag = f"  [{f.scope}]" if getattr(f, "scope", "server") != "server" else ""
+        lines.append(f"[{sev}] {f.cwe}  {f.binary}{sub}  ({f.effect.value}){scope_tag}")
         lines.append(f"  tool      : {f.tool_name}  (param '{f.source_param}')")
         lines.append(f"  at        : {f.exec_site}")
         lines.append(f"  role      : {f.role.value}   confidence: {f.confidence.value}")

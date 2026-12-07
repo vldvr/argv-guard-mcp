@@ -12,8 +12,10 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from pathlib import Path
 from typing import Optional
 
+from .. import config as config_mod
 from .. import kb
 from ..static import detect
 from ..static.base import Candidate
@@ -52,6 +54,7 @@ def _finding_dict(f, dynamic: Optional[dict] = None) -> dict:
         "taint_path": list(f.evidence.taint_path),
         "suggested_fix": f.suggested_fix,
         "cwe": f.cwe,
+        "scope": f.scope,
     }
     if dyn is not None:
         d["dynamic"] = dict(dyn)
@@ -70,7 +73,8 @@ def build_report(candidates: list[Candidate], analyzed: int, failed: int,
                  root: Optional[str] = None,
                  reachable_only: bool = False,
                  cwes: Optional[set[str]] = None,
-                 dynamic_map: Optional[dict[tuple, dict]] = None) -> dict:
+                 dynamic_map: Optional[dict[tuple, dict]] = None,
+                 suppressions: Optional[list[config_mod.Suppression]] = None) -> dict:
     """Aggregate a scan into a JSON-serializable dict.
 
     `failed > 0` means some files could not be fully analyzed — the harness must
@@ -119,6 +123,13 @@ def build_report(candidates: list[Candidate], analyzed: int, failed: int,
     sev_order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
     deduped.sort(key=lambda d: (sev_order.get(d["severity"], 9), d["exec_site"]))
 
+    suppressed: list[dict] = []
+    if suppressions:
+        sup_root = Path(root) if root is not None else None
+        deduped, suppressed = config_mod.apply_suppressions(
+            deduped, suppressions, root=sup_root,
+        )
+
     cwe_counts = Counter(d["cwe"] for d in deduped)
 
     exec_binaries = []
@@ -145,6 +156,9 @@ def build_report(candidates: list[Candidate], analyzed: int, failed: int,
     }
     if root is not None:
         report["root"] = root
+    if suppressions:
+        report["suppressed_count"] = len(suppressed)
+        report["suppressed"] = suppressed
     if dynamic_map is not None:
         confirmed = sum(1 for d in deduped if (d.get("dynamic") or {}).get("status") == "confirmed")
         not_repro = sum(1 for d in deduped if (d.get("dynamic") or {}).get("status") == "not_reproduced")
@@ -162,12 +176,14 @@ def render(candidates: list[Candidate], analyzed: int, failed: int,
            root: Optional[str] = None, indent: Optional[int] = 2,
            reachable_only: bool = False,
            cwes: Optional[set[str]] = None,
-           dynamic_map: Optional[dict[tuple, dict]] = None) -> str:
+           dynamic_map: Optional[dict[tuple, dict]] = None,
+           suppressions: Optional[list[config_mod.Suppression]] = None) -> str:
     return json.dumps(
         build_report(
             candidates, analyzed, failed, root,
             reachable_only=reachable_only, cwes=cwes,
             dynamic_map=dynamic_map,
+            suppressions=suppressions,
         ),
         indent=indent,
     )

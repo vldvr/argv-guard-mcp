@@ -77,3 +77,6 @@ class Candidate:
     wrapper: Optional[WrapperPolicy] = None
     # Threat class for this candidate (default CWE-88 for argument injection).
     cwe: str = "CWE-88"
+    # Deployment scope ("server" | "sdk_library"); transport findings inside
+    # SDK libraries are downgraded to low severity and do not fail --strict.
+    scope: str = "server"

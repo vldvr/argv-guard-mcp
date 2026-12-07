@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import ast
 import re
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -334,7 +335,9 @@ def _extract_dict_descriptions(dict_node: ast.AST, tool_name: str, file_path: st
 
 def extract_python_tool_metadata(source: str, file_path: str) -> list[ToolMetadataItem]:
     try:
-        tree = ast.parse(source, filename=file_path)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            tree = ast.parse(source, filename=file_path)
     except SyntaxError:
         return []
 

@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 import json
 import sys
 from pathlib import Path
 
 from . import __version__
+from . import config as config_mod
 from .dynamic import DynamicConfig, verify_findings, verify_report_dict
 from .report import console
 from .report import json_report
@@ -18,12 +20,13 @@ from .static import go_backend
 from .static import prompt_poison
 from .static import rust_backend
 from .static import schema_diff
+from .static import scope as scope_mod
 from .static import tsjs_backend
 from .static.base import SUPPORTED_CWES, normalize_cwes
 from .static.python_backend import scan_files as scan_python_files
 
-_SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".tox", "dist", "build", "vendor", "target"}
-_TEST_DIRS = {"tests", "test", "__tests__"}
+_SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".tox", "dist", "build", "vendor", "_vendor", "target"}
+_TEST_DIRS = {"tests", "test", "__tests__", "servertest"}
 _PY_EXT = {".py"}
 _TS_EXT = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
 _GO_EXT = {".go"}
@@ -36,7 +39,7 @@ def _is_test_file(rel_path: Path) -> bool:
     name = rel_path.name
     stem = rel_path.stem
     if rel_path.suffix in _PY_EXT:
-        return name.startswith("test_") or stem.endswith("_test")
+        return name == "tests.py" or name.startswith("test_") or stem.endswith("_test")
     if rel_path.suffix in _TS_EXT:
         return stem.endswith(".test") or stem.endswith(".spec")
     if rel_path.suffix in _GO_EXT:
@@ -46,7 +49,8 @@ def _is_test_file(rel_path: Path) -> bool:
     return False
 
 
-def _iter_files(root: Path, include_tests: bool = False):
+def _iter_files(root: Path, include_tests: bool = False,
+                ignore_paths: list[str] | None = None):
     if root.is_file():
         yield root
         return
@@ -58,6 +62,8 @@ def _iter_files(root: Path, include_tests: bool = False):
             continue
         if not include_tests and _is_test_file(rel):
             continue
+        if ignore_paths and config_mod.matches_ignore_path(rel, ignore_paths):
+            continue
         yield p
 
 
@@ -65,10 +71,32 @@ def _is_reachable(cand) -> bool:
     return bool(cand.tool.is_mcp_tool or cand.tool.tool_reachable)
 
 
+def _prepare_candidates(raw_cands, scan_root: Path, *, is_dir: bool,
+                        include_examples: bool, root_is_sdk: bool):
+    """Filter example transport candidates (when not include_examples) and tag SDK scope."""
+    out = []
+    for cand in raw_cands:
+        if (
+            is_dir
+            and not include_examples
+            and cand.cwe in scope_mod.TRANSPORT_SCOPE_CWES
+            and scope_mod.is_example_path(cand.site.file, scan_root)
+        ):
+            continue
+        sc = scope_mod.classify_scope(
+            cand.site.file, scan_root, root_is_sdk=root_is_sdk, cwe=cand.cwe,
+        )
+        if cand.scope != sc:
+            cand = replace(cand, scope=sc)
+        out.append(cand)
+    return out
+
+
 def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
               reachable_only: bool = False, cache_dir: Path | None = None,
               no_cache: bool = False, cwes: set[str] | None = None,
-              check_prompts: bool = False):
+              check_prompts: bool = False, include_examples: bool = False,
+              ignore_paths: list[str] | None = None):
     """Scan a file or directory. Returns (findings, candidates, analyzed, failed).
 
     TS/JS is a two-pass project scan: pass 1 discovers project-local exec wrappers
@@ -80,13 +108,15 @@ def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
     lists are cached on disk keyed by content hashes of all scanned files + engine
     fingerprint.
     """
-    files = list(_iter_files(root, include_tests=include_tests))
+    files = list(_iter_files(root, include_tests=include_tests, ignore_paths=ignore_paths))
     py_files = [f for f in files if f.suffix in _PY_EXT]
     ts_files = [f for f in files if f.suffix in _TS_EXT]
     go_files = [f for f in files if f.suffix in _GO_EXT]
     rs_files = [f for f in files if f.suffix in _RS_EXT]
     eff_cache = scan_cache.resolve_cache_dir(cache_dir, no_cache=no_cache)
     scan_root = root.parent if root.is_file() else root
+    is_dir = root.is_dir()
+    root_is_sdk = scope_mod.detect_root_is_sdk(scan_root) if is_dir else False
 
     findings, candidates = [], []
     analyzed = failed = 0
@@ -117,6 +147,10 @@ def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
                 scan_cache.save_cached(eff_cache, py_key, py_cands, py_analyzed, py_failed, py_warns)
         analyzed += py_analyzed
         failed += py_failed
+        py_cands = _prepare_candidates(
+            py_cands, scan_root, is_dir=is_dir,
+            include_examples=include_examples, root_is_sdk=root_is_sdk,
+        )
         candidates.extend(py_cands)
         for cand in py_cands:
             if cwes is not None and cand.cwe not in cwes:
@@ -161,6 +195,10 @@ def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
                 scan_cache.save_cached(eff_cache, ts_key, ts_cands, ts_analyzed, ts_failed, ts_warns)
         analyzed += ts_analyzed
         failed += ts_failed
+        ts_cands = _prepare_candidates(
+            ts_cands, scan_root, is_dir=is_dir,
+            include_examples=include_examples, root_is_sdk=root_is_sdk,
+        )
         candidates.extend(ts_cands)
         for cand in ts_cands:
             if cwes is not None and cand.cwe not in cwes:
@@ -195,6 +233,10 @@ def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
                 scan_cache.save_cached(eff_cache, go_key, go_cands, go_analyzed, go_failed, go_warns)
         analyzed += go_analyzed
         failed += go_failed
+        go_cands = _prepare_candidates(
+            go_cands, scan_root, is_dir=is_dir,
+            include_examples=include_examples, root_is_sdk=root_is_sdk,
+        )
         candidates.extend(go_cands)
         for cand in go_cands:
             if cwes is not None and cand.cwe not in cwes:
@@ -229,6 +271,10 @@ def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
                 scan_cache.save_cached(eff_cache, rs_key, rs_cands, rs_analyzed, rs_failed, rs_warns)
         analyzed += rs_analyzed
         failed += rs_failed
+        rs_cands = _prepare_candidates(
+            rs_cands, scan_root, is_dir=is_dir,
+            include_examples=include_examples, root_is_sdk=root_is_sdk,
+        )
         candidates.extend(rs_cands)
         for cand in rs_cands:
             if cwes is not None and cand.cwe not in cwes:
@@ -280,14 +326,49 @@ def cmd_scan(args) -> int:
         print(f"argv-guard: --json conflicts with --format {args.format}", file=sys.stderr)
         return 2
     fmt = args.format or ("json" if args.json else "text")
-    reachable_only = getattr(args, "reachable_only", False)
+
+    # Load project configuration (.argv-guard.yml) unless --no-config is set.
+    cfg = config_mod.ProjectConfig()
+    if not getattr(args, "no_config", False):
+        explicit_cfg = getattr(args, "config", None)
+        if explicit_cfg:
+            cfg_path = Path(explicit_cfg)
+            if not cfg_path.is_file():
+                print(f"argv-guard: config file not found: {cfg_path}", file=sys.stderr)
+                return 2
+            try:
+                cfg = config_mod.load_config(cfg_path)
+            except config_mod.ConfigError as e:
+                print(f"argv-guard: invalid config: {e}", file=sys.stderr)
+                return 2
+        else:
+            discovered = config_mod.discover_config(roots[0])
+            if discovered is not None:
+                try:
+                    cfg = config_mod.load_config(discovered)
+                except config_mod.ConfigError as e:
+                    print(f"argv-guard: invalid config: {e}", file=sys.stderr)
+                    return 2
+
+    def _opt_bool(cli_val, cfg_val, default: bool = False) -> bool:
+        if cli_val is True:
+            return True
+        if cfg_val is not None:
+            return bool(cfg_val)
+        return bool(cli_val) if cli_val is not None else default
+
+    reachable_only = _opt_bool(getattr(args, "reachable_only", None), cfg.reachable_only)
+    check_prompts = _opt_bool(getattr(args, "check_prompts", None), cfg.check_prompts)
+    include_examples = _opt_bool(getattr(args, "include_examples", None), cfg.include_examples)
+    include_tests = _opt_bool(getattr(args, "include_tests", None), cfg.include_tests)
+
     try:
-        cwes = normalize_cwes(getattr(args, "cwe", None))
+        cli_cwes = normalize_cwes(getattr(args, "cwe", None))
     except ValueError as e:
         print(f"argv-guard: {e}", file=sys.stderr)
         return 2
+    cwes = cli_cwes if cli_cwes is not None else cfg.cwes
 
-    check_prompts = getattr(args, "check_prompts", False)
     cache_dir = Path(args.cache_dir) if getattr(args, "cache_dir", None) else None
     no_cache = getattr(args, "no_cache", False)
 
@@ -295,26 +376,35 @@ def cmd_scan(args) -> int:
     for root in roots:
         f_part, c_part, a_part, fail_part = scan_tree(
             root, warn=lambda m: print(m, file=sys.stderr),
-            include_tests=args.include_tests,
+            include_tests=include_tests,
             reachable_only=reachable_only,
             cache_dir=cache_dir,
             no_cache=no_cache,
             cwes=cwes,
-            check_prompts=check_prompts)
+            check_prompts=check_prompts,
+            include_examples=include_examples,
+            ignore_paths=cfg.ignore_paths or None)
         findings.extend(f_part)
         cands.extend(c_part)
         analyzed += a_part
         failed += fail_part
 
     root_label = str(roots[0]) if len(roots) == 1 else str(Path.cwd())
+    sup_root = roots[0] if len(roots) == 1 else Path.cwd()
+    findings, _suppressed = config_mod.apply_suppressions(
+        findings,
+        cfg.suppressions,
+        root=sup_root,
+        warn=lambda m: print(m, file=sys.stderr),
+    )
 
     dynamic_map = None
     if getattr(args, "verify_dynamic", False):
-        cfg = DynamicConfig(
+        cfg_dyn = DynamicConfig(
             sandbox=getattr(args, "sandbox", "local") or "local",
             timeout=float(getattr(args, "dynamic_timeout", 5.0) or 5.0),
         )
-        dynamic_map = verify_findings(findings, config=cfg)
+        dynamic_map = verify_findings(findings, config=cfg_dyn)
 
     if fmt == "json":
         # machine-readable: findings + cleared count + exec-site binary histogram.
@@ -322,12 +412,14 @@ def cmd_scan(args) -> int:
         rendered = json_report.render(
             cands, analyzed, failed, root=root_label,
             reachable_only=reachable_only, cwes=cwes,
-            dynamic_map=dynamic_map)
+            dynamic_map=dynamic_map,
+            suppressions=cfg.suppressions or None)
     elif fmt == "sarif":
         rendered = sarif_report.render(
             cands, analyzed, failed, root=root_label,
             reachable_only=reachable_only, cwes=cwes,
-            dynamic_map=dynamic_map)
+            dynamic_map=dynamic_map,
+            suppressions=cfg.suppressions or None)
     else:
         rendered = console.render(findings)
     _write_output(rendered, getattr(args, "output", None))
@@ -335,9 +427,11 @@ def cmd_scan(args) -> int:
     if failed:
         print(f"argv-guard: {failed}/{analyzed} file(s) not fully analyzed "
               f"(results may be incomplete)", file=sys.stderr)
-    # strict fails on findings AND on incomplete analysis, so CI never greenlights
-    # a scan that silently skipped files.
-    if args.strict and (findings or failed):
+    # strict fails on actionable findings (excluding low-noise sdk_library transport
+    # advisories) AND on incomplete analysis, so CI never greenlights a scan that
+    # silently skipped files.
+    strict_findings = [f for f in findings if getattr(f, "scope", "server") != "sdk_library"]
+    if args.strict and (strict_findings or failed):
         return 1
     return 0
 
@@ -706,6 +800,41 @@ def cmd_proxy(args) -> int:
     return run_stdio_proxy(cmd, config=cfg)
 
 
+def cmd_init(args) -> int:
+    target = Path(getattr(args, "path", ".") or ".").resolve()
+    if not target.is_dir():
+        print(f"argv-guard init: directory not found: {target}", file=sys.stderr)
+        return 2
+
+    cfg_path = target / ".argv-guard.yml"
+    force = bool(getattr(args, "force", False))
+    if cfg_path.exists() and not force:
+        print(
+            f"argv-guard init: {cfg_path} already exists (pass --force to overwrite)",
+            file=sys.stderr,
+        )
+        return 1
+
+    langs = config_mod.detect_repo_languages(target)
+    cfg_path.write_text(config_mod.render_init_config(langs), encoding="utf-8")
+    lang_label = ", ".join(langs) if langs else "none detected (multi-language defaults)"
+    print(f"Created {cfg_path} (languages: {lang_label})")
+
+    if not getattr(args, "no_pre_commit", False):
+        pre_commit_path = target / ".pre-commit-config.yaml"
+        snippet = config_mod.render_pre_commit_snippet(__version__)
+        if not pre_commit_path.exists():
+            pre_commit_path.write_text(snippet, encoding="utf-8")
+            print(f"Created {pre_commit_path}")
+        else:
+            print(
+                f"\nExisting {pre_commit_path} detected; add this hook entry to enable argv-guard:\n\n"
+                f"{snippet}",
+                end="",
+            )
+    return 0
+
+
 def cmd_ui(args) -> int:
     # imported lazily so the web package (which imports this module) never forms
     # an import cycle at CLI load time.
@@ -744,6 +873,12 @@ def main(argv=None) -> int:
                     help="exit non-zero when findings are present (for CI)")
     sc.add_argument("--include-tests", action="store_true",
                     help="include test directories and test files when scanning a directory")
+    sc.add_argument("--include-examples", action="store_true",
+                    help="include examples/samples/demo directories in transport security rules (CWE-346/306)")
+    sc.add_argument("--config", default=None,
+                    help="path to .argv-guard.yml project config (auto-discovered if omitted)")
+    sc.add_argument("--no-config", action="store_true",
+                    help="ignore .argv-guard.yml even if present in the repository")
     sc.add_argument("--cache-dir", default=None,
                     help="directory for content-addressed scan cache (or set ARGV_GUARD_CACHE_DIR)")
     sc.add_argument("--no-cache", action="store_true",
@@ -846,6 +981,16 @@ def main(argv=None) -> int:
     rl.add_argument("-o", "--output", default=None,
                     help="write rule catalog to file instead of stdout")
     rl.set_defaults(func=cmd_rules)
+
+    ini = sub.add_parser(
+        "init", help="create .argv-guard.yml and a .pre-commit-config.yaml snippet for the current repo")
+    ini.add_argument("path", nargs="?", default=".",
+                     help="repository directory to initialize (default: current directory)")
+    ini.add_argument("--force", action="store_true",
+                     help="overwrite an existing .argv-guard.yml")
+    ini.add_argument("--no-pre-commit", action="store_true",
+                     help="do not create or print a .pre-commit-config.yaml snippet")
+    ini.set_defaults(func=cmd_init)
 
     ui = sub.add_parser(
         "ui", help="serve a local web UI (scan, verify-fix, knowledge base) on 127.0.0.1")
