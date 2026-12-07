@@ -1,2 +1,2 @@
 """argv-guard package."""
-__version__ = "3.5.0"
+__version__ = "4.0.0"

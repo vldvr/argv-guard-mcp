@@ -1,0 +1,37 @@
+name: "Security Index: Request Rescan After Fix"
+description: "Maintainers: request a Public MCP Security Index rescan and Verified Fix badge after patching a finding."
+title: "[Rescan] <owner/repo> — verified fix"
+labels: ["security-index", "rescan"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form if you maintain an MCP server listed in the **Public MCP Security Index** and have shipped a fix or hardening patch.
+  - type: input
+    id: repo
+    attributes:
+      label: Repository URL or slug
+      placeholder: "owner/repo"
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Fix commit SHA or release tag
+      placeholder: "v1.2.3 or 40-char commit SHA"
+    validations:
+      required: true
+  - type: textarea
+    id: verify_output
+    attributes:
+      label: "`argv-guard verify-fix` output (optional)"
+      description: "Run `argv-guard verify-fix <before> <after> --strict` to earn a Verified Fix entry."
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: badge
+    attributes:
+      label: Verified Fix Showcase
+      options:
+        - label: "Include this fix in the Public Verified Fixes showcase (`docs/security-index/verified-fixes.html`)"

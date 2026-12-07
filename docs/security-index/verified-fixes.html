@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verified Fixes — Public MCP Security Index (argv-guard)</title>
+  <style>
+    :root { --bg:#0b0f17; --card:#121826; --border:#1f2937; --text:#e5e7eb; --muted:#9ca3af; --green:#22c55e; --accent:#38bdf8; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    main { max-width:960px; margin:0 auto; padding:32px 20px 64px; }
+    a { color:var(--accent); text-decoration:none; }
+    .nav { display:flex; gap:16px; margin-bottom:24px; font-size:14px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px 20px; margin-bottom:16px; }
+    .top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+    h1 { margin:0 0 8px; font-size:28px; }
+    h3 { margin:0 0 6px; font-size:17px; }
+    .meta { color:var(--muted); font-size:13px; }
+    .pill { background:#1e293b; padding:2px 8px; border-radius:999px; color:#f8fafc; font-size:12px; }
+    .verdict { background:rgba(34,197,94,.15); color:var(--green); border:1px solid rgba(34,197,94,.35); padding:4px 10px; border-radius:999px; font-weight:600; font-size:12px; }
+    pre { background:#090d14; border:1px solid var(--border); border-radius:8px; padding:10px 12px; overflow-x:auto; font-size:12px; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="nav">
+    <a href="./index.html">← Back to MCP Security Index</a>
+    <a href="https://github.com/vldvr/argv-guard-mcp/issues/new?template=rescan-after-fix.yml">Request Rescan After Fix</a>
+    <a href="https://github.com/vldvr/argv-guard-mcp/issues/new?template=dispute-fp.yml">Dispute False Positive</a>
+  </div>
+  <h1>Verified MCP Security Fixes</h1>
+  <p style="color:var(--muted)">Every patch listed below has been deterministically verified using <code>argv-guard verify-fix --strict</code> (confirming the sink still exists and is now protected by a modeled guard).</p>
+  <article class="card"><div class="top"><div><h3>Argv wrapper allowlist + &#x27;--&#x27; separator on kubectl positional parameters</h3><div class="meta">VF-2026-001 · kubectl-mcp-reference (TypeScript) · <span class="pill">CWE-88</span> · Verified 2026-12-07</div></div><span class="verdict">FIXED (3 → 0)</span></div><p>Inserted option-stopping separator and validated leading &#x27;-&#x27; before invoking child_process.execFileSync.</p><pre><code>argv-guard verify-fix tests/fixtures/verifyfix/before tests/fixtures/verifyfix/after --strict</code></pre></article>
+<article class="card"><div class="top"><div><h3>Inserted &#x27;--end-of-options&#x27; via `argv-guard scan --apply-fix`</h3><div class="meta">VF-2026-002 · git-mcp-reference (Python) · <span class="pill">CWE-88</span> · Verified 2026-12-07</div></div><span class="verdict">FIXED (1 → 0)</span></div><p>Added `--end-of-options` before branch/ref positional arguments to block `--upload-pack` / `--output` flag injection.</p><pre><code>argv-guard scan server.py --apply-fix &amp;&amp; argv-guard verify-fix before/ after/ --strict</code></pre></article>
+<article class="card"><div class="top"><div><h3>Path confinement (`is_relative_to`) and `tarfile.extractall(filter=&#x27;data&#x27;)`</h3><div class="meta">VF-2026-003 · archive-mcp-reference (Python) · <span class="pill">CWE-22</span> · Verified 2026-12-08</div></div><span class="verdict">FIXED (2 → 0)</span></div><p>Resolved paths against a fixed workspace root and enabled PEP 706 `filter=&#x27;data&#x27;` extraction.</p><pre><code>argv-guard verify-fix before/ after/ --cwe CWE-22 --strict</code></pre></article>
+</main>
+</body>
+</html>

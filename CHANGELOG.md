@@ -5,6 +5,23 @@ All notable changes to `argv-guard` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0] - 2026-12-08
+
+Ecosystem release: Public MCP Security Index v2 (monthly history snapshots, dynamic SVG badges, Verified Fixes showcase), maintainer rescan/dispute workflows, MCP directory submission kit, and the thin VS Code extension with inline SARIF diagnostics & Quick-Fix.
+
+### Added
+- **SVG Security Badges & `argv-guard badge` CLI (`argvguard/report/badges.py`):**
+  - Self-contained flat SVG grade badges (`A`–`F`, optional findings count, `--markdown` copy-paste snippet) for MCP server READMEs.
+- **Public MCP Security Index v2 (`argvguard/report/security_index.py`, `docs/security-index/`):**
+  - Monthly ecosystem trend snapshots (`docs/security-index/history.json`).
+  - Static SVG badges (`docs/security-index/badges/grade-*.svg` and per-public-server `badges/<owner>/<repo>.svg`).
+  - Standalone **Verified Fixes** showcase (`docs/security-index/verified-fixes.html` + `verified-fixes.json`) highlighting patches proven via `argv-guard verify-fix --strict`.
+- **Maintainer Workflow & MCP Directory Submission Kit:**
+  - GitHub Issue Forms: `.github/ISSUE_TEMPLATE/rescan-after-fix.yml` and `.github/ISSUE_TEMPLATE/dispute-fp.yml`.
+  - Ready-to-submit registry/directory templates in `docs/ecosystem-submissions.md` (`awesome-mcp-servers`, Glama, Smithery, PulseMCP).
+- **Thin VS Code Extension (`editors/vscode/`):**
+  - TypeScript VS Code extension running `argv-guard scan --format sarif` on save across all 6 languages, rendering inline Diagnostics, providing 1-click Quick-Fix CodeActions from SARIF 2.1.0 `fixes`, and exposing `Audit Surface` & `Audit Workspace` commands.
+
 ## [3.5.0] - 2026-12-08
 
 Agentic & Multi-Server Security: cross-server Lethal Trifecta workspace auditing (`argv-guard audit-workspace`), full MCP primitive coverage (Resources, Prompts, Sampling, Elicitation), and an MCP Authorization / OAuth 2.1 static auditor.

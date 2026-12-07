@@ -11,6 +11,7 @@ from pathlib import Path
 from . import __version__
 from . import config as config_mod
 from .dynamic import DynamicConfig, verify_findings, verify_report_dict
+from .report import badges
 from .report import console
 from .report import fix_suggest
 from .report import json_report
@@ -1146,6 +1147,53 @@ def cmd_audit_workspace(args) -> int:
     return 0
 
 
+def cmd_badge(args) -> int:
+    target = Path(args.path)
+    if not target.exists():
+        print(f"argv-guard badge: path not found: {target}", file=sys.stderr)
+        return 2
+
+    include_tests = bool(getattr(args, "include_tests", False))
+    findings, cands, analyzed, failed = scan_tree(
+        target,
+        warn=lambda m: print(m, file=sys.stderr),
+        include_tests=include_tests,
+        reachable_only=True,
+    )
+    schemas = schema_diff.load_schemas(target, include_tests=include_tests)
+    surf = audit_surface.analyze_surface(
+        target,
+        schemas=schemas,
+        candidates=cands,
+        findings=findings,
+        analyzed=analyzed,
+        failed=failed,
+        include_tests=include_tests,
+    )
+    actionable = [f for f in findings if getattr(f, "scope", "server") != "sdk_library"]
+    label = getattr(args, "label", "argv-guard") or "argv-guard"
+    svg = badges.render_grade_badge(
+        surf.grade,
+        label=label,
+        findings=len(actionable) if getattr(args, "show_findings", False) else None,
+    )
+    out = getattr(args, "output", None)
+    if out:
+        out_p = Path(out)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(svg, encoding="utf-8")
+        if getattr(args, "markdown", False):
+            print(f"![{label}: Grade {surf.grade}]({out})")
+        else:
+            print(f"Wrote {out_p} (Grade {surf.grade}, {len(actionable)} finding(s))")
+    else:
+        if getattr(args, "markdown", False):
+            print(f"![{label}: Grade {surf.grade}](https://vldvr.github.io/argv-guard-mcp/security-index/badges/grade-{surf.grade}.svg)")
+        else:
+            print(svg, end="")
+    return 0
+
+
 def cmd_init(args) -> int:
     target = Path(getattr(args, "path", ".") or ".").resolve()
     if not target.is_dir():
@@ -1526,6 +1574,23 @@ def main(argv=None) -> int:
     aw.add_argument("--max-grade", choices=("A", "B", "C", "D", "F"), default="C",
                     help="worst allowed workspace grade under --strict (default: C)")
     aw.set_defaults(func=cmd_audit_workspace)
+
+    bg = sub.add_parser(
+        "badge",
+        help="generate an SVG security grade badge (A-F) for an MCP server README")
+    bg.add_argument("path", nargs="?", default=".",
+                    help="source file or directory to evaluate (default: current directory)")
+    bg.add_argument("-o", "--output", default=None,
+                    help="write SVG badge to file instead of stdout")
+    bg.add_argument("--label", default="argv-guard",
+                    help="left-hand badge label (default: argv-guard)")
+    bg.add_argument("--show-findings", action="store_true",
+                    help="include actionable findings count in the badge text")
+    bg.add_argument("--markdown", action="store_true",
+                    help="print a copy-paste README Markdown image snippet")
+    bg.add_argument("--include-tests", action="store_true",
+                    help="include test files when scanning a directory")
+    bg.set_defaults(func=cmd_badge)
 
     ini = sub.add_parser(
         "init", help="create .argv-guard.yml and a .pre-commit-config.yaml snippet for the current repo")

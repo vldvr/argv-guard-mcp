@@ -1,0 +1,38 @@
+name: "Security Index: Dispute False Positive"
+description: "Report a false positive in `argv-guard` with a minimal reproducible CLI command."
+title: "[FP] <CWE-XXX> in <owner/repo>"
+labels: ["false-positive", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Help us keep `argv-guard` precision at 100% — provide the exact command and the guard/mitigation that makes the code safe.
+  - type: input
+    id: repo
+    attributes:
+      label: Repository & file:line
+      placeholder: "owner/repo — src/server.py:42"
+    validations:
+      required: true
+  - type: input
+    id: cwe
+    attributes:
+      label: CWE / SARIF Rule ID
+      placeholder: "argv-guard/cwe-88/positional"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproducible CLI command
+      value: "argv-guard scan . --reachable-only --format json"
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Why this is safe (existing guard / mitigation)
+      description: "Describe the sanitizer, allowlist, or runtime invariant that prevents exploitation."
+    validations:
+      required: true

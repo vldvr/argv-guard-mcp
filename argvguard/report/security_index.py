@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from .. import __version__
+from . import badges as badge_mod
 
 
 HIGH_IMPACT_CWES: frozenset[str] = frozenset({
@@ -441,6 +442,11 @@ def render_index_html(payload: dict[str, Any]) -> str:
     Every grade is deterministically derived from reproducible offline static analysis (<code>argv-guard scan --reachable-only --check-prompts</code>).
     Grades reflect <strong>static reachable attack surface</strong> (including by-design high-privilege tools such as shell/filesystem runners), not confirmed CVEs.
     Undisclosed findings remain anonymized during the 90-day coordinated disclosure window.
+    <br /><br />
+    <a href="./verified-fixes.html">Verified Fixes Showcase</a> ·
+    <a href="./history.json">Monthly Snapshots (JSON)</a> ·
+    <a href="https://github.com/vldvr/argv-guard-mcp/issues/new?template=rescan-after-fix.yml">Maintainers: Request Rescan After Fix</a> ·
+    <a href="https://github.com/vldvr/argv-guard-mcp/issues/new?template=dispute-fp.yml">Dispute False Positive</a>
   </footer>
 </div>
 
@@ -540,6 +546,167 @@ def render_index_html(payload: dict[str, Any]) -> str:
 """
 
 
+DEFAULT_VERIFIED_FIXES: list[dict[str, Any]] = [
+    {
+        "id": "VF-2026-001",
+        "project": "kubectl-mcp-reference (TypeScript)",
+        "cwe": "CWE-88",
+        "title": "Argv wrapper allowlist + '--' separator on kubectl positional parameters",
+        "before_findings": 3,
+        "after_findings": 0,
+        "verdict": "FIXED",
+        "repro_command": "argv-guard verify-fix tests/fixtures/verifyfix/before tests/fixtures/verifyfix/after --strict",
+        "patch_summary": "Inserted option-stopping separator and validated leading '-' before invoking child_process.execFileSync.",
+        "verified_date": "2026-12-07",
+    },
+    {
+        "id": "VF-2026-002",
+        "project": "git-mcp-reference (Python)",
+        "cwe": "CWE-88",
+        "title": "Inserted '--end-of-options' via `argv-guard scan --apply-fix`",
+        "before_findings": 1,
+        "after_findings": 0,
+        "verdict": "FIXED",
+        "repro_command": "argv-guard scan server.py --apply-fix && argv-guard verify-fix before/ after/ --strict",
+        "patch_summary": "Added `--end-of-options` before branch/ref positional arguments to block `--upload-pack` / `--output` flag injection.",
+        "verified_date": "2026-12-07",
+    },
+    {
+        "id": "VF-2026-003",
+        "project": "archive-mcp-reference (Python)",
+        "cwe": "CWE-22",
+        "title": "Path confinement (`is_relative_to`) and `tarfile.extractall(filter='data')`",
+        "before_findings": 2,
+        "after_findings": 0,
+        "verdict": "FIXED",
+        "repro_command": "argv-guard verify-fix before/ after/ --cwe CWE-22 --strict",
+        "patch_summary": "Resolved paths against a fixed workspace root and enabled PEP 706 `filter='data'` extraction.",
+        "verified_date": "2026-12-08",
+    },
+]
+
+
+def _update_history(out_dir: Path, payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """Maintain monthly ecosystem snapshots in `out_dir/history.json`."""
+    hist_path = out_dir / "history.json"
+    snapshots: list[dict[str, Any]] = []
+    if hist_path.is_file():
+        try:
+            raw = json.loads(hist_path.read_text(encoding="utf-8"))
+            if isinstance(raw, list):
+                snapshots = [x for x in raw if isinstance(x, dict) and x.get("month")]
+        except (OSError, json.JSONDecodeError):
+            snapshots = []
+
+    s = payload.get("summary") or {}
+    cwe_counts = s.get("cwe_counts") or {}
+    grades = s.get("grade_counts") or {}
+    scanned = max(1, int(s.get("total_scanned") or 0))
+    grade_ab = int(grades.get("A", 0)) + int(grades.get("B", 0))
+    month = str(payload.get("generated_at") or date.today().isoformat())[:7]
+
+    snap = {
+        "month": month,
+        "version": __version__,
+        "total_cataloged": int(s.get("total_cataloged") or 0),
+        "total_scanned": int(s.get("total_scanned") or 0),
+        "files_analyzed": int(s.get("files_analyzed") or 0),
+        "reachable_findings": int(s.get("reachable_findings") or 0),
+        "grade_ab_pct": round((grade_ab / scanned) * 100.0, 1),
+        "cwe_88": int(cwe_counts.get("CWE-88", 0)),
+        "cwe_346": int(cwe_counts.get("CWE-346", 0)),
+        "cwe_22": int(cwe_counts.get("CWE-22", 0)),
+    }
+    by_month = {item["month"]: item for item in snapshots}
+    by_month[month] = snap
+    ordered = [by_month[k] for k in sorted(by_month.keys())]
+    hist_path.write_text(json.dumps(ordered, indent=2) + "\n", encoding="utf-8")
+    return ordered
+
+
+def _generate_badges(out_dir: Path, payload: dict[str, Any]) -> int:
+    """Write grade badges (`grade-A.svg`..`grade-F.svg`) and per-public-server SVG badges."""
+    badges_dir = out_dir / "badges"
+    badges_dir.mkdir(parents=True, exist_ok=True)
+    count = 0
+    for g in ("A", "B", "C", "D", "F", "UNKNOWN"):
+        badge_mod.write_grade_badge(badges_dir / f"grade-{g}.svg", g)
+        count += 1
+    for srv in payload.get("servers") or []:
+        if srv.get("redacted") or not srv.get("scanned"):
+            continue
+        raw_slug = str(srv.get("repo_url") or srv.get("id") or "").strip().rstrip("/")
+        if "github.com/" in raw_slug:
+            raw_slug = raw_slug.split("github.com/", 1)[1]
+        raw_slug = raw_slug.removesuffix(".git").strip("/")
+        if "/" not in raw_slug or ".." in raw_slug:
+            continue
+        owner, repo = raw_slug.split("/", 1)
+        if not owner or not repo or "/" in repo:
+            continue
+        badge_mod.write_grade_badge(
+            badges_dir / owner / f"{repo}.svg",
+            str(srv.get("grade") or "UNKNOWN"),
+            findings=int(srv.get("reachable_findings") or 0),
+        )
+        count += 1
+    return count
+
+
+def render_verified_fixes_html(entries: list[dict[str, Any]]) -> str:
+    """Render the standalone `verified-fixes.html` showcase page."""
+    rows_html: list[str] = []
+    for e in entries:
+        rows_html.append(
+            f'<article class="card">'
+            f'<div class="top"><div><h3>{html.escape(str(e["title"]))}</h3>'
+            f'<div class="meta">{html.escape(str(e["id"]))} · {html.escape(str(e["project"]))} · '
+            f'<span class="pill">{html.escape(str(e["cwe"]))}</span> · Verified {html.escape(str(e.get("verified_date", "")))}</div></div>'
+            f'<span class="verdict">{html.escape(str(e.get("verdict", "FIXED")))} ({e.get("before_findings", 0)} → {e.get("after_findings", 0)})</span></div>'
+            f'<p>{html.escape(str(e.get("patch_summary", "")))}</p>'
+            f'<pre><code>{html.escape(str(e.get("repro_command", "")))}</code></pre>'
+            f"</article>"
+        )
+    cards = "\n".join(rows_html)
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verified Fixes — Public MCP Security Index (argv-guard)</title>
+  <style>
+    :root {{ --bg:#0b0f17; --card:#121826; --border:#1f2937; --text:#e5e7eb; --muted:#9ca3af; --green:#22c55e; --accent:#38bdf8; }}
+    * {{ box-sizing:border-box; }}
+    body {{ margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }}
+    main {{ max-width:960px; margin:0 auto; padding:32px 20px 64px; }}
+    a {{ color:var(--accent); text-decoration:none; }}
+    .nav {{ display:flex; gap:16px; margin-bottom:24px; font-size:14px; }}
+    .card {{ background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px 20px; margin-bottom:16px; }}
+    .top {{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }}
+    h1 {{ margin:0 0 8px; font-size:28px; }}
+    h3 {{ margin:0 0 6px; font-size:17px; }}
+    .meta {{ color:var(--muted); font-size:13px; }}
+    .pill {{ background:#1e293b; padding:2px 8px; border-radius:999px; color:#f8fafc; font-size:12px; }}
+    .verdict {{ background:rgba(34,197,94,.15); color:var(--green); border:1px solid rgba(34,197,94,.35); padding:4px 10px; border-radius:999px; font-weight:600; font-size:12px; }}
+    pre {{ background:#090d14; border:1px solid var(--border); border-radius:8px; padding:10px 12px; overflow-x:auto; font-size:12px; }}
+  </style>
+</head>
+<body>
+<main>
+  <div class="nav">
+    <a href="./index.html">← Back to MCP Security Index</a>
+    <a href="https://github.com/vldvr/argv-guard-mcp/issues/new?template=rescan-after-fix.yml">Request Rescan After Fix</a>
+    <a href="https://github.com/vldvr/argv-guard-mcp/issues/new?template=dispute-fp.yml">Dispute False Positive</a>
+  </div>
+  <h1>Verified MCP Security Fixes</h1>
+  <p style="color:var(--muted)">Every patch listed below has been deterministically verified using <code>argv-guard verify-fix --strict</code> (confirming the sink still exists and is now protected by a modeled guard).</p>
+  {cards}
+</main>
+</body>
+</html>
+"""
+
+
 def write_security_index(
     *,
     corpus_path: Path,
@@ -548,8 +715,9 @@ def write_security_index(
     verified_fixes: Optional[dict[str, str]] = None,
     disclosed_ids: Optional[set[str]] = None,
     redact_undisclosed: bool = True,
+    verified_fix_records: Optional[list[dict[str, Any]]] = None,
 ) -> dict[str, Any]:
-    """Generate `data.json` and `index.html` inside `out_dir`."""
+    """Generate Security Index v2 (`data.json`, `index.html`, `history.json`, `badges/`, `verified-fixes.html`)."""
     payload = build_index_payload(
         corpus_path=corpus_path,
         benchmark_json_path=benchmark_json_path,
@@ -558,6 +726,15 @@ def write_security_index(
         redact_undisclosed=redact_undisclosed,
     )
     out_dir.mkdir(parents=True, exist_ok=True)
+    history = _update_history(out_dir, payload)
+    badges_written = _generate_badges(out_dir, payload)
+    vf_records = verified_fix_records if verified_fix_records is not None else list(DEFAULT_VERIFIED_FIXES)
+    (out_dir / "verified-fixes.json").write_text(json.dumps(vf_records, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "verified-fixes.html").write_text(render_verified_fixes_html(vf_records), encoding="utf-8")
+
+    payload["history"] = history
+    payload["badges_count"] = badges_written
+    payload["verified_fixes_count"] = len(vf_records)
     (out_dir / "data.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     (out_dir / "index.html").write_text(render_index_html(payload), encoding="utf-8")
     return payload

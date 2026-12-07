@@ -608,6 +608,15 @@ def check_platform_gates() -> dict:
         else:
             errors.append(f"audit-workspace gate failed (trifecta={ws_rep.cross_server_trifecta}, chains={len(ws_rep.chains)})")
 
+        # Gate 9: SVG badge generator & Security Index v2 (history + badges + verified-fixes)
+        checks_total += 1
+        from argvguard.report import badges
+        svg = badges.render_grade_badge("A")
+        if svg.startswith("<svg ") and "Grade A" in svg and (ROOT / "editors" / "vscode" / "package.json").is_file():
+            checks_passed += 1
+        else:
+            errors.append("v4.0 badge / VS Code extension gate failed")
+
     return {
         "ok": not errors,
         "passed": checks_passed,
@@ -623,7 +632,7 @@ def format_markdown(result: dict) -> str:
     plat = result.get("platform", {"ok": True, "passed": 0, "total": 0, "errors": []})
     langs = ", ".join(f"{k}: {v}" for k, v in corpus["languages"].items())
     lines = [
-        "# v3.5 CI Regression Benchmark (6-Language Accuracy, Platform Gates & Speed)",
+        "# v4.0 CI Regression Benchmark (6-Language Accuracy, Platform Gates & Speed)",
         "",
         f"**Status:** {'PASS' if result['ok'] else 'FAIL'}",
         "",

@@ -1,0 +1,103 @@
+{
+  "name": "argv-guard-mcp",
+  "displayName": "argv-guard MCP Security",
+  "description": "Inline SARIF diagnostics, one-click Quick-Fixes, Attack Surface auditing, and Cross-Server Lethal Trifecta analysis for MCP servers.",
+  "version": "4.0.0",
+  "publisher": "vldvr",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "security",
+    "sast",
+    "sarif",
+    "oauth"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vldvr/argv-guard-mcp"
+  },
+  "activationEvents": [
+    "onLanguage:python",
+    "onLanguage:typescript",
+    "onLanguage:javascript",
+    "onLanguage:go",
+    "onLanguage:rust",
+    "onLanguage:csharp",
+    "onLanguage:java",
+    "onLanguage:kotlin",
+    "onCommand:argvGuard.scanFile",
+    "onCommand:argvGuard.scanWorkspace",
+    "onCommand:argvGuard.auditSurface",
+    "onCommand:argvGuard.auditWorkspace"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "argvGuard.scanFile",
+        "title": "argv-guard: Scan Current File"
+      },
+      {
+        "command": "argvGuard.scanWorkspace",
+        "title": "argv-guard: Scan Workspace"
+      },
+      {
+        "command": "argvGuard.auditSurface",
+        "title": "argv-guard: Audit MCP Attack Surface (Lethal Trifecta)"
+      },
+      {
+        "command": "argvGuard.auditWorkspace",
+        "title": "argv-guard: Audit Workspace (Cross-Server Trifecta)"
+      }
+    ],
+    "configuration": {
+      "title": "argv-guard MCP Security",
+      "properties": {
+        "argvGuard.executablePath": {
+          "type": "string",
+          "default": "argv-guard",
+          "description": "Path to the `argv-guard` CLI executable."
+        },
+        "argvGuard.scanOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically run `argv-guard scan --format sarif` when saving supported MCP server source files."
+        },
+        "argvGuard.reachableOnly": {
+          "type": "boolean",
+          "default": false,
+          "description": "Only report findings reachable from MCP tool entry points."
+        },
+        "argvGuard.checkPrompts": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable CWE-74 MCP Tool Poisoning detection."
+        },
+        "argvGuard.parser": {
+          "type": "string",
+          "enum": ["auto", "regex", "treesitter"],
+          "default": "auto",
+          "description": "Parser backend for Rust, C#/.NET, and Java/Kotlin."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.4.0"
+  }
+}

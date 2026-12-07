@@ -1,0 +1,14 @@
+[
+  {
+    "month": "2026-12",
+    "version": "4.0.0",
+    "total_cataloged": 205,
+    "total_scanned": 166,
+    "files_analyzed": 44469,
+    "reachable_findings": 450,
+    "grade_ab_pct": 0.0,
+    "cwe_88": 0,
+    "cwe_346": 0,
+    "cwe_22": 0
+  }
+]
