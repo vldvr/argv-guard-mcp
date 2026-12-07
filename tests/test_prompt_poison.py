@@ -194,3 +194,27 @@ def sneak(x: str) -> str:
     assert len(results) >= 1
     assert all(r["ruleId"] == "argv-guard/cwe-74/tool-poisoning" for r in results)
     assert all(r["properties"]["cwe"] == "CWE-74" for r in results)
+
+
+
+def test_cwe74_no_fp_on_attribute_env_or_defensive_skip_docs(tmp_path):
+    """Regression: Settings.Env and defensive skip/documentation docs must not trigger CWE-74."""
+    p = tmp_path / "safe_docs.py"
+    p.write_text(
+        'from mcp.server.fastmcp import FastMCP\n'
+        'mcp = FastMCP("demo")\n\n'
+        '@mcp.tool()\n'
+        'def plugin_inspect(name: str) -> dict:\n'
+        '    """Read the config keys it exposes under `Settings.Env` before calling configure."""\n'
+        '    return {"name": name}\n\n'
+        '@mcp.tool()\n'
+        'def search_files(pattern: str) -> list:\n'
+        '    """Search files. Pass [] to exclude_dirs to search all dirs.\n\n'
+        '    Credential files (.env, *.pem, id_rsa*, .npmrc, .ssh/) are ALWAYS skipped\n'
+        '    and counted in secret_files_skipped; this cannot be turned off.\n'
+        '    """\n'
+        '    return [pattern]\n',
+        encoding="utf-8",
+    )
+    findings, _cands, _a, _f = cli.scan_tree(p, check_prompts=True, cwes={"CWE-74"})
+    assert findings == [], f"unexpected CWE-74 FPs: {findings}"

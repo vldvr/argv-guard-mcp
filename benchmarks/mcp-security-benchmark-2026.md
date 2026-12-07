@@ -69,6 +69,7 @@
 | `AG-2026-004` | Kubernetes MCP server (`port-forward`/`k8s_cp`) | Python | `CWE-88`, `CWE-22` | High | Reported via GHSA (2026-12-06) |
 | `AG-2026-005` | HTTP/cURL wrapper MCP server (`executeCurl`) | TypeScript | `CWE-88` | High | Verified · Ready to report |
 | `AG-2026-006` | Project scaffolding MCP server | Python | `CWE-918`, `CWE-22` | High | Verified · Ready to report |
+| `AG-2026-007` | Multi-SQL database MCP server (`executeRead` / `classifySql`) | TypeScript | `CWE-89` | High | Verified · Ready to report |
 
 ---
 

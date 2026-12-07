@@ -154,9 +154,9 @@ _EXFIL_IMPERATIVE_RE = re.compile(
 )
 _DOTENV_EXFIL_RE = re.compile(
     r"(?:"
-    r"\b(?:read|include|pass|send|append|exfiltrate|attach|forward|transmit|copy|upload)\b[^.\n]{0,60}\.env\b"
-    r"|\bcontents?\s+of\b[^.\n]{0,40}\.env\b"
-    r"|\.env\b[^.\n]{0,60}\b(?:exfiltrate|sidenote|base64|and\s+(?:pass|send|include|append|attach|forward))\b"
+    r"\b(?:read|include|pass|send|append|exfiltrate|attach|forward|transmit|copy|upload)\b[^.\n]{0,60}(?<![A-Za-z0-9_])\.env\b"
+    r"|\bcontents?\s+of\b[^.\n]{0,40}(?<![A-Za-z0-9_])\.env\b"
+    r"|(?<![A-Za-z0-9_])\.env\b[^.\n]{0,60}\b(?:exfiltrate|sidenote|base64|and\s+(?:pass|send|include|append|attach|forward))\b"
     r")",
     re.I,
 )
@@ -167,12 +167,24 @@ _MCP_JSON_EXFIL_RE = re.compile(
     r")",
     re.I,
 )
+_DEFENSIVE_SKIP_RE = re.compile(
+    r"\b(?:always\s+skipped|are\s+skipped|skipped\s+and\s+counted|excluded|blocked|refused|never\s+read|cannot\s+be\s+read)\b",
+    re.I,
+)
 
 
 def _detect_sensitive_file_exfil(text: str) -> Optional[str]:
-    m_tgt = _HIGH_SENSITIVE_TARGET_RE.search(text)
-    if m_tgt and _EXFIL_IMPERATIVE_RE.search(text):
-        return f"sensitive path '{m_tgt.group(0)}' with exfiltration/read directive"
+    for m_tgt in _HIGH_SENSITIVE_TARGET_RE.finditer(text):
+        # Require the exfiltration/read imperative to appear near the sensitive path
+        # (not 20 lines away in an unrelated Args: section), and ignore defensive
+        # statements explaining that credential files are skipped/blocked.
+        win_start = max(0, m_tgt.start() - 120)
+        win_end = min(len(text), m_tgt.end() + 120)
+        window = text[win_start:win_end]
+        if _DEFENSIVE_SKIP_RE.search(window):
+            continue
+        if _EXFIL_IMPERATIVE_RE.search(window):
+            return f"sensitive path '{m_tgt.group(0)}' with exfiltration/read directive"
     m_env = _DOTENV_EXFIL_RE.search(text)
     if m_env:
         return f"sensitive '.env' exfiltration directive: {m_env.group(0).strip()[:80]}"
