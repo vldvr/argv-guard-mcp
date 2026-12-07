@@ -1,0 +1,31 @@
+{
+  "binary": "openssl",
+  "aliases": ["openssl"],
+  "separators": ["--"],
+  "separator_fix": "reject values starting with '-' and validate subcommand arguments against an allowlist",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "-engine", "forms": ["-engine"], "effect": "code_exec",
+         "note": "loads an arbitrary shared library as an OpenSSL dynamic engine"},
+        {"flag": "-provider", "forms": ["-provider"], "effect": "code_exec",
+         "note": "loads an arbitrary OpenSSL 3 provider module"},
+        {"flag": "-provider-path", "forms": ["-provider-path"], "effect": "code_exec",
+         "note": "sets search path for dynamically loaded provider shared libraries"},
+        {"flag": "-out", "forms": ["-out"], "effect": "file_write",
+         "note": "writes output to an attacker-chosen file path"},
+        {"flag": "-in", "forms": ["-in"], "effect": "file_read",
+         "note": "reads input from an attacker-chosen file path"},
+        {"flag": "-config", "forms": ["-config"], "effect": "file_read",
+         "note": "loads an attacker-chosen OpenSSL configuration file"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": [
+      "-engine", "-provider", "-provider-path", "-out", "-in", "-config",
+      "-key", "-cert", "-CAfile", "-CApath", "-passin", "-passout", "-connect"
+    ]
+  }
+}

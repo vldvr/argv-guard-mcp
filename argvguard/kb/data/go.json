@@ -1,0 +1,24 @@
+{
+  "binary": "go",
+  "aliases": ["go"],
+  "separators": ["--"],
+  "separator_fix": "reject values starting with '-' and validate subcommand arguments against an allowlist",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "-toolexec", "forms": ["-toolexec="], "effect": "code_exec",
+         "note": "invokes an attacker-chosen command wrapper for every Go toolchain step"},
+        {"flag": "-exec", "forms": ["-exec="], "effect": "code_exec",
+         "note": "invokes an attacker-chosen program to run compiled test/run binaries"},
+        {"flag": "-o", "forms": ["-o="], "effect": "file_write",
+         "note": "writes compiled output binary to an attacker-chosen file path"},
+        {"flag": "-modfile", "forms": ["-modfile="], "effect": "file_read",
+         "note": "reads an alternate go.mod file from an arbitrary path"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": ["-toolexec", "-exec", "-o", "-modfile", "-tags", "-run", "-bench", "-C"]
+  }
+}

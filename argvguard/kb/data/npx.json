@@ -1,0 +1,22 @@
+{
+  "binary": "npx",
+  "aliases": ["npx"],
+  "separators": ["--"],
+  "separator_fix": "insert '--' before package arguments and reject values starting with '-'",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--package", "forms": ["-p", "--package="], "effect": "code_exec",
+         "note": "downloads and executes an attacker-chosen npm package"},
+        {"flag": "--call", "forms": ["-c", "--call="], "effect": "code_exec",
+         "note": "executes an arbitrary shell command string"},
+        {"flag": "--registry", "forms": ["--registry="], "effect": "code_exec",
+         "note": "resolves packages from an attacker-controlled npm registry"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": ["-p", "--package", "-c", "--call", "--registry", "--userconfig"]
+  }
+}

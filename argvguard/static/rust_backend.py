@@ -1146,32 +1146,183 @@ def extract_rust_schemas_meta(path: Path) -> tuple[list[_FnInfo], dict[str, _Str
     return [f for f in fns if f.is_mcp_tool], structs, enums
 
 
-def scan_file(path: Path) -> ScanResult:
-    try:
-        raw_src = path.read_text(encoding="utf-8", errors="replace")
-    except OSError as e:
-        return ScanResult(candidates=[], error=str(e))
+def _rust_module_name(path: Path) -> str:
+    """Derive Rust module stem from file path (`foo.rs` or `foo/mod.rs` -> 'foo')."""
+    if path.name == "mod.rs":
+        return path.parent.name
+    if path.name in ("lib.rs", "main.rs"):
+        return "crate"
+    return path.stem
 
-    clean_src = _strip_comments_preserve_lines(raw_src)
+
+def _extract_rust_uses(clean_src: str) -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
+    """Extract `use` bindings from a Rust source file.
+
+    Returns:
+      symbol_imports: local_alias -> (module_hint, target_fn_name)
+      module_imports: local_mod_alias -> module_name
+    """
+    symbol_imports: dict[str, tuple[str, str]] = {}
+    module_imports: dict[str, str] = {}
+
+    # 1. Grouped imports: `use crate::foo::{a, b as c};`
+    for m in re.finditer(r"\buse\s+([A-Za-z0-9_:]+)::\{([^}]+)\}\s*;", clean_src):
+        prefix = m.group(1)
+        mod_hint = prefix.split("::")[-1]
+        for raw_item in m.group(2).split(","):
+            item = raw_item.strip()
+            if not item or item == "self":
+                continue
+            if " as " in item:
+                orig, alias = [p.strip() for p in item.split(" as ", 1)]
+            else:
+                orig = alias = item.split("::")[-1]
+            symbol_imports[alias] = (mod_hint, orig)
+
+    # 2. Simple imports: `use crate::foo::bar;` or `use crate::foo::bar as baz;`
+    for m in re.finditer(r"\buse\s+([A-Za-z0-9_:]+)(?:\s+as\s+([A-Za-z_]\w*))?\s*;", clean_src):
+        full = m.group(1)
+        alias = m.group(2)
+        parts = [p for p in full.split("::") if p and p not in ("crate", "self", "super")]
+        if not parts:
+            continue
+        last = parts[-1]
+        local = alias or last
+        if len(parts) >= 2:
+            symbol_imports[local] = (parts[-2], last)
+            module_imports[local] = last
+        else:
+            module_imports[local] = last
+
+    return symbol_imports, module_imports
+
+
+def _compute_rust_crate_reachability(
+    parsed_files: list[tuple[Path, str, list[_FnInfo]]],
+) -> dict[tuple[Path, str, int], tuple[bool, str, list[str]]]:
+    """Build a crate-wide call graph across `.rs` files and BFS from MCP tools."""
+    from collections import deque
+
+    # Node ID: (path, fn.name, fn.line)
+    nodes: dict[tuple[Path, str, int], _FnInfo] = {}
+    by_file_fn: dict[tuple[Path, str], list[tuple[Path, str, int]]] = {}
+    by_mod_fn: dict[tuple[str, str], list[tuple[Path, str, int]]] = {}
+    by_name: dict[str, list[tuple[Path, str, int]]] = {}
+    file_uses: dict[Path, tuple[dict[str, tuple[str, str]], dict[str, str]]] = {}
+
+    for path, clean_src, fns in parsed_files:
+        mod_name = _rust_module_name(path)
+        file_uses[path] = _extract_rust_uses(clean_src)
+        for fn in fns:
+            nid = (path, fn.name, fn.line)
+            nodes[nid] = fn
+            by_file_fn.setdefault((path, fn.name), []).append(nid)
+            by_mod_fn.setdefault((mod_name, fn.name), []).append(nid)
+            by_name.setdefault(fn.name, []).append(nid)
+
+    # Build adjacency list: caller_nid -> list[(callee_nid, grade)]
+    edges: dict[tuple[Path, str, int], list[tuple[tuple[Path, str, int], str]]] = {}
+    qual_call_re = re.compile(r"\b([A-Za-z_]\w*(?:::[A-Za-z_]\w*)+)\s*\(")
+    method_call_re = re.compile(r"\.\s*([A-Za-z_]\w*)\s*\(")
+    bare_call_re = re.compile(r"(?<![.:])(?<!::)\b([A-Za-z_]\w*)\s*\(")
+    _RUST_KW = {
+        "if", "while", "for", "match", "return", "let", "fn", "async", "await",
+        "Some", "None", "Ok", "Err", "Box", "Vec", "String", "format", "println",
+    }
+
+    for path, _clean_src, fns in parsed_files:
+        sym_imp, mod_imp = file_uses[path]
+        for fn in fns:
+            src_nid = (path, fn.name, fn.line)
+            body = fn.body
+            out_edges: list[tuple[tuple[Path, str, int], str]] = []
+            seen_targets: set[tuple[Path, str, int]] = set()
+
+            def _add(cands: list[tuple[Path, str, int]], grade: str) -> None:
+                for c in cands:
+                    if c != src_nid and c not in seen_targets:
+                        seen_targets.add(c)
+                        out_edges.append((c, grade))
+
+            # 1. Qualified calls: `crate::helpers::run_git(...)`, `helpers::run_git(...)`, `MyType::run(...)`
+            for m in qual_call_re.finditer(body):
+                parts = [p for p in m.group(1).split("::") if p not in ("crate", "self", "super")]
+                if len(parts) >= 2:
+                    mod_tok, fn_tok = parts[-2], parts[-1]
+                    real_mod = mod_imp.get(mod_tok, mod_tok)
+                    cands = by_mod_fn.get((real_mod, fn_tok))
+                    if cands:
+                        _add(cands, "resolved" if len(cands) == 1 else "ambiguous")
+                    elif fn_tok in by_name:
+                        cands = by_name[fn_tok]
+                        _add(cands, "resolved" if len(cands) == 1 else "ambiguous")
+
+            # 2. Method calls: `self.helper(...)` / `obj.helper(...)` (covers split `impl` blocks)
+            for m in method_call_re.finditer(body):
+                meth = m.group(1)
+                if meth in _RUST_KW or meth not in by_name:
+                    continue
+                same = by_file_fn.get((path, meth))
+                if same:
+                    _add(same, "resolved")
+                else:
+                    cands = by_name[meth]
+                    _add(cands, "resolved" if len(cands) == 1 else "ambiguous")
+
+            # 3. Bare calls: `helper(...)` (same-file -> `use` import -> unique crate fn)
+            for m in bare_call_re.finditer(body):
+                callee = m.group(1)
+                if callee in _RUST_KW:
+                    continue
+                same = by_file_fn.get((path, callee))
+                if same:
+                    _add(same, "resolved")
+                    continue
+                if callee in sym_imp:
+                    mod_hint, orig_fn = sym_imp[callee]
+                    cands = by_mod_fn.get((mod_hint, orig_fn)) or by_name.get(orig_fn)
+                    if cands:
+                        _add(cands, "resolved" if len(cands) == 1 else "ambiguous")
+                        continue
+                cands = by_name.get(callee)
+                if cands and len(cands) == 1:
+                    _add(cands, "resolved")
+
+            edges[src_nid] = out_edges
+
+    # BFS from all MCP tools
+    reach: dict[tuple[Path, str, int], tuple[bool, str, list[str]]] = {}
+    q: deque[tuple[Path, str, int]] = deque()
+    for nid, fn in nodes.items():
+        if fn.is_mcp_tool:
+            reach[nid] = (True, "resolved", [fn.tool_name])
+            q.append(nid)
+
+    while q:
+        u = q.popleft()
+        _, u_grade, u_chain = reach[u]
+        for v, e_grade in edges.get(u, ()):
+            if v in reach:
+                continue
+            v_fn = nodes[v]
+            grade = "ambiguous" if (u_grade == "ambiguous" or e_grade == "ambiguous") else "resolved"
+            reach[v] = (True, grade, u_chain + [v_fn.name])
+            q.append(v)
+
+    return reach
+
+
+def _scan_parsed_rust_file(
+    path: Path,
+    clean_src: str,
+    fns: list[_FnInfo],
+    reach: dict[tuple[Path, str, int], tuple[bool, str, list[str]]],
+) -> ScanResult:
     file_str = str(path)
-    enums = _extract_enums(clean_src)
-    structs = _extract_structs(raw_src, clean_src)
-    fns = _extract_functions(raw_src, clean_src, structs, enums)
-
-    # Intra-file reachability: if an MCP tool calls a helper function in the same file
-    callers_by_fn: dict[str, list[str]] = {}
-    tool_fns = [f for f in fns if f.is_mcp_tool]
-    non_tool_names = {f.name for f in fns if not f.is_mcp_tool}
-    for tf in tool_fns:
-        for hname in non_tool_names:
-            if re.search(rf"\b{re.escape(hname)}\s*\(", tf.body):
-                callers_by_fn.setdefault(hname, []).append(tf.tool_name)
-
     candidates: list[Candidate] = []
     for fn in fns:
-        reach_callers = callers_by_fn.get(fn.name, [])
-        is_reachable = fn.is_mcp_tool or bool(reach_callers)
-        reach_chain = [reach_callers[0], fn.name] if (not fn.is_mcp_tool and reach_callers) else []
+        nid = (path, fn.name, fn.line)
+        is_reachable, r_grade, r_chain = reach.get(nid, (fn.is_mcp_tool, "resolved" if fn.is_mcp_tool else "", []))
         tool = Tool(
             name=fn.tool_name if fn.is_mcp_tool else fn.name,
             params=list(fn.params),
@@ -1179,8 +1330,8 @@ def scan_file(path: Path) -> ScanResult:
             file=file_str,
             line=fn.line,
             tool_reachable=is_reachable,
-            reach_grade="resolved" if is_reachable else "",
-            reach_chain=reach_chain,
+            reach_grade=r_grade,
+            reach_chain=r_chain if not fn.is_mcp_tool else [],
         )
         taint = _build_taint_map(fn)
         mitigations = _collect_guards(fn, taint)
@@ -1191,5 +1342,36 @@ def scan_file(path: Path) -> ScanResult:
     return ScanResult(candidates=candidates, error=None)
 
 
+def scan_file(path: Path) -> ScanResult:
+    return scan_files([path])[0][1]
+
+
 def scan_files(paths: Iterable[Path]) -> list[tuple[Path, ScanResult]]:
-    return [(p, scan_file(p)) for p in paths]
+    path_list = list(paths)
+    parsed: list[tuple[Path, str, list[_FnInfo]]] = []
+    errors: dict[Path, str] = {}
+    by_path: dict[Path, tuple[str, list[_FnInfo]]] = {}
+
+    for path in path_list:
+        try:
+            raw_src = path.read_text(encoding="utf-8", errors="replace")
+        except OSError as e:
+            errors[path] = str(e)
+            continue
+        clean_src = _strip_comments_preserve_lines(raw_src)
+        enums = _extract_enums(clean_src)
+        structs = _extract_structs(raw_src, clean_src)
+        fns = _extract_functions(raw_src, clean_src, structs, enums)
+        parsed.append((path, clean_src, fns))
+        by_path[path] = (clean_src, fns)
+
+    reach = _compute_rust_crate_reachability(parsed)
+
+    results: list[tuple[Path, ScanResult]] = []
+    for path in path_list:
+        if path in errors:
+            results.append((path, ScanResult(candidates=[], error=errors[path])))
+        else:
+            clean_src, fns = by_path[path]
+            results.append((path, _scan_parsed_rust_file(path, clean_src, fns, reach)))
+    return results

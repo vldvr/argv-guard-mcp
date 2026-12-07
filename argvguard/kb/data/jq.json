@@ -1,0 +1,24 @@
+{
+  "binary": "jq",
+  "aliases": ["jq"],
+  "separators": ["--"],
+  "separator_fix": "insert '--' before user-controlled file arguments or reject values starting with '-'",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--from-file", "forms": ["-f", "--from-file="], "effect": "file_read",
+         "note": "reads a jq filter program from an arbitrary file"},
+        {"flag": "--rawfile", "forms": ["--rawfile"], "effect": "file_read",
+         "note": "reads an arbitrary local file into a jq variable"},
+        {"flag": "--slurpfile", "forms": ["--slurpfile"], "effect": "file_read",
+         "note": "reads an arbitrary JSON file into a jq variable"},
+        {"flag": "--argfile", "forms": ["--argfile"], "effect": "file_read",
+         "note": "reads an arbitrary JSON file into a jq variable"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": ["-f", "--from-file", "--arg", "--argjson", "--rawfile", "--slurpfile", "--argfile", "-L", "--indent"]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "binary": "node",
+  "aliases": ["node", "nodejs"],
+  "separators": ["--"],
+  "separator_fix": "insert '--' before script arguments and reject values starting with '-'",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--eval", "forms": ["-e", "--eval="], "effect": "code_exec",
+         "note": "evaluates arbitrary JavaScript code"},
+        {"flag": "--print", "forms": ["-p", "--print="], "effect": "code_exec",
+         "note": "evaluates arbitrary JavaScript code and prints the result"},
+        {"flag": "--require", "forms": ["-r", "--require="], "effect": "code_exec",
+         "note": "preloads and executes an arbitrary CommonJS module"},
+        {"flag": "--import", "forms": ["--import="], "effect": "code_exec",
+         "note": "preloads and executes an arbitrary ES module"},
+        {"flag": "--loader", "forms": ["--loader="], "effect": "code_exec",
+         "note": "loads a custom module hook executing arbitrary code"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": ["-e", "--eval", "-p", "--print", "-r", "--require", "--import", "--loader", "--env-file"]
+  }
+}

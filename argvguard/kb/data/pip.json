@@ -1,0 +1,24 @@
+{
+  "binary": "pip",
+  "aliases": ["pip", "pip3"],
+  "separators": ["--"],
+  "separator_fix": "reject values starting with '-' and validate package names against an allowlist",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--index-url", "forms": ["-i", "--index-url="], "effect": "code_exec",
+         "note": "installs Python packages (running setup.py) from an attacker-controlled PyPI index"},
+        {"flag": "--extra-index-url", "forms": ["--extra-index-url="], "effect": "code_exec",
+         "note": "adds an attacker-controlled package index (dependency confusion / RCE)"},
+        {"flag": "--find-links", "forms": ["-f", "--find-links="], "effect": "code_exec",
+         "note": "installs packages from an attacker-controlled URL or directory"},
+        {"flag": "--requirement", "forms": ["-r", "--requirement="], "effect": "file_read",
+         "note": "reads package specifiers/URLs from an arbitrary file"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": ["-i", "--index-url", "--extra-index-url", "-f", "--find-links", "-r", "--requirement", "-c", "--constraint", "-t", "--target"]
+  }
+}

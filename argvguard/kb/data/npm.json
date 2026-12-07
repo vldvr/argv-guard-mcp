@@ -1,0 +1,22 @@
+{
+  "binary": "npm",
+  "aliases": ["npm"],
+  "separators": ["--"],
+  "separator_fix": "insert '--' before user-controlled arguments and reject values starting with '-'",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--script-shell", "forms": ["--script-shell="], "effect": "code_exec",
+         "note": "sets the shell binary used to execute lifecycle scripts"},
+        {"flag": "--registry", "forms": ["--registry="], "effect": "code_exec",
+         "note": "fetches packages (and lifecycle scripts) from an attacker-controlled registry"},
+        {"flag": "--userconfig", "forms": ["--userconfig="], "effect": "config_override",
+         "note": "loads an attacker-chosen .npmrc configuration file"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": ["--script-shell", "--registry", "--userconfig", "--prefix", "--workspace", "-w", "--tag"]
+  }
+}

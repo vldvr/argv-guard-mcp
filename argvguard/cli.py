@@ -22,6 +22,7 @@ from .static import prompt_poison
 from .static import rust_backend
 from .static import schema_diff
 from .static import scope as scope_mod
+from .static import sql_guard
 from .static import tsjs_backend
 from .static.base import SUPPORTED_CWES, normalize_cwes
 from .static.python_backend import scan_files as scan_python_files
@@ -283,6 +284,24 @@ def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
             if reachable_only and not _is_reachable(cand):
                 continue
             findings.extend(detect.detect(cand))
+
+    # --- v2.2: Unified 4-language SQL/NoSQL Guard Analyzer v2 (CWE-89 weak read_only) ---
+    if cwes is None or "CWE-89" in cwes:
+        existing_cwe89_sites = {
+            (c.site.file, c.site.line)
+            for c in candidates
+            if c.cwe == "CWE-89" and c.subcommand == "weak_readonly_guard"
+        }
+        for f in files:
+            g_cands = sql_guard.scan_file_sql_guards(f)
+            for cand in g_cands:
+                if (cand.site.file, cand.site.line) in existing_cwe89_sites:
+                    continue
+                existing_cwe89_sites.add((cand.site.file, cand.site.line))
+                candidates.append(cand)
+                if reachable_only and not _is_reachable(cand):
+                    continue
+                findings.extend(detect.detect(cand))
 
     # --- v1.5: Tool Poisoning & Description Injection (--check-prompts or --cwe CWE-74) ---
     run_prompts = check_prompts or (cwes is not None and "CWE-74" in cwes)

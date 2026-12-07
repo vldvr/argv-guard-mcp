@@ -1,0 +1,27 @@
+{
+  "binary": "gcloud",
+  "aliases": ["gcloud"],
+  "separators": ["--"],
+  "separator_fix": "insert '--' before user-controlled positional arguments or reject values starting with '-'",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--flags-file", "forms": ["--flags-file="], "effect": "file_read",
+         "note": "loads arbitrary flags from a local YAML/JSON file"},
+        {"flag": "--impersonate-service-account", "forms": ["--impersonate-service-account="], "effect": "auth_bypass",
+         "note": "impersonates an attacker-chosen GCP service account"},
+        {"flag": "--configuration", "forms": ["--configuration="], "effect": "config_override",
+         "note": "switches active gcloud named configuration"},
+        {"flag": "--project", "forms": ["--project="], "effect": "config_override",
+         "note": "targets a different GCP project"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": [
+      "--flags-file", "--impersonate-service-account", "--configuration",
+      "--project", "--account", "--format", "--filter", "--verbosity", "--zone", "--region"
+    ]
+  }
+}

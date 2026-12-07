@@ -1,0 +1,22 @@
+{
+  "binary": "sed",
+  "aliases": ["sed", "gsed"],
+  "separators": ["--"],
+  "separator_fix": "insert '--' before user-controlled file paths and reject values starting with '-'",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--expression", "forms": ["-e", "--expression="], "effect": "code_exec",
+         "note": "injects a sed script (GNU sed supports 'e' shell execution and 'w'/'r' arbitrary file read/write)"},
+        {"flag": "--file", "forms": ["-f", "--file="], "effect": "code_exec",
+         "note": "loads and executes a sed script from an attacker-chosen file"},
+        {"flag": "--in-place", "forms": ["-i", "--in-place="], "effect": "file_write",
+         "note": "overwrites target files in place"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": ["-e", "--expression", "-f", "--file"]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "binary": "cargo",
+  "aliases": ["cargo"],
+  "separators": ["--"],
+  "separator_fix": "insert '--' before user-controlled arguments and reject values starting with '-'",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--config", "forms": ["--config="], "effect": "code_exec",
+         "note": "overrides cargo config keys such as build.rustc-wrapper or target.*.runner to execute arbitrary commands"},
+        {"flag": "--manifest-path", "forms": ["--manifest-path="], "effect": "code_exec",
+         "note": "builds a Cargo.toml (including build.rs) from an attacker-chosen path"},
+        {"flag": "--target-dir", "forms": ["--target-dir="], "effect": "file_write",
+         "note": "writes build artifacts to an attacker-chosen directory"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": ["--config", "--manifest-path", "--target-dir", "-p", "--package", "--bin", "--features", "--target", "--profile"]
+  }
+}

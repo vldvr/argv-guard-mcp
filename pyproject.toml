@@ -67,4 +67,6 @@ packages = ["argvguard"]
 "goext/main.go" = "goext/main.go"
 "goext/types.go" = "goext/types.go"
 "goext/package_pass.go" = "goext/package_pass.go"
+"goext/module_pass.go" = "goext/module_pass.go"
+"goext/transport.go" = "goext/transport.go"
 "goext/analyze.go" = "goext/analyze.go"

@@ -1,0 +1,20 @@
+{
+  "binary": "sqlite3",
+  "aliases": ["sqlite3"],
+  "separators": ["--"],
+  "separator_fix": "insert '--' before positional database paths and reject values starting with '-'",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "-cmd", "forms": ["-cmd"], "effect": "code_exec",
+         "note": "runs an arbitrary SQL or sqlite3 dot-command (e.g. .shell, .system, .load, .output)"},
+        {"flag": "-init", "forms": ["-init"], "effect": "code_exec",
+         "note": "reads and executes sqlite3 commands from an attacker-chosen file"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": ["-cmd", "-init", "-separator", "-newline", "-nullvalue"]
+  }
+}

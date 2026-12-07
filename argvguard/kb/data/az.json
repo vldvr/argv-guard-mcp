@@ -1,0 +1,25 @@
+{
+  "binary": "az",
+  "aliases": ["az"],
+  "separators": ["--"],
+  "separator_fix": "insert '--' before user-controlled positional arguments or reject values starting with '-'",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--subscription", "forms": ["--subscription="], "effect": "config_override",
+         "note": "targets an attacker-chosen Azure subscription"},
+        {"flag": "--url", "forms": ["--url="], "effect": "ssrf",
+         "note": "sends authenticated Azure REST requests to an attacker-controlled URL (az rest)"},
+        {"flag": "--source", "forms": ["--source="], "effect": "code_exec",
+         "note": "installs an attacker-controlled wheel/extension (az extension add)"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": [
+      "--subscription", "--resource-group", "-g", "--output", "-o", "--query",
+      "--url", "--source", "--name", "-n"
+    ]
+  }
+}

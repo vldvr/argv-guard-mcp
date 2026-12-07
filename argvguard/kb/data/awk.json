@@ -1,0 +1,22 @@
+{
+  "binary": "awk",
+  "aliases": ["awk", "gawk", "mawk", "nawk"],
+  "separators": ["--"],
+  "separator_fix": "insert '--' before user-controlled file paths and reject values starting with '-'",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--file", "forms": ["-f", "--file="], "effect": "code_exec",
+         "note": "executes an awk program from an attacker-chosen file (can invoke system())"},
+        {"flag": "--source", "forms": ["-e", "--source="], "effect": "code_exec",
+         "note": "injects inline awk code (gawk supports system() and arbitrary file I/O)"},
+        {"flag": "--include", "forms": ["-i", "--include="], "effect": "code_exec",
+         "note": "loads and executes an awk library file"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": ["-f", "--file", "-e", "--source", "-i", "--include", "-F", "-v"]
+  }
+}

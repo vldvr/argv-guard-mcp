@@ -1,0 +1,30 @@
+{
+  "binary": "aws",
+  "aliases": ["aws"],
+  "separators": ["--"],
+  "separator_fix": "insert '--' before user-controlled positional arguments or reject values starting with '-'",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--endpoint-url", "forms": ["--endpoint-url="], "effect": "ssrf",
+         "note": "redirects AWS API requests (including SigV4 credentials/headers) to an attacker-controlled endpoint"},
+        {"flag": "--cli-input-json", "forms": ["--cli-input-json="], "effect": "file_read",
+         "note": "reads local files via file:// URI or fetches remote URLs via http(s)://"},
+        {"flag": "--cli-input-yaml", "forms": ["--cli-input-yaml="], "effect": "file_read",
+         "note": "reads local files via file:// URI or fetches remote URLs"},
+        {"flag": "--ca-bundle", "forms": ["--ca-bundle="], "effect": "file_read",
+         "note": "loads an arbitrary local certificate file"},
+        {"flag": "--profile", "forms": ["--profile="], "effect": "config_override",
+         "note": "switches to a different AWS credential profile (potential privilege escalation)"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": [
+      "--endpoint-url", "--cli-input-json", "--cli-input-yaml", "--ca-bundle",
+      "--profile", "--region", "--output", "--query", "--color", "--cli-read-timeout",
+      "--cli-connect-timeout"
+    ]
+  }
+}

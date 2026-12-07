@@ -1,0 +1,31 @@
+{
+  "binary": "mysql",
+  "aliases": ["mysql", "mariadb"],
+  "separators": ["--"],
+  "separator_fix": "reject values starting with '-' and validate database/host identifiers against an allowlist",
+  "subcommands": {
+    "_default": {
+      "dangerous_options": [
+        {"flag": "--execute", "forms": ["-e", "--execute="], "effect": "code_exec",
+         "note": "executes arbitrary SQL statements and mysql client commands (including \\! shell escape)"},
+        {"flag": "--init-command", "forms": ["--init-command="], "effect": "code_exec",
+         "note": "executes an arbitrary SQL command upon connecting"},
+        {"flag": "--pager", "forms": ["--pager="], "effect": "code_exec",
+         "note": "spawns an attacker-chosen external command as the output pager"},
+        {"flag": "--tee", "forms": ["--tee="], "effect": "file_write",
+         "note": "appends query output to an attacker-chosen file path"},
+        {"flag": "--defaults-file", "forms": ["--defaults-file="], "effect": "file_read",
+         "note": "reads client configuration from an arbitrary file"},
+        {"flag": "--host", "forms": ["-h", "--host="], "effect": "ssrf",
+         "note": "connects to an attacker-controlled MySQL server (rogue server LOAD DATA LOCAL INFILE file read / credential capture)"}
+      ]
+    }
+  },
+  "global_tricks": [],
+  "value_taking": {
+    "_global": [
+      "-e", "--execute", "--init-command", "--pager", "--tee", "--defaults-file",
+      "-h", "--host", "-P", "--port", "-u", "--user", "-D", "--database", "-S", "--socket"
+    ]
+  }
+}

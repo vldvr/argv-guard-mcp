@@ -49,6 +49,9 @@ func main() {
 
 	out := BatchOutput{Files: make(map[string]FileOutput, len(paths))}
 
+	// Pass 1: parse all packages and build intra-package indices.
+	indices := make(map[string]*PackageIndex, len(dirs))
+	parsedByDir := make(map[string][]*ParsedFile, len(dirs))
 	for _, dir := range dirs {
 		filePaths := byDir[dir]
 		sort.Strings(filePaths)
@@ -61,8 +64,17 @@ func main() {
 				Error:      pf.Err,
 			}
 		}
+		parsedByDir[dir] = parsed
+		indices[dir] = buildPackageIndex(dir, parsed)
+	}
 
-		idx := buildPackageIndex(dir, parsed)
+	// Pass 2: propagate cross-package reachability and parameter taint within go.mod.
+	propagateModuleReachability(indices)
+
+	// Pass 3: analyze transport & functions with complete module-wide reachability.
+	for _, dir := range dirs {
+		parsed := parsedByDir[dir]
+		idx := indices[dir]
 		for _, pf := range parsed {
 			tcands := analyzeFileTransport(pf)
 			if len(tcands) == 0 {
