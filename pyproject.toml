@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "argv-guard"
-version = "1.5.0"
+version = "2.0.0"
 description = "Multi-language SAST, schema diff, prompt-poisoning detector, and runtime guard proxy for MCP servers (Python, TypeScript/JavaScript, Go, Rust)."
 readme = "README.md"
 requires-python = ">=3.10"

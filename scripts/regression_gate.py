@@ -30,7 +30,7 @@ from argvguard import cli  # noqa: E402
 CORPUS_PATH = ROOT / "benchmarks" / "corpus.jsonl"
 FIXTURES_DIR = ROOT / "tests" / "fixtures"
 
-_VALID_LANGUAGES = {"python", "typescript", "javascript", "go"}
+_VALID_LANGUAGES = {"python", "typescript", "javascript", "go", "rust"}
 
 # Labeled multi-CWE benchmark cases:
 #   fixture -> {"expected": {tool_name: cwe}, "quiet": set[tool_name]}
@@ -109,14 +109,30 @@ LABELED_SUITES: dict[str, dict] = {
             "ts_safe_error",
         },
     },
+    "regression_v2_rust.rs": {
+        "expected": {
+            "rs_vuln_arg_inj": "CWE-88",
+            "rs_vuln_shell": "CWE-78",
+            "rs_vuln_path": "CWE-22",
+            "rs_vuln_ssrf": "CWE-918",
+            "rs_vuln_sql": "CWE-89",
+        },
+        "quiet": {
+            "rs_safe_arg_inj",
+            "rs_safe_path",
+            "rs_safe_ssrf",
+            "rs_safe_sql",
+        },
+    },
 }
 
 
 def check_corpus(
     corpus_path: Path = CORPUS_PATH,
     *,
-    min_entries: int = 100,
+    min_entries: int = 150,
     min_go_entries: int = 15,
+    min_rust_entries: int = 10,
 ) -> dict:
     errors: list[str] = []
     if not corpus_path.is_file():

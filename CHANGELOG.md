@@ -5,6 +5,20 @@ All notable changes to `argv-guard` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-07
+
+Ecosystem, 4th language (Rust), developer workflow integrations, and public 155-server MCP Security Benchmark.
+
+### Added
+- **Rust MCP Backend (`argvguard/static/rust_backend.py`):**
+  - Zero-dependency Python parser for `.rs` MCP servers (`rmcp` / `#[tool]` / `#[mcp_tool]`, `Parameters<T>`, `struct`/`enum` constraints, intra-file reachability) feeding the shared `Candidate` pipeline across `CWE-88`, `CWE-78`, `CWE-22`, `CWE-89`, `CWE-918`, `CWE-306`, `CWE-942`, `CWE-200`, `--check-prompts` (`CWE-74`), `verify-schema`, `verify-fix`, and SARIF 2.1.0.
+- **Official `pre-commit` Hooks & Marketplace-Ready GitHub Action:**
+  - `.pre-commit-hooks.yaml` (`argv-guard`, `argv-guard-prompts`, `argv-guard-repo`), multi-path `argv-guard scan` CLI support, and `docs/pre-commit.md`.
+  - Upgraded `action.yml` for GitHub Actions Marketplace (description ≤ 125 chars, Go setup via `go-version`, `--check-prompts`, and `mode: verify-schema` PR rug-pull diff).
+- **Public MCP Security Benchmark (`benchmarks/mcp-security-benchmark-2026.md`):**
+  - Expanded `benchmarks/corpus.jsonl` to `155` public MCP servers across Python (`51`), TypeScript/JavaScript (`62`), Go (`28`), and Rust (`14`).
+  - Added reproducible benchmark runner (`scripts/run_public_benchmark.py`) and published live 12-CWE results across `73` cached repositories (`14,845` source files, `308` reachable findings) plus Rust accuracy fixtures in `scripts/regression_gate.py` (`30` TP / `0` FP / `0` FN).
+
 ## [1.5.0] - 2026-12-07
 
 Full MCP security lifecycle release: static code analysis (`scan`), AI-native prompt/description auditing (`scan --check-prompts`), supply-chain schema diffing (`verify-schema`), and experimental runtime protection (`proxy`).

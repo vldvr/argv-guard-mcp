@@ -45,7 +45,7 @@ python3 -m argvguard.cli proxy --mode block --check-prompts -- python3 path/to/m
 python3 -m argvguard.cli rules
 ```
 
-See [docs/rules.md](docs/rules.md) for the complete SARIF rule catalog, [docs/research-report-2026.md](docs/research-report-2026.md) for the multi-language research report & empirical findings, and [CHANGELOG.md](CHANGELOG.md) for release notes.
+See [docs/rules.md](docs/rules.md) for the complete SARIF rule catalog, [benchmarks/mcp-security-benchmark-2026.md](benchmarks/mcp-security-benchmark-2026.md) for the 155-server public MCP security benchmark, [docs/research-report-2026.md](docs/research-report-2026.md) for the technical research report, and [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 The web console runs on localhost. Use **Scan** for a local source tree and **Verify fix** to compare two revisions. The CLI and console share the analysis pipeline.
 
