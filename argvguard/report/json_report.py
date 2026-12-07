@@ -177,13 +177,16 @@ def render(candidates: list[Candidate], analyzed: int, failed: int,
            reachable_only: bool = False,
            cwes: Optional[set[str]] = None,
            dynamic_map: Optional[dict[tuple, dict]] = None,
-           suppressions: Optional[list[config_mod.Suppression]] = None) -> str:
-    return json.dumps(
-        build_report(
-            candidates, analyzed, failed, root,
-            reachable_only=reachable_only, cwes=cwes,
-            dynamic_map=dynamic_map,
-            suppressions=suppressions,
-        ),
-        indent=indent,
+           suppressions: Optional[list[config_mod.Suppression]] = None,
+           suggest_fix: bool = False) -> str:
+    rep = build_report(
+        candidates, analyzed, failed, root,
+        reachable_only=reachable_only, cwes=cwes,
+        dynamic_map=dynamic_map,
+        suppressions=suppressions,
     )
+    if suggest_fix:
+        from . import fix_suggest
+        fixes = fix_suggest.generate_fixes_from_findings(rep.get("findings") or [])
+        rep["suggested_fixes"] = [fx.to_dict() for fx in fixes]
+    return json.dumps(rep, indent=indent)

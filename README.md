@@ -30,16 +30,19 @@ Each function counts once, even when it has multiple findings. The controls exer
 
 ## Run locally
 
-Python 3.10+ is required (Python, Rust, C#/.NET, and Java/Kotlin backends are zero-dependency). For JavaScript and TypeScript, install Node.js and run `npm ci --prefix tsjs` from this checkout. For Go, install the Go toolchain (1.21+); the zero-dependency `go/ast` extractor in `goext/` compiles automatically on first scan.
+Python 3.10+ is required (Python, Rust, C#/.NET, and Java/Kotlin backends are zero-dependency; install optional `tree-sitter` grammars with `pip install 'argv-guard[treesitter]'` for full CST parsing via `--parser auto|treesitter|regex`). For JavaScript and TypeScript, install Node.js and run `npm ci --prefix tsjs` from this checkout. For Go, install the Go toolchain (1.21+); the zero-dependency `go/ast` extractor in `goext/` compiles automatically on first scan.
 
 ```sh
 python3 -m argvguard.cli init
 python3 -m argvguard.cli ui
-python3 -m argvguard.cli scan path/to/project --format json
+python3 -m argvguard.cli scan path/to/project --format json --suggest-fix
 python3 -m argvguard.cli scan path/to/project --format sarif --output argv-guard.sarif --reachable-only --check-prompts
 python3 -m argvguard.cli audit-surface path/to/project --format markdown
 python3 -m argvguard.cli verify-fix tests/fixtures/verifyfix/before tests/fixtures/verifyfix/after
 python3 -m argvguard.cli verify-schema path/to/before path/to/after
+python3 -m argvguard.cli wrap --client cursor --probe
+python3 -m argvguard.cli status
+python3 -m argvguard.cli unwrap --client cursor
 python3 -m argvguard.cli proxy --mode block --check-prompts --trifecta-guard -- python3 path/to/mcp_server.py
 python3 -m argvguard.cli proxy --http --listen 127.0.0.1:8080 --upstream http://127.0.0.1:3000 --policy argv-guard-policy.yaml
 python3 -m argvguard.cli rules

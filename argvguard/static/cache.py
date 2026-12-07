@@ -19,6 +19,7 @@ from typing import Optional
 
 from ..model import ArgvElem, ExecSite, Mitigation, Role, Tool, WrapperPolicy
 from .base import Candidate
+from . import treesitter_ext
 
 _CACHE_SCHEMA_VERSION = 2
 
@@ -38,6 +39,10 @@ def engine_fingerprint() -> str:
         pkg_root / "static" / "python_transport.py",
         pkg_root / "static" / "tsjs_backend.py",
         pkg_root / "static" / "go_backend.py",
+        pkg_root / "static" / "rust_backend.py",
+        pkg_root / "static" / "csharp_backend.py",
+        pkg_root / "static" / "java_backend.py",
+        pkg_root / "static" / "treesitter_ext.py",
         pkg_root / "static" / "detect.py",
         repo_root / "tsjs" / "extract.js",
         repo_root / "tsjs" / "q3_extract.js",
@@ -60,7 +65,8 @@ def engine_fingerprint() -> str:
 def files_fingerprint(lang: str, files: list[Path], root: Path) -> str:
     """Compute a deterministic content hash for a language's file set."""
     h = hashlib.sha256()
-    h.update(f"{engine_fingerprint()}:{lang}:{root.resolve()}\n".encode("utf-8"))
+    pmode = treesitter_ext.get_parser_mode() if lang in ("rs", "cs", "jvm") else "default"
+    h.update(f"{engine_fingerprint()}:{lang}:{pmode}:{root.resolve()}\n".encode("utf-8"))
     for p in sorted(files):
         try:
             rel = str(p.resolve().relative_to(root.resolve()))

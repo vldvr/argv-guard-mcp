@@ -12,15 +12,21 @@ from . import __version__
 from . import config as config_mod
 from .dynamic import DynamicConfig, verify_findings, verify_report_dict
 from .report import console
+from .report import fix_suggest
 from .report import json_report
 from .report import sarif_report
 from .runtime import (
     HttpProxyConfig,
     PolicyError,
     ProxyConfig,
+    SUPPORTED_CLIENTS,
+    discover_client_configs,
+    inspect_configs,
     load_policy,
     run_http_proxy,
     run_stdio_proxy,
+    unwrap_config,
+    wrap_config,
 )
 from .static import audit_surface
 from .static import cache as scan_cache
@@ -33,6 +39,7 @@ from .static import rust_backend
 from .static import schema_diff
 from .static import scope as scope_mod
 from .static import sql_guard
+from .static import treesitter_ext
 from .static import tsjs_backend
 from .static.base import SUPPORTED_CWES, normalize_cwes
 from .static.python_backend import scan_files as scan_python_files
@@ -494,22 +501,41 @@ def cmd_scan(args) -> int:
     cache_dir = Path(args.cache_dir) if getattr(args, "cache_dir", None) else None
     no_cache = getattr(args, "no_cache", False)
 
-    findings, cands, analyzed, failed = [], [], 0, 0
-    for root in roots:
-        f_part, c_part, a_part, fail_part = scan_tree(
-            root, warn=lambda m: print(m, file=sys.stderr),
-            include_tests=include_tests,
-            reachable_only=reachable_only,
-            cache_dir=cache_dir,
-            no_cache=no_cache,
-            cwes=cwes,
-            check_prompts=check_prompts,
-            include_examples=include_examples,
-            ignore_paths=cfg.ignore_paths or None)
-        findings.extend(f_part)
-        cands.extend(c_part)
-        analyzed += a_part
-        failed += fail_part
+    parser_mode = getattr(args, "parser", None) or "auto"
+    prev_parser_mode = treesitter_ext.get_parser_mode()
+    try:
+        treesitter_ext.set_parser_mode(parser_mode)
+    except ValueError as e:
+        print(f"argv-guard: {e}", file=sys.stderr)
+        return 2
+    if parser_mode == "treesitter":
+        avail = treesitter_ext.available_languages()
+        if not any(avail.values()):
+            print(
+                "argv-guard: --parser treesitter requested, but tree-sitter grammars are not installed "
+                "(install with `pip install 'argv-guard[treesitter]'`); falling back to built-in parser.",
+                file=sys.stderr,
+            )
+
+    try:
+        findings, cands, analyzed, failed = [], [], 0, 0
+        for root in roots:
+            f_part, c_part, a_part, fail_part = scan_tree(
+                root, warn=lambda m: print(m, file=sys.stderr),
+                include_tests=include_tests,
+                reachable_only=reachable_only,
+                cache_dir=cache_dir,
+                no_cache=no_cache,
+                cwes=cwes,
+                check_prompts=check_prompts,
+                include_examples=include_examples,
+                ignore_paths=cfg.ignore_paths or None)
+            findings.extend(f_part)
+            cands.extend(c_part)
+            analyzed += a_part
+            failed += fail_part
+    finally:
+        treesitter_ext.set_parser_mode(prev_parser_mode)
 
     root_label = str(roots[0]) if len(roots) == 1 else str(Path.cwd())
     sup_root = roots[0] if len(roots) == 1 else Path.cwd()
@@ -528,6 +554,9 @@ def cmd_scan(args) -> int:
         )
         dynamic_map = verify_findings(findings, config=cfg_dyn)
 
+    suggest_fix = bool(getattr(args, "suggest_fix", False))
+    apply_fix = bool(getattr(args, "apply_fix", False))
+
     if fmt == "json":
         # machine-readable: findings + cleared count + exec-site binary histogram.
         # Warnings still go to stderr so stdout stays valid JSON.
@@ -535,7 +564,8 @@ def cmd_scan(args) -> int:
             cands, analyzed, failed, root=root_label,
             reachable_only=reachable_only, cwes=cwes,
             dynamic_map=dynamic_map,
-            suppressions=cfg.suppressions or None)
+            suppressions=cfg.suppressions or None,
+            suggest_fix=suggest_fix or apply_fix)
     elif fmt == "sarif":
         rendered = sarif_report.render(
             cands, analyzed, failed, root=root_label,
@@ -544,6 +574,24 @@ def cmd_scan(args) -> int:
             suppressions=cfg.suppressions or None)
     else:
         rendered = console.render(findings)
+        if suggest_fix or apply_fix:
+            fixes = fix_suggest.generate_fixes_from_findings(findings)
+            rendered += fix_suggest.render_fixes_text(fixes)
+
+    if apply_fix:
+        fixes_to_apply = [
+            fx for fx in fix_suggest.generate_fixes_from_findings(findings)
+            if fx.auto_applicable
+        ]
+        apply_res = fix_suggest.apply_fixes(fixes_to_apply)
+        print(
+            f"argv-guard: applied {apply_res['applied']} fix(es) across "
+            f"{len(apply_res['files_modified'])} file(s)",
+            file=sys.stderr,
+        )
+        for sk in apply_res["skipped"]:
+            print(f"argv-guard: skipped fix: {sk}", file=sys.stderr)
+
     _write_output(rendered, getattr(args, "output", None))
 
     if failed:
@@ -1056,6 +1104,134 @@ def cmd_init(args) -> int:
     return 0
 
 
+def cmd_wrap(args) -> int:
+    clients = [args.client] if getattr(args, "client", None) else None
+    explicit = Path(args.config) if getattr(args, "config", None) else None
+    configs = discover_client_configs(clients=clients, explicit_config=explicit)
+    if not configs:
+        print(
+            "argv-guard wrap: no MCP client configs found. "
+            "Pass --config <path> or run inside a project containing .cursor/mcp.json, .vscode/mcp.json, or .mcp.json.",
+            file=sys.stderr,
+        )
+        return 1
+
+    state_dir = Path(args.state_dir) if getattr(args, "state_dir", None) else None
+    summaries = [
+        wrap_config(
+            cfg,
+            servers=getattr(args, "server", None),
+            mode=getattr(args, "mode", "block") or "block",
+            proxy_bin=getattr(args, "proxy_bin", "argv-guard") or "argv-guard",
+            state_dir=state_dir,
+            trifecta_guard=not bool(getattr(args, "no_trifecta_guard", False)),
+            check_prompts=not bool(getattr(args, "no_check_prompts", False)),
+            generate_policy=not bool(getattr(args, "no_policy", False)),
+            force_policy=bool(getattr(args, "force_policy", False)),
+            probe=bool(getattr(args, "probe", False)),
+            probe_timeout=float(getattr(args, "probe_timeout", 8.0) or 8.0),
+            dry_run=bool(getattr(args, "dry_run", False)),
+        )
+        for cfg in configs
+    ]
+
+    fmt = getattr(args, "format", "text") or "text"
+    if fmt == "json":
+        print(json.dumps([s.to_dict() for s in summaries], indent=2))
+    else:
+        for s in summaries:
+            prefix = "[dry-run] " if s.dry_run else ""
+            print(f"{prefix}{s.client}: {s.config_path}")
+            if s.backup_path:
+                print(f"  backup: {s.backup_path}")
+            for a in s.actions:
+                extra = f" (pinned {a.probed_tools} tools)" if a.probed_tools else ""
+                print(f"  - {a.server}: {a.action} — {a.detail}{extra}")
+                if a.policy_path:
+                    print(f"      policy: {a.policy_path}")
+                if a.schema_lock_path:
+                    print(f"      schema-lock: {a.schema_lock_path}")
+            for w in s.warnings:
+                print(f"  ! warning: {w}", file=sys.stderr)
+    return 0
+
+
+def cmd_unwrap(args) -> int:
+    clients = [args.client] if getattr(args, "client", None) else None
+    explicit = Path(args.config) if getattr(args, "config", None) else None
+    configs = discover_client_configs(clients=clients, explicit_config=explicit)
+    if not configs:
+        print(
+            "argv-guard unwrap: no MCP client configs found. Pass --config <path>.",
+            file=sys.stderr,
+        )
+        return 1
+
+    summaries = [
+        unwrap_config(
+            cfg,
+            servers=getattr(args, "server", None),
+            dry_run=bool(getattr(args, "dry_run", False)),
+        )
+        for cfg in configs
+    ]
+
+    fmt = getattr(args, "format", "text") or "text"
+    if fmt == "json":
+        print(json.dumps([s.to_dict() for s in summaries], indent=2))
+    else:
+        for s in summaries:
+            prefix = "[dry-run] " if s.dry_run else ""
+            print(f"{prefix}{s.client}: {s.config_path}")
+            if s.backup_path:
+                print(f"  backup: {s.backup_path}")
+            for a in s.actions:
+                print(f"  - {a.server}: {a.action} — {a.detail}")
+            for w in s.warnings:
+                print(f"  ! warning: {w}", file=sys.stderr)
+    return 0
+
+
+def cmd_status(args) -> int:
+    clients = [args.client] if getattr(args, "client", None) else None
+    explicit = Path(args.config) if getattr(args, "config", None) else None
+    configs = discover_client_configs(clients=clients, explicit_config=explicit)
+    statuses = inspect_configs(configs)
+
+    fmt = getattr(args, "format", "text") or "text"
+    if fmt == "json":
+        from dataclasses import asdict
+        print(json.dumps([asdict(st) for st in statuses], indent=2))
+        return 0
+
+    if not statuses:
+        print("No MCP servers found in discovered client configs.")
+        return 0
+
+    wrapped_n = sum(1 for st in statuses if st.state == "wrapped")
+    unwrapped_n = sum(1 for st in statuses if st.state == "unwrapped")
+    remote_n = sum(1 for st in statuses if st.state == "remote")
+    print(f"MCP servers: {len(statuses)} total ({wrapped_n} wrapped, {unwrapped_n} unwrapped, {remote_n} remote)")
+    for st in statuses:
+        if st.state == "wrapped":
+            lock_info = (
+                f"pinned({st.pinned_tools_count})" if st.schema_lock_pinned
+                else ("pending-first-run" if st.schema_lock_path else "off")
+            )
+            pol_info = "ok" if st.policy_exists else ("missing" if st.policy_path else "off")
+            flags = [f"mode={st.mode}", f"policy={pol_info}", f"schema-lock={lock_info}"]
+            if st.trifecta_guard:
+                flags.append("trifecta")
+            if st.check_prompts:
+                flags.append("prompts")
+            print(f"  [WRAPPED]   {st.client:<11} {st.name:<22} ({', '.join(flags)})")
+        elif st.state == "unwrapped":
+            print(f"  [UNWRAPPED] {st.client:<11} {st.name:<22} cmd={st.command}")
+        else:
+            print(f"  [REMOTE]    {st.client:<11} {st.name:<22} url={st.command}")
+    return 0
+
+
 def cmd_ui(args) -> int:
     # imported lazily so the web package (which imports this module) never forms
     # an import cycle at CLI load time.
@@ -1110,6 +1286,12 @@ def main(argv=None) -> int:
                     help="sandbox backend for --verify-dynamic (default: local)")
     sc.add_argument("--dynamic-timeout", type=float, default=5.0,
                     help="per-probe timeout in seconds for --verify-dynamic (default: 5.0)")
+    sc.add_argument("--parser", choices=treesitter_ext.PARSER_MODES, default="auto",
+                    help="parser backend for Rust/C#/Java/Kotlin: auto (use tree-sitter if installed), regex, or treesitter (default: auto)")
+    sc.add_argument("--suggest-fix", action="store_true",
+                    help="generate deterministic patch suggestions (unified diff in text, structured patches in json, automatic fixes in SARIF)")
+    sc.add_argument("--apply-fix", action="store_true",
+                    help="apply auto-applicable deterministic patches in-place (use --suggest-fix first to preview)")
     sc.set_defaults(func=cmd_scan)
 
     vp = sub.add_parser(
@@ -1256,6 +1438,65 @@ def main(argv=None) -> int:
     ini.add_argument("--no-pre-commit", action="store_true",
                      help="do not create or print a .pre-commit-config.yaml snippet")
     ini.set_defaults(func=cmd_init)
+
+    wr = sub.add_parser(
+        "wrap",
+        help="wrap MCP servers in client configs (Claude Desktop, Cursor, VS Code, Claude Code) with argv-guard proxy")
+    wr.add_argument("--client", choices=SUPPORTED_CLIENTS, default=None,
+                    help="target a specific MCP client (default: auto-discover all present configs)")
+    wr.add_argument("--config", default=None,
+                    help="explicit path to an MCP client JSON config file")
+    wr.add_argument("--server", action="append", default=None,
+                    help="wrap only the named server(s) (repeatable; default: all stdio servers)")
+    wr.add_argument("--mode", choices=("block", "audit"), default="block",
+                    help="proxy enforcement mode (default: block)")
+    wr.add_argument("--proxy-bin", default="argv-guard",
+                    help="command/path to invoke argv-guard (default: argv-guard)")
+    wr.add_argument("--state-dir", default=None,
+                    help="directory for generated policies and schema locks")
+    wr.add_argument("--no-policy", action="store_true",
+                    help="do not generate starter argv-guard-policy.yaml files")
+    wr.add_argument("--force-policy", action="store_true",
+                    help="overwrite existing starter policy files if present")
+    wr.add_argument("--no-trifecta-guard", action="store_true",
+                    help="disable --trifecta-guard on wrapped servers")
+    wr.add_argument("--no-check-prompts", action="store_true",
+                    help="disable --check-prompts on wrapped servers")
+    wr.add_argument("--probe", action="store_true",
+                    help="briefly launch each wrapped server to query tools/list and pin --schema-lock immediately")
+    wr.add_argument("--probe-timeout", type=float, default=8.0,
+                    help="timeout in seconds per server for --probe (default: 8.0)")
+    wr.add_argument("--dry-run", action="store_true",
+                    help="preview wrapping changes without modifying files")
+    wr.add_argument("--format", choices=("text", "json"), default="text",
+                    help="output format (default: text)")
+    wr.set_defaults(func=cmd_wrap)
+
+    uw = sub.add_parser(
+        "unwrap",
+        help="restore wrapped MCP servers in client configs back to their original commands")
+    uw.add_argument("--client", choices=SUPPORTED_CLIENTS, default=None,
+                    help="target a specific MCP client (default: auto-discover)")
+    uw.add_argument("--config", default=None,
+                    help="explicit path to an MCP client JSON config file")
+    uw.add_argument("--server", action="append", default=None,
+                    help="unwrap only the named server(s) (repeatable; default: all wrapped servers)")
+    uw.add_argument("--dry-run", action="store_true",
+                    help="preview unwrapping changes without modifying files")
+    uw.add_argument("--format", choices=("text", "json"), default="text",
+                    help="output format (default: text)")
+    uw.set_defaults(func=cmd_unwrap)
+
+    st = sub.add_parser(
+        "status",
+        help="show protection status of MCP servers across discovered client configs")
+    st.add_argument("--client", choices=SUPPORTED_CLIENTS, default=None,
+                    help="filter to a specific MCP client")
+    st.add_argument("--config", default=None,
+                    help="explicit path to an MCP client JSON config file")
+    st.add_argument("--format", choices=("text", "json"), default="text",
+                    help="output format (default: text)")
+    st.set_defaults(func=cmd_status)
 
     ui = sub.add_parser(
         "ui", help="serve a local web UI (scan, verify-fix, knowledge base) on 127.0.0.1")

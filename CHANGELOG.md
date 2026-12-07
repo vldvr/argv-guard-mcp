@@ -5,6 +5,22 @@ All notable changes to `argv-guard` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.2.0] - 2026-12-07
+
+One-command MCP client protection (`argv-guard wrap` / `unwrap` / `status`), optional `tree-sitter` AST layer (`pip install 'argv-guard[treesitter]'`) for Rust/C#/Java/Kotlin, and deterministic patch suggestions (`--suggest-fix`, `--apply-fix`, and SARIF 2.1.0 `fixes`).
+
+### Added
+- **One-Command Client Wrapping (`argv-guard wrap`, `unwrap`, `status` — `argvguard/runtime/wrap.py`):**
+  - Auto-discovers MCP client configs across Claude Desktop (`claude_desktop_config.json`), Cursor (`.cursor/mcp.json`), VS Code (`.vscode/mcp.json`, `"servers"` root key), and Claude Code (`.mcp.json`).
+  - Safely backs up configs atomically, preserves `env`/`cwd`/`type`, skips remote URL entries, generates smart starter `argv-guard-policy.yaml` presets, wires `--schema-lock`, and supports `--dry-run` plus `--probe` (live `tools/list` schema pinning during `wrap`).
+  - Lossless `argv-guard unwrap` restores original `command`/`args` and `argv-guard status` reports protection and schema-lock status across all discovered configs.
+- **Optional `tree-sitter` AST Backend (`pip install 'argv-guard[treesitter]'` — `argvguard/static/treesitter_ext.py`):**
+  - Pluggable CST function/attribute/class extractor for Rust, C#/.NET, Java, and Kotlin controlled via `--parser auto|regex|treesitter` (or `ARGV_GUARD_PARSER`).
+  - Preserves 100% zero-dependency fallback to built-in stdlib parsers when `tree-sitter` is not installed.
+- **Deterministic Patch Suggestions & SARIF 2.1.0 `fixes` (`--suggest-fix`, `--apply-fix` — `argvguard/report/fix_suggest.py`):**
+  - Generates verified, syntax-safe patches for Python, TypeScript/JavaScript, and Go covering `CWE-88` (KB-aware `--end-of-options` / `--` insertion or leading-dash guard when unsupported, e.g. `psql`), `CWE-22` (`tarfile.extractall(..., filter="data")` and base-directory confinement), `CWE-346` (`TransportSecuritySettings` / `Origin` allowlist), and `CWE-89` (`READ ONLY` transaction).
+  - Automatically exports standard SARIF 2.1.0 `fixes` (`artifactChanges` + `replacements`) for GitHub Code Scanning / VS Code and validates fixes cleanly through `argv-guard verify-fix --strict`.
+
 ## [3.1.0] - 2026-12-07
 
 Field hardening across all 6 languages on 166 live public MCP servers (`44,469` files, `0` parse errors), cold-scan performance optimization (`10.84 ms/file`), 102-case CI regression gate, and client proxy guides/presets.

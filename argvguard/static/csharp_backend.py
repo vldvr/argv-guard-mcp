@@ -37,6 +37,7 @@ from typing import Iterable, Optional
 
 from ..model import ArgvElem, ExecSite, Mitigation, Role, Tool
 from .base import Candidate, ScanResult
+from . import treesitter_ext
 
 
 # ---------------------------------------------------------------------------
@@ -479,6 +480,35 @@ def _parse_cs_params(
 def _extract_methods(
     raw_src: str, clean_src: str, enums: dict[str, _EnumInfo]
 ) -> list[_MethodInfo]:
+    ts_fns = treesitter_ext.extract_ast_functions("csharp", raw_src, clean_src)
+    if ts_fns is not None:
+        methods_ts: list[_MethodInfo] = []
+        for af in ts_fns:
+            if af.name in _CS_KEYWORDS:
+                continue
+            attr_block = "\n".join(af.attrs)
+            is_tool, explicit_name, attr_desc, annotations = _parse_mcp_tool_attr(attr_block)
+            xml_desc = _extract_xml_summary(raw_src, af.attr_start)
+            desc = attr_desc or xml_desc
+            params, param_meta, constrained = _parse_cs_params(af.params_raw, enums)
+            methods_ts.append(
+                _MethodInfo(
+                    name=af.name,
+                    tool_name=explicit_name or af.name,
+                    is_mcp_tool=is_tool,
+                    line=af.line,
+                    params=params,
+                    param_meta=param_meta,
+                    constrained_params=constrained,
+                    body=af.body,
+                    body_offset=af.body_offset,
+                    description=desc,
+                    annotations=annotations,
+                    class_name=af.class_name,
+                )
+            )
+        return methods_ts
+
     methods: list[_MethodInfo] = []
     seen_spans: set[int] = set()
 

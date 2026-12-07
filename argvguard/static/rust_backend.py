@@ -33,6 +33,7 @@ from typing import Iterable, Optional
 
 from ..model import ArgvElem, ExecSite, Mitigation, Role, Tool
 from .base import Candidate, ScanResult
+from . import treesitter_ext
 
 
 # ---------------------------------------------------------------------------
@@ -490,6 +491,34 @@ def _extract_functions(
     structs: dict[str, _StructInfo],
     enums: dict[str, _EnumInfo],
 ) -> list[_FnInfo]:
+    ts_fns = treesitter_ext.extract_ast_functions("rust", raw_src, clean_src)
+    if ts_fns is not None:
+        fns_ts: list[_FnInfo] = []
+        for af in ts_fns:
+            attrs = list(af.attrs)
+            _, doc = _extract_preceding_attrs_and_docs(raw_src, af.sig_start)
+            is_tool, custom_name, attr_desc, ann = _parse_tool_attr(attrs)
+            params, param_types, struct_aliases, constrained = _parse_fn_params(
+                af.params_raw, structs, enums
+            )
+            fns_ts.append(
+                _FnInfo(
+                    name=af.name,
+                    tool_name=custom_name or af.name,
+                    is_mcp_tool=is_tool,
+                    params=params,
+                    param_types=param_types,
+                    struct_param_aliases=struct_aliases,
+                    constrained_params=constrained,
+                    body=af.body,
+                    body_offset=af.body_offset,
+                    line=af.line,
+                    description=attr_desc or doc,
+                    annotations=ann,
+                )
+            )
+        return fns_ts
+
     fns: list[_FnInfo] = []
     for m in _FN_RE.finditer(clean_src):
         fn_name = m.group(1)

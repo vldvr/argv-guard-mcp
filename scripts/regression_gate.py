@@ -493,6 +493,52 @@ def check_platform_gates() -> dict:
         else:
             errors.append(f"proxy v2 schema pinning failed (first={first.action}, second={second.action})")
 
+        # Gate 6: argv-guard wrap / unwrap / status round-trip
+        checks_total += 1
+        from argvguard.runtime import discover_client_configs, inspect_configs, unwrap_config, wrap_config
+        cfg_file = Path(td) / ".cursor" / "mcp.json"
+        cfg_file.parent.mkdir(parents=True, exist_ok=True)
+        cfg_file.write_text(json.dumps({
+            "mcpServers": {
+                "git": {"command": "uvx", "args": ["mcp-server-git"], "env": {"FOO": "bar"}}
+            }
+        }), encoding="utf-8")
+        cfgs = discover_client_configs(explicit_config=cfg_file)
+        wres = wrap_config(cfgs[0])
+        st_wrapped = inspect_configs(cfgs)[0].state
+        ures = unwrap_config(cfgs[0])
+        st_unwrapped = inspect_configs(cfgs)[0].state
+        if wres.changed and st_wrapped == "wrapped" and ures.changed and st_unwrapped == "unwrapped":
+            checks_passed += 1
+        else:
+            errors.append(f"wrap/unwrap gate failed (wrapped={st_wrapped}, unwrapped={st_unwrapped})")
+
+        # Gate 7: --suggest-fix + apply_fixes -> verify-fix passes --strict
+        checks_total += 1
+        from argvguard.report import fix_suggest
+        b_dir = Path(td) / "fix_before"
+        a_dir = Path(td) / "fix_after"
+        b_dir.mkdir()
+        a_dir.mkdir()
+        vuln_py = (
+            "import subprocess\n"
+            "from mcp.server.fastmcp import FastMCP\n"
+            "mcp = FastMCP('g')\n"
+            "@mcp.tool()\n"
+            "def git_diff(branch: str) -> str:\n"
+            "    return subprocess.check_output(['git', 'diff', branch], text=True)\n"
+        )
+        (b_dir / "srv.py").write_text(vuln_py, encoding="utf-8")
+        (a_dir / "srv.py").write_text(vuln_py, encoding="utf-8")
+        f_list, _, _, _ = cli.scan_tree(a_dir)
+        s_fixes = fix_suggest.generate_fixes_from_findings(f_list)
+        fix_suggest.apply_fixes(s_fixes)
+        vf_rc = cli.main(["verify-fix", str(b_dir), str(a_dir), "--strict", "--format", "json", "-o", str(Path(td) / "vf.json")])
+        if len(s_fixes) == 1 and vf_rc == 0:
+            checks_passed += 1
+        else:
+            errors.append(f"suggest-fix/verify-fix gate failed (fixes={len(s_fixes)}, vf_rc={vf_rc})")
+
     return {
         "ok": not errors,
         "passed": checks_passed,
@@ -508,7 +554,7 @@ def format_markdown(result: dict) -> str:
     plat = result.get("platform", {"ok": True, "passed": 0, "total": 0, "errors": []})
     langs = ", ".join(f"{k}: {v}" for k, v in corpus["languages"].items())
     lines = [
-        "# v3.1 CI Regression Benchmark (6-Language Accuracy, Platform Gates & Speed)",
+        "# v3.2 CI Regression Benchmark (6-Language Accuracy, Platform Gates & Speed)",
         "",
         f"**Status:** {'PASS' if result['ok'] else 'FAIL'}",
         "",
@@ -537,7 +583,7 @@ def format_markdown(result: dict) -> str:
         f"- **Cold scan:** `{perf['cold_s']:.3f}s`",
         f"- **Warm cache scan:** `{perf['warm_ms']:.1f}ms` (**`{perf['speedup']:.1f}×`** speedup)",
         "",
-        "## 4. Platform Gates (`audit-surface` + `proxy` v2)",
+        "## 4. Platform Gates (`audit-surface` + `proxy` v2 + `wrap` + `--suggest-fix`)",
         f"- **Checks passed:** `{plat['passed']}/{plat['total']}`",
     ])
     all_errs = corpus["errors"] + acc["errors"] + perf["errors"] + plat["errors"]

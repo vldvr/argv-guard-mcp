@@ -12,6 +12,7 @@ from typing import Optional
 
 from .. import __version__
 from ..static.base import Candidate
+from . import fix_suggest
 from . import json_report
 
 SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
@@ -647,7 +648,7 @@ def build_sarif_from_report(report: dict, root: Optional[str] = None) -> dict:
         if d.get("dynamic") is not None:
             props["dynamic"] = d["dynamic"]
 
-        results.append({
+        sarif_res: dict = {
             "ruleId": rule["id"],
             "level": _SEVERITY_TO_LEVEL.get(severity, "warning"),
             "message": {"text": _format_message(d)},
@@ -661,7 +662,11 @@ def build_sarif_from_report(report: dict, root: Optional[str] = None) -> dict:
                 "primaryLocationLineHash": _fingerprint(uri, d),
             },
             "properties": props,
-        })
+        }
+        fix_obj = fix_suggest.generate_fix_for_dict(d)
+        if fix_obj is not None and fix_obj.edits:
+            sarif_res["fixes"] = [fix_suggest.to_sarif_fix(fix_obj, uri)]
+        results.append(sarif_res)
 
     # Always include all canonical rules so Code Scanning sees a stable taxonomy
     # even on clean scans with 0 findings.
