@@ -299,16 +299,38 @@ def render_markdown(data: dict) -> str:
     return "\n".join(lines)
 
 
+def redact_undisclosed_repos(data: dict, disclosed_ids: set[str] | None = None) -> dict:
+    """Anonymize repository IDs with reachable_findings > 0 unless explicitly disclosed."""
+    allowed = {d.lower() for d in (disclosed_ids or set())}
+    out = dict(data)
+    redacted_repos: list[dict] = []
+    idx = 0
+    for r in data.get("repositories", []):
+        row = dict(r)
+        rid = str(row.get("id", ""))
+        base = rid.rsplit("-", 1)[0] if "-" in rid else rid
+        if int(row.get("reachable_findings", 0)) > 0 and rid.lower() not in allowed and base.lower() not in allowed:
+            idx += 1
+            row["id"] = f"undisclosed-mcp-{idx:02d}"
+            row["redacted"] = True
+        redacted_repos.append(row)
+    out["repositories"] = redacted_repos
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Run reproducible argv-guard v2.0 public MCP security benchmark")
+    ap = argparse.ArgumentParser(description="Run reproducible argv-guard v3.0 public MCP security benchmark")
     ap.add_argument("--corpus", type=Path, default=CORPUS_PATH)
     ap.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE)
     ap.add_argument("--out", type=Path, default=DEFAULT_MD)
     ap.add_argument("--json-out", type=Path, default=DEFAULT_JSON)
     ap.add_argument("--no-prompts", action="store_true", help="skip --check-prompts during benchmark")
+    ap.add_argument("--no-redact", action="store_true", help="do not anonymize undisclosed repos with findings (private use only)")
     args = ap.parse_args(argv)
 
     data = run_benchmark(args.corpus, args.cache_dir, check_prompts=not args.no_prompts)
+    if not args.no_redact:
+        data = redact_undisclosed_repos(data)
     args.json_out.parent.mkdir(parents=True, exist_ok=True)
     args.json_out.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     md = render_markdown(data)

@@ -60,6 +60,7 @@ class IndexEntry:
     cwe_counts: dict[str, int] = field(default_factory=dict)
     elapsed_sec: float = 0.0
     verify_fix_status: str = "untracked"  # verified | partial | untracked
+    redacted: bool = False
     repro_command: str = ""
     notes: str = ""
 
@@ -111,8 +112,16 @@ def build_index_payload(
     corpus_path: Path,
     benchmark_json_path: Optional[Path] = None,
     verified_fixes: Optional[dict[str, str]] = None,
+    disclosed_ids: Optional[set[str]] = None,
+    redact_undisclosed: bool = True,
 ) -> dict[str, Any]:
-    """Combine corpus manifest + benchmark scan results into the canonical index payload."""
+    """Combine corpus manifest + benchmark scan results into the canonical index payload.
+
+    By default (`redact_undisclosed=True`), any scanned repository with
+    `reachable_findings > 0` that is not explicitly listed in `disclosed_ids`
+    is anonymized (`Undisclosed MCP Server #NN`, no repo name, URL, or clone
+    command) to prevent premature disclosure during the 90-day embargo window.
+    """
     corpus_rows: list[dict[str, Any]] = []
     if corpus_path.is_file():
         for line in corpus_path.read_text(encoding="utf-8").splitlines():
@@ -133,23 +142,64 @@ def build_index_payload(
         bench = json.loads(benchmark_json_path.read_text(encoding="utf-8"))
 
     verified_map = verified_fixes or {}
+    disclosed_set = {d.lower() for d in (disclosed_ids or set())}
     entries: list[IndexEntry] = []
     seen_corpus_ids: set[str] = set()
+    redacted_counter = 0
 
     # 1. Add all scanned repositories from benchmark JSON
     for repo in bench.get("repositories", []):
         raw_id = str(repo.get("id", ""))
         display = _clean_display_name(raw_id)
         meta = corpus_by_id.get(raw_id) or corpus_by_id.get(display) or corpus_by_slug.get(display.lower()) or {}
-        if meta.get("id"):
-            seen_corpus_ids.add(meta["id"])
 
         cwe_counts = {str(k): int(v) for k, v in (repo.get("cwe_counts") or {}).items() if int(v) > 0}
+        reachable = int(repo.get("reachable_findings", 0))
         grade, blast, score = compute_security_grade(cwe_counts)
-        repo_url = str(meta.get("repo_url", ""))
         lang = str(repo.get("language") or meta.get("language") or "unknown").lower()
         cat = str(repo.get("category") or meta.get("category") or "ecosystem").lower()
         vfix = verified_map.get(display) or verified_map.get(raw_id) or "untracked"
+
+        is_disclosed = (
+            raw_id.lower() in disclosed_set
+            or display.lower() in disclosed_set
+            or (meta.get("id") and str(meta["id"]).lower() in disclosed_set)
+        )
+        should_redact = redact_undisclosed and reachable > 0 and not is_disclosed
+
+        if should_redact:
+            redacted_counter += 1
+            anon_id = f"undisclosed-mcp-{redacted_counter:02d}"
+            anon_name = f"Undisclosed MCP Server #{redacted_counter:02d}"
+            # Note: deliberately do NOT add meta["id"] to seen_corpus_ids so an
+            # observer cannot infer which cataloged repos have findings by set diff.
+            entries.append(
+                IndexEntry(
+                    id=anon_id,
+                    display_name=anon_name,
+                    language=lang,
+                    category=cat,
+                    repo_url="",
+                    scanned=True,
+                    grade=grade,
+                    blast_radius=blast,
+                    score=score,
+                    files_analyzed=int(repo.get("files_analyzed", 0)),
+                    parse_failures=int(repo.get("parse_failures", 0)),
+                    reachable_findings=reachable,
+                    cwe_counts=cwe_counts,
+                    elapsed_sec=float(repo.get("elapsed_sec", 0.0)),
+                    verify_fix_status=vfix,
+                    redacted=True,
+                    repro_command="Redacted under 90-day coordinated disclosure policy",
+                    notes="Anonymized during active 90-day coordinated disclosure window.",
+                )
+            )
+            continue
+
+        if meta.get("id"):
+            seen_corpus_ids.add(meta["id"])
+        repo_url = str(meta.get("repo_url", ""))
 
         entries.append(
             IndexEntry(
@@ -164,10 +214,11 @@ def build_index_payload(
                 score=score,
                 files_analyzed=int(repo.get("files_analyzed", 0)),
                 parse_failures=int(repo.get("parse_failures", 0)),
-                reachable_findings=int(repo.get("reachable_findings", 0)),
+                reachable_findings=reachable,
                 cwe_counts=cwe_counts,
                 elapsed_sec=float(repo.get("elapsed_sec", 0.0)),
                 verify_fix_status=vfix,
+                redacted=False,
                 repro_command=_repro_cmd(repo_url, display),
                 notes=str(meta.get("notes", "")),
             )
@@ -441,8 +492,10 @@ def render_index_html(payload: dict[str, Any]) -> str:
         '<span class="badge badge-cwe">' + esc(k) + ': ' + v + '</span>'
       ).join('');
       const statusBadge = s.scanned
-        ? (s.reachable_findings === 0 ? '<span class="badge badge-clean">0 reachable findings</span>' : cwePills)
-        : '<span class="badge">Awaiting scheduled CI scan</span>';
+        ? (s.reachable_findings === 0
+            ? '<span class="badge badge-clean">0 reachable findings</span>'
+            : (s.redacted ? '<span class="badge">Under 90-day disclosure</span>' : '') + cwePills)
+        : '<span class="badge">Cataloged</span>';
       const metrics = s.scanned
         ? '<span>Files: <strong>' + s.files_analyzed + '</strong></span>' +
           '<span>Blast Radius: <strong>' + esc(s.blast_radius) + '</strong></span>' +
@@ -479,12 +532,16 @@ def write_security_index(
     benchmark_json_path: Optional[Path],
     out_dir: Path,
     verified_fixes: Optional[dict[str, str]] = None,
+    disclosed_ids: Optional[set[str]] = None,
+    redact_undisclosed: bool = True,
 ) -> dict[str, Any]:
     """Generate `data.json` and `index.html` inside `out_dir`."""
     payload = build_index_payload(
         corpus_path=corpus_path,
         benchmark_json_path=benchmark_json_path,
         verified_fixes=verified_fixes,
+        disclosed_ids=disclosed_ids,
+        redact_undisclosed=redact_undisclosed,
     )
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "data.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")

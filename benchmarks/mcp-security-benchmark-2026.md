@@ -81,26 +81,26 @@
 
 | Repository | Language | Files | Reachable | CWE Breakdown | Time |
 | --- | --- | ---: | ---: | --- | ---: |
-| `project-creator-mcp-c81118b43f` | `python` | `33` | `29` | `CWE-22`: 25, `CWE-306`: 1, `CWE-346`: 1, `CWE-78`: 1, `CWE-918`: 1 | `0.631s` |
-| `mcp-git-2f659dcf61` | `python` | `172` | `24` | `CWE-22`: 6, `CWE-88`: 18 | `3.099s` |
-| `kubectl-mcp-server-d79845234e` | `python` | `68` | `22` | `CWE-88`: 22 | `3.594s` |
-| `tier1` | `typescript` | `5136` | `15` | `CWE-22`: 3, `CWE-346`: 5, `CWE-89`: 1, `CWE-918`: 6 | `72.575s` |
-| `fastmcp-bcf4012488` | `python` | `543` | `11` | `CWE-22`: 4, `CWE-306`: 1, `CWE-346`: 5, `CWE-918`: 1 | `17.2s` |
-| `go-mark3labs-mcp-filesystem-server` | `go` | `20` | `11` | `CWE-22`: 11 | `0.024s` |
-| `ha-mcp-05452849d0` | `python` | `602` | `9` | `CWE-22`: 2, `CWE-306`: 6, `CWE-346`: 1 | `36.009s` |
-| `mcp-server-kubernetes-18b17d1246` | `typescript` | `48` | `9` | `CWE-22`: 2, `CWE-88`: 7 | `0.462s` |
-| `mcp-kubernetes-server-4b517507b5` | `python` | `15` | `7` | `CWE-22`: 4, `CWE-88`: 3 | `0.648s` |
-| `python-sdk-9ca8eb6b03` | `python` | `590` | `7` | `CWE-346`: 3, `CWE-942`: 4 | `6.617s` |
-| `servers-0adb9dc1c7` | `typescript` | `135` | `7` | `CWE-22`: 4, `CWE-346`: 2, `CWE-918`: 1 | `2.142s` |
-| `typescript-sdk-d5feb8ba05` | `typescript` | `443` | `6` | `CWE-346`: 3, `CWE-918`: 1, `CWE-942`: 2 | `2.082s` |
-| `go-grafana-mcp-loki` | `go` | `4` | `5` | `CWE-346`: 2, `CWE-918`: 3 | `0.018s` |
-| `mcp-terraform-assistant-1f6dc7c164` | `python` | `1` | `5` | `CWE-88`: 5 | `0.025s` |
-| `go-weibaohui-kom` | `go` | `147` | `4` | `CWE-346`: 4 | `0.163s` |
-| `go-mark3labs-mcp-go` | `go` | `127` | `3` | `CWE-209`: 1, `CWE-918`: 1, `CWE-942`: 1 | `0.511s` |
-| `n8n-mcp-9a83f30df3` | `typescript` | `350` | `3` | `CWE-306`: 1, `CWE-346`: 2 | `2.317s` |
-| `terminal_server-7c2c929ef4` | `python` | `4` | `3` | `CWE-346`: 1, `CWE-78`: 2 | `0.014s` |
-| `ffmpeg-mcp-693752b3c8` | `python` | `6` | `2` | `CWE-22`: 2 | `0.104s` |
-| `go-centralmind-gateway` | `go` | `102` | `2` | `CWE-346`: 1, `CWE-942`: 1 | `0.339s` |
+| `undisclosed-mcp-01` | `python` | `33` | `29` | `CWE-22`: 25, `CWE-306`: 1, `CWE-346`: 1, `CWE-78`: 1, `CWE-918`: 1 | `0.631s` |
+| `undisclosed-mcp-02` | `python` | `172` | `24` | `CWE-22`: 6, `CWE-88`: 18 | `3.099s` |
+| `undisclosed-mcp-03` | `python` | `68` | `22` | `CWE-88`: 22 | `3.594s` |
+| `undisclosed-mcp-04` | `typescript` | `5136` | `15` | `CWE-22`: 3, `CWE-346`: 5, `CWE-89`: 1, `CWE-918`: 6 | `72.575s` |
+| `undisclosed-mcp-05` | `python` | `543` | `11` | `CWE-22`: 4, `CWE-306`: 1, `CWE-346`: 5, `CWE-918`: 1 | `17.2s` |
+| `undisclosed-mcp-06` | `go` | `20` | `11` | `CWE-22`: 11 | `0.024s` |
+| `undisclosed-mcp-07` | `python` | `602` | `9` | `CWE-22`: 2, `CWE-306`: 6, `CWE-346`: 1 | `36.009s` |
+| `undisclosed-mcp-08` | `typescript` | `48` | `9` | `CWE-22`: 2, `CWE-88`: 7 | `0.462s` |
+| `undisclosed-mcp-09` | `python` | `15` | `7` | `CWE-22`: 4, `CWE-88`: 3 | `0.648s` |
+| `undisclosed-mcp-10` | `python` | `590` | `7` | `CWE-346`: 3, `CWE-942`: 4 | `6.617s` |
+| `undisclosed-mcp-11` | `typescript` | `135` | `7` | `CWE-22`: 4, `CWE-346`: 2, `CWE-918`: 1 | `2.142s` |
+| `undisclosed-mcp-12` | `typescript` | `443` | `6` | `CWE-346`: 3, `CWE-918`: 1, `CWE-942`: 2 | `2.082s` |
+| `undisclosed-mcp-13` | `go` | `4` | `5` | `CWE-346`: 2, `CWE-918`: 3 | `0.018s` |
+| `undisclosed-mcp-14` | `python` | `1` | `5` | `CWE-88`: 5 | `0.025s` |
+| `undisclosed-mcp-15` | `go` | `147` | `4` | `CWE-346`: 4 | `0.163s` |
+| `undisclosed-mcp-16` | `go` | `127` | `3` | `CWE-209`: 1, `CWE-918`: 1, `CWE-942`: 1 | `0.511s` |
+| `undisclosed-mcp-17` | `typescript` | `350` | `3` | `CWE-306`: 1, `CWE-346`: 2 | `2.317s` |
+| `undisclosed-mcp-18` | `python` | `4` | `3` | `CWE-346`: 1, `CWE-78`: 2 | `0.014s` |
+| `undisclosed-mcp-19` | `python` | `6` | `2` | `CWE-22`: 2 | `0.104s` |
+| `undisclosed-mcp-20` | `go` | `102` | `2` | `CWE-346`: 1, `CWE-942`: 1 | `0.339s` |
 
 ---
 

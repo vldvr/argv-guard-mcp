@@ -3,7 +3,7 @@
   "generated_at": "2026-12-07",
   "argv_guard_version": "3.0.0",
   "summary": {
-    "total_cataloged": 226,
+    "total_cataloged": 252,
     "total_scanned": 73,
     "files_analyzed": 15781,
     "parse_failures": 0,
@@ -13,9 +13,9 @@
       "go": 48,
       "java": 14,
       "kotlin": 6,
-      "python": 54,
+      "python": 68,
       "rust": 14,
-      "typescript": 73
+      "typescript": 85
     },
     "by_grade": {
       "A": 34,
@@ -55,6 +55,7 @@
       "cwe_counts": {},
       "elapsed_sec": 2.91,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/ChromeDevTools/chrome-devtools-mcp chrome-devtools-mcp && argv-guard scan chrome-devtools-mcp --reachable-only --check-prompts && argv-guard audit-surface chrome-devtools-mcp",
       "notes": "Official Chrome DevTools TS MCP server"
     },
@@ -74,6 +75,7 @@
       "cwe_counts": {},
       "elapsed_sec": 6.815,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/DeusData/codebase-memory-mcp codebase-memory-mcp && argv-guard scan codebase-memory-mcp --reachable-only --check-prompts && argv-guard audit-surface codebase-memory-mcp",
       "notes": "TypeScript codebase memory MCP server"
     },
@@ -93,6 +95,7 @@
       "cwe_counts": {},
       "elapsed_sec": 7.405,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/mksglu/context-mode context-mode && argv-guard scan context-mode --reachable-only --check-prompts && argv-guard audit-surface context-mode",
       "notes": "TypeScript context-mode MCP server"
     },
@@ -112,6 +115,7 @@
       "cwe_counts": {},
       "elapsed_sec": 1.075,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/upstash/context7 context7 && argv-guard scan context7 --reachable-only --check-prompts && argv-guard audit-surface context7",
       "notes": "Popular TypeScript docs/context MCP server"
     },
@@ -131,6 +135,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.345,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/alisaitteke/docker-mcp docker-mcp && argv-guard scan docker-mcp --reachable-only --check-prompts && argv-guard audit-surface docker-mcp",
       "notes": "TypeScript Docker & Docker Compose MCP server"
     },
@@ -150,6 +155,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.062,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/kevinwatt/ffmpeg-mcp-lite ffmpeg-mcp-lite && argv-guard scan ffmpeg-mcp-lite --reachable-only --check-prompts && argv-guard audit-surface ffmpeg-mcp-lite",
       "notes": "Python ffmpeg MCP server"
     },
@@ -169,6 +175,7 @@
       "cwe_counts": {},
       "elapsed_sec": 24.34,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/kajisho5/ffmpeg-skill ffmpeg-skill && argv-guard scan ffmpeg-skill --reachable-only --check-prompts && argv-guard audit-surface ffmpeg-skill",
       "notes": "Python ffmpeg media skill/MCP server"
     },
@@ -188,6 +195,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.699,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/idosal/git-mcp git-mcp && argv-guard scan git-mcp --reachable-only --check-prompts && argv-guard audit-surface git-mcp",
       "notes": "TypeScript GitHub/Git documentation MCP server"
     },
@@ -207,6 +215,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.361,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/idosal/git-mcp git-mcp && argv-guard scan git-mcp --reachable-only --check-prompts && argv-guard audit-surface git-mcp",
       "notes": "TypeScript GitHub/Git documentation MCP server"
     },
@@ -226,6 +235,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.811,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/cyanheads/git-mcp-server git-mcp-server && argv-guard scan git-mcp-server --reachable-only --check-prompts && argv-guard audit-surface git-mcp-server",
       "notes": "TypeScript local Git MCP server"
     },
@@ -245,6 +255,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.059,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "argv-guard scan go-dagger-container-use --reachable-only --check-prompts && argv-guard audit-surface go-dagger-container-use",
       "notes": ""
     },
@@ -264,6 +275,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.389,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "argv-guard scan go-docker-mcp-gateway --reachable-only --check-prompts && argv-guard audit-surface go-docker-mcp-gateway",
       "notes": ""
     },
@@ -283,6 +295,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.125,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "argv-guard scan go-gitleaks-mcp-go --reachable-only --check-prompts && argv-guard audit-surface go-gitleaks-mcp-go",
       "notes": ""
     },
@@ -302,6 +315,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.461,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "argv-guard scan go-mcp-go-sdk --reachable-only --check-prompts && argv-guard audit-surface go-mcp-go-sdk",
       "notes": ""
     },
@@ -321,6 +335,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.042,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "argv-guard scan go-metoro-io-mcp-golang --reachable-only --check-prompts && argv-guard audit-surface go-metoro-io-mcp-golang",
       "notes": ""
     },
@@ -340,6 +355,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.225,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "argv-guard scan go-strowk-mcp-k8s-go --reachable-only --check-prompts && argv-guard audit-surface go-strowk-mcp-k8s-go",
       "notes": ""
     },
@@ -359,6 +375,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.165,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/alexei-led/k8s-mcp-server k8s-mcp-server && argv-guard scan k8s-mcp-server --reachable-only --check-prompts && argv-guard audit-surface k8s-mcp-server",
       "notes": "Python Kubernetes/Helm CLI MCP server"
     },
@@ -378,6 +395,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.23,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/mcollina/mcp-ripgrep mcp-ripgrep && argv-guard scan mcp-ripgrep --reachable-only --check-prompts && argv-guard audit-surface mcp-ripgrep",
       "notes": "Popular TypeScript ripgrep (rg) wrapper MCP server"
     },
@@ -397,6 +415,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.257,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/g0t4/mcp-server-commands mcp-server-commands && argv-guard scan mcp-server-commands --reachable-only --check-prompts && argv-guard audit-surface mcp-server-commands",
       "notes": "TypeScript command/process execution MCP server"
     },
@@ -416,6 +435,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.086,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/ckreiling/mcp-server-docker mcp-server-docker && argv-guard scan mcp-server-docker --reachable-only --check-prompts && argv-guard audit-surface mcp-server-docker",
       "notes": "Popular Docker MCP server (SDK + CLI patterns)"
     },
@@ -435,6 +455,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.031,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/CyprianFusi/MCP-server-postgres MCP-server-postgres && argv-guard scan MCP-server-postgres --reachable-only --check-prompts && argv-guard audit-surface MCP-server-postgres",
       "notes": "Python PostgreSQL MCP server"
     },
@@ -454,6 +475,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.225,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/hdresearch/mcp-shell mcp-shell && argv-guard scan mcp-shell --reachable-only --check-prompts && argv-guard audit-surface mcp-shell",
       "notes": "Node.js/TS shell MCP server with command denylist"
     },
@@ -473,6 +495,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.395,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/tumf/mcp-shell-server mcp-shell-server && argv-guard scan mcp-shell-server --reachable-only --check-prompts && argv-guard audit-surface mcp-shell-server",
       "notes": "Python argv-based shell execution MCP server with allowlist"
     },
@@ -492,6 +515,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.273,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/jiwonchang/mcp-ssh mcp-ssh && argv-guard scan mcp-ssh --reachable-only --check-prompts && argv-guard audit-surface mcp-ssh",
       "notes": "TypeScript pooled SSH MCP server"
     },
@@ -511,6 +535,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.37,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/jiwonchang/mcp-ssh mcp-ssh && argv-guard scan mcp-ssh --reachable-only --check-prompts && argv-guard audit-surface mcp-ssh",
       "notes": "TypeScript pooled SSH MCP server"
     },
@@ -530,6 +555,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.364,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/skot/mcp-ssh-tool mcp-ssh-tool && argv-guard scan mcp-ssh-tool --reachable-only --check-prompts && argv-guard audit-surface mcp-ssh-tool",
       "notes": "SSH remote execution MCP tool"
     },
@@ -549,6 +575,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.002,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/westonplatter/mcp-terraform-python mcp-terraform-python && argv-guard scan mcp-terraform-python --reachable-only --check-prompts && argv-guard audit-surface mcp-terraform-python",
       "notes": "Python Terraform CLI MCP server"
     },
@@ -568,6 +595,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.246,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/microsoft/playwright-mcp playwright-mcp && argv-guard scan playwright-mcp --reachable-only --check-prompts && argv-guard audit-surface playwright-mcp",
       "notes": "Official Microsoft Playwright TS MCP server"
     },
@@ -587,6 +615,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.793,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/crystaldba/postgres-mcp postgres-mcp && argv-guard scan postgres-mcp --reachable-only --check-prompts && argv-guard audit-surface postgres-mcp",
       "notes": "Python PostgreSQL MCP server"
     },
@@ -606,6 +635,7 @@
       "cwe_counts": {},
       "elapsed_sec": 12.266,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/oraios/serena serena && argv-guard scan serena --reachable-only --check-prompts && argv-guard audit-surface serena",
       "notes": "Popular Python coding-agent MCP server"
     },
@@ -625,6 +655,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.803,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/tufantunc/ssh-mcp ssh-mcp && argv-guard scan ssh-mcp --reachable-only --check-prompts && argv-guard audit-surface ssh-mcp",
       "notes": "Popular TypeScript SSH MCP server"
     },
@@ -644,6 +675,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.295,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/uarlouski/ssh-mcp-server ssh-mcp-server && argv-guard scan ssh-mcp-server --reachable-only --check-prompts && argv-guard audit-surface ssh-mcp-server",
       "notes": "Python SSH MCP server with command allowlist"
     },
@@ -663,6 +695,7 @@
       "cwe_counts": {},
       "elapsed_sec": 25.964,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/frumu-ai/tandem tandem && argv-guard scan tandem --reachable-only --check-prompts && argv-guard audit-surface tandem",
       "notes": "TypeScript Tandem docs/devtools MCP server"
     },
@@ -682,15 +715,16 @@
       "cwe_counts": {},
       "elapsed_sec": 8.135,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/CoplayDev/unity-mcp unity-mcp && argv-guard scan unity-mcp --reachable-only --check-prompts && argv-guard audit-surface unity-mcp",
       "notes": "Unity Editor C# MCP bridge"
     },
     {
-      "id": "ffmpeg-mcp-693752b3c8",
-      "display_name": "ffmpeg-mcp",
+      "id": "undisclosed-mcp-19",
+      "display_name": "Undisclosed MCP Server #19",
       "language": "python",
       "category": "ecosystem",
-      "repo_url": "https://github.com/video-creator/ffmpeg-mcp",
+      "repo_url": "",
       "scanned": true,
       "grade": "B",
       "blast_radius": "Moderate",
@@ -703,12 +737,13 @@
       },
       "elapsed_sec": 0.104,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/video-creator/ffmpeg-mcp ffmpeg-mcp && argv-guard scan ffmpeg-mcp --reachable-only --check-prompts && argv-guard audit-surface ffmpeg-mcp",
-      "notes": "Python ffmpeg video workflow MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "go-centralmind-gateway",
-      "display_name": "go-centralmind-gateway",
+      "id": "undisclosed-mcp-20",
+      "display_name": "Undisclosed MCP Server #20",
       "language": "go",
       "category": "ecosystem",
       "repo_url": "",
@@ -725,12 +760,13 @@
       },
       "elapsed_sec": 0.339,
       "verify_fix_status": "untracked",
-      "repro_command": "argv-guard scan go-centralmind-gateway --reachable-only --check-prompts && argv-guard audit-surface go-centralmind-gateway",
-      "notes": ""
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "go-github-mcp-server",
-      "display_name": "go-github-mcp-server",
+      "id": "undisclosed-mcp-21",
+      "display_name": "Undisclosed MCP Server #21",
       "language": "go",
       "category": "ecosystem",
       "repo_url": "",
@@ -747,12 +783,13 @@
       },
       "elapsed_sec": 0.872,
       "verify_fix_status": "untracked",
-      "repro_command": "argv-guard scan go-github-mcp-server --reachable-only --check-prompts && argv-guard audit-surface go-github-mcp-server",
-      "notes": ""
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "go-grafana-mcp-grafana",
-      "display_name": "go-grafana-mcp-grafana",
+      "id": "undisclosed-mcp-22",
+      "display_name": "Undisclosed MCP Server #22",
       "language": "typescript",
       "category": "ecosystem",
       "repo_url": "",
@@ -768,12 +805,13 @@
       },
       "elapsed_sec": 1.086,
       "verify_fix_status": "untracked",
-      "repro_command": "argv-guard scan go-grafana-mcp-grafana --reachable-only --check-prompts && argv-guard audit-surface go-grafana-mcp-grafana",
-      "notes": ""
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "go-hashicorp-terraform-mcp-server",
-      "display_name": "go-hashicorp-terraform-mcp-server",
+      "id": "undisclosed-mcp-23",
+      "display_name": "Undisclosed MCP Server #23",
       "language": "go",
       "category": "ecosystem",
       "repo_url": "",
@@ -790,12 +828,13 @@
       },
       "elapsed_sec": 0.254,
       "verify_fix_status": "untracked",
-      "repro_command": "argv-guard scan go-hashicorp-terraform-mcp-server --reachable-only --check-prompts && argv-guard audit-surface go-hashicorp-terraform-mcp-server",
-      "notes": ""
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "go-korotovsky-slack-mcp-server",
-      "display_name": "go-korotovsky-slack-mcp-server",
+      "id": "undisclosed-mcp-24",
+      "display_name": "Undisclosed MCP Server #24",
       "language": "go",
       "category": "ecosystem",
       "repo_url": "",
@@ -811,12 +850,13 @@
       },
       "elapsed_sec": 0.087,
       "verify_fix_status": "untracked",
-      "repro_command": "argv-guard scan go-korotovsky-slack-mcp-server --reachable-only --check-prompts && argv-guard audit-surface go-korotovsky-slack-mcp-server",
-      "notes": ""
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "go-victoriametrics-mcp",
-      "display_name": "go-victoriametrics-mcp",
+      "id": "undisclosed-mcp-25",
+      "display_name": "Undisclosed MCP Server #25",
       "language": "go",
       "category": "ecosystem",
       "repo_url": "",
@@ -832,15 +872,16 @@
       },
       "elapsed_sec": 0.407,
       "verify_fix_status": "untracked",
-      "repro_command": "argv-guard scan go-victoriametrics-mcp --reachable-only --check-prompts && argv-guard audit-surface go-victoriametrics-mcp",
-      "notes": ""
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "mcp-proxy-7c50dda65a",
-      "display_name": "mcp-proxy",
+      "id": "undisclosed-mcp-26",
+      "display_name": "Undisclosed MCP Server #26",
       "language": "typescript",
       "category": "ecosystem",
-      "repo_url": "https://github.com/punkpeye/mcp-proxy",
+      "repo_url": "",
       "scanned": true,
       "grade": "B",
       "blast_radius": "Moderate",
@@ -853,15 +894,16 @@
       },
       "elapsed_sec": 0.366,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/punkpeye/mcp-proxy mcp-proxy && argv-guard scan mcp-proxy --reachable-only --check-prompts && argv-guard audit-surface mcp-proxy",
-      "notes": "TypeScript MCP stdio/SSE proxy server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "DesktopCommanderMCP-98eb0f8b31",
-      "display_name": "DesktopCommanderMCP",
+      "id": "undisclosed-mcp-28",
+      "display_name": "Undisclosed MCP Server #28",
       "language": "typescript",
       "category": "ecosystem",
-      "repo_url": "https://github.com/wonderwhy-er/DesktopCommanderMCP",
+      "repo_url": "",
       "scanned": true,
       "grade": "B",
       "blast_radius": "Moderate",
@@ -874,15 +916,16 @@
       },
       "elapsed_sec": 1.414,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/wonderwhy-er/DesktopCommanderMCP DesktopCommanderMCP && argv-guard scan DesktopCommanderMCP --reachable-only --check-prompts && argv-guard audit-surface DesktopCommanderMCP",
-      "notes": "Widely-used TS terminal + ripgrep + file editing MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "docker-mcp-530f61a803",
-      "display_name": "docker-mcp",
+      "id": "undisclosed-mcp-31",
+      "display_name": "Undisclosed MCP Server #31",
       "language": "python",
       "category": "ecosystem",
-      "repo_url": "https://github.com/alisaitteke/docker-mcp",
+      "repo_url": "",
       "scanned": true,
       "grade": "B",
       "blast_radius": "Moderate",
@@ -895,12 +938,13 @@
       },
       "elapsed_sec": 3.81,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/alisaitteke/docker-mcp docker-mcp && argv-guard scan docker-mcp --reachable-only --check-prompts && argv-guard audit-surface docker-mcp",
-      "notes": "TypeScript Docker & Docker Compose MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "go-containers-kubernetes-mcp-server",
-      "display_name": "go-containers-kubernetes-mcp-server",
+      "id": "undisclosed-mcp-32",
+      "display_name": "Undisclosed MCP Server #32",
       "language": "go",
       "category": "ecosystem",
       "repo_url": "",
@@ -916,15 +960,16 @@
       },
       "elapsed_sec": 0.583,
       "verify_fix_status": "untracked",
-      "repro_command": "argv-guard scan go-containers-kubernetes-mcp-server --reachable-only --check-prompts && argv-guard audit-surface go-containers-kubernetes-mcp-server",
-      "notes": ""
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "mcp-agent-b3cf014237",
-      "display_name": "mcp-agent",
+      "id": "undisclosed-mcp-33",
+      "display_name": "Undisclosed MCP Server #33",
       "language": "python",
       "category": "ecosystem",
-      "repo_url": "https://github.com/lastmile-ai/mcp-agent",
+      "repo_url": "",
       "scanned": true,
       "grade": "B",
       "blast_radius": "Moderate",
@@ -937,15 +982,16 @@
       },
       "elapsed_sec": 11.363,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/lastmile-ai/mcp-agent mcp-agent && argv-guard scan mcp-agent --reachable-only --check-prompts && argv-guard audit-surface mcp-agent",
-      "notes": "Python MCP agent framework and servers"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "mcp-for-blender-7fa8a6f8b9",
-      "display_name": "mcp-for-blender",
+      "id": "undisclosed-mcp-36",
+      "display_name": "Undisclosed MCP Server #36",
       "language": "python",
       "category": "ecosystem",
-      "repo_url": "https://github.com/ahujasid/mcp-for-blender",
+      "repo_url": "",
       "scanned": true,
       "grade": "B",
       "blast_radius": "Moderate",
@@ -958,15 +1004,16 @@
       },
       "elapsed_sec": 26.037,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/ahujasid/mcp-for-blender mcp-for-blender && argv-guard scan mcp-for-blender --reachable-only --check-prompts && argv-guard audit-surface mcp-for-blender",
-      "notes": "Python Blender MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "mcp-playwright-115a811edb",
-      "display_name": "mcp-playwright",
+      "id": "undisclosed-mcp-37",
+      "display_name": "Undisclosed MCP Server #37",
       "language": "typescript",
       "category": "ecosystem",
-      "repo_url": "https://github.com/executeautomation/mcp-playwright",
+      "repo_url": "",
       "scanned": true,
       "grade": "B",
       "blast_radius": "Moderate",
@@ -979,15 +1026,16 @@
       },
       "elapsed_sec": 0.393,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/executeautomation/mcp-playwright mcp-playwright && argv-guard scan mcp-playwright --reachable-only --check-prompts && argv-guard audit-surface mcp-playwright",
-      "notes": "Community Playwright TS MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "mcp-server-mysql-e74698b3f9",
-      "display_name": "mcp-server-mysql",
+      "id": "undisclosed-mcp-38",
+      "display_name": "Undisclosed MCP Server #38",
       "language": "typescript",
       "category": "ecosystem",
-      "repo_url": "https://github.com/benborla/mcp-server-mysql",
+      "repo_url": "",
       "scanned": true,
       "grade": "B",
       "blast_radius": "Moderate",
@@ -1000,12 +1048,13 @@
       },
       "elapsed_sec": 8.871,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/benborla/mcp-server-mysql mcp-server-mysql && argv-guard scan mcp-server-mysql --reachable-only --check-prompts && argv-guard audit-surface mcp-server-mysql",
-      "notes": "TypeScript MySQL MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "go-weibaohui-kom",
-      "display_name": "go-weibaohui-kom",
+      "id": "undisclosed-mcp-15",
+      "display_name": "Undisclosed MCP Server #15",
       "language": "go",
       "category": "ecosystem",
       "repo_url": "",
@@ -1021,12 +1070,13 @@
       },
       "elapsed_sec": 0.163,
       "verify_fix_status": "untracked",
-      "repro_command": "argv-guard scan go-weibaohui-kom --reachable-only --check-prompts && argv-guard audit-surface go-weibaohui-kom",
-      "notes": ""
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "go-mark3labs-mcp-go",
-      "display_name": "go-mark3labs-mcp-go",
+      "id": "undisclosed-mcp-16",
+      "display_name": "Undisclosed MCP Server #16",
       "language": "go",
       "category": "ecosystem",
       "repo_url": "",
@@ -1044,15 +1094,16 @@
       },
       "elapsed_sec": 0.511,
       "verify_fix_status": "untracked",
-      "repro_command": "argv-guard scan go-mark3labs-mcp-go --reachable-only --check-prompts && argv-guard audit-surface go-mark3labs-mcp-go",
-      "notes": ""
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "n8n-mcp-9a83f30df3",
-      "display_name": "n8n-mcp",
+      "id": "undisclosed-mcp-17",
+      "display_name": "Undisclosed MCP Server #17",
       "language": "typescript",
       "category": "ecosystem",
-      "repo_url": "https://github.com/czlonkowski/n8n-mcp",
+      "repo_url": "",
       "scanned": true,
       "grade": "C",
       "blast_radius": "Elevated",
@@ -1066,15 +1117,16 @@
       },
       "elapsed_sec": 2.317,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/czlonkowski/n8n-mcp n8n-mcp && argv-guard scan n8n-mcp --reachable-only --check-prompts && argv-guard audit-surface n8n-mcp",
-      "notes": "TypeScript n8n workflow MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "Auu.Mcp.Rg-dfd3510fd5",
-      "display_name": "Auu.Mcp.Rg",
+      "id": "undisclosed-mcp-27",
+      "display_name": "Undisclosed MCP Server #27",
       "language": "typescript",
       "category": "ecosystem",
-      "repo_url": "https://github.com/superauu/Auu.Mcp.Rg",
+      "repo_url": "",
       "scanned": true,
       "grade": "C",
       "blast_radius": "Elevated",
@@ -1087,15 +1139,16 @@
       },
       "elapsed_sec": 0.363,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/superauu/Auu.Mcp.Rg Auu.Mcp.Rg && argv-guard scan Auu.Mcp.Rg --reachable-only --check-prompts && argv-guard audit-surface Auu.Mcp.Rg",
-      "notes": "TypeScript ripgrep MCP server with path validation"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "command-executor-mcp-server-ecd792525a",
-      "display_name": "command-executor-mcp-server",
+      "id": "undisclosed-mcp-29",
+      "display_name": "Undisclosed MCP Server #29",
       "language": "typescript",
       "category": "ecosystem",
-      "repo_url": "https://github.com/Sunwood-ai-labs/command-executor-mcp-server",
+      "repo_url": "",
       "scanned": true,
       "grade": "C",
       "blast_radius": "Elevated",
@@ -1108,15 +1161,16 @@
       },
       "elapsed_sec": 0.22,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/Sunwood-ai-labs/command-executor-mcp-server command-executor-mcp-server && argv-guard scan command-executor-mcp-server --reachable-only --check-prompts && argv-guard audit-surface command-executor-mcp-server",
-      "notes": "Python allowlisted command executor MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "database-mcp-b3773f95cf",
-      "display_name": "database-mcp",
+      "id": "undisclosed-mcp-30",
+      "display_name": "Undisclosed MCP Server #30",
       "language": "typescript",
       "category": "ecosystem",
-      "repo_url": "https://github.com/cocaxcode/database-mcp",
+      "repo_url": "",
       "scanned": true,
       "grade": "C",
       "blast_radius": "Elevated",
@@ -1129,15 +1183,16 @@
       },
       "elapsed_sec": 0.393,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/cocaxcode/database-mcp database-mcp && argv-guard scan database-mcp --reachable-only --check-prompts && argv-guard audit-surface database-mcp",
-      "notes": "TypeScript multi-SQL database MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "mcp-bash-57cd808577",
-      "display_name": "mcp-bash",
+      "id": "undisclosed-mcp-34",
+      "display_name": "Undisclosed MCP Server #34",
       "language": "python",
       "category": "ecosystem",
-      "repo_url": "https://github.com/patrickomatik/mcp-bash",
+      "repo_url": "",
       "scanned": true,
       "grade": "C",
       "blast_radius": "Elevated",
@@ -1150,15 +1205,16 @@
       },
       "elapsed_sec": 0.01,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/patrickomatik/mcp-bash mcp-bash && argv-guard scan mcp-bash --reachable-only --check-prompts && argv-guard audit-surface mcp-bash",
-      "notes": "Python local bash execution MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "mcp-curl-73c8437502",
-      "display_name": "mcp-curl",
+      "id": "undisclosed-mcp-35",
+      "display_name": "Undisclosed MCP Server #35",
       "language": "typescript",
       "category": "ecosystem",
-      "repo_url": "https://github.com/247arjun/mcp-curl",
+      "repo_url": "",
       "scanned": true,
       "grade": "C",
       "blast_radius": "Elevated",
@@ -1171,15 +1227,16 @@
       },
       "elapsed_sec": 0.233,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/247arjun/mcp-curl mcp-curl && argv-guard scan mcp-curl --reachable-only --check-prompts && argv-guard audit-surface mcp-curl",
-      "notes": "TypeScript curl CLI wrapper MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "mcp-ssh-manager-49b1d37cc3",
-      "display_name": "mcp-ssh-manager",
+      "id": "undisclosed-mcp-39",
+      "display_name": "Undisclosed MCP Server #39",
       "language": "typescript",
       "category": "ecosystem",
-      "repo_url": "https://github.com/bvisible/mcp-ssh-manager",
+      "repo_url": "",
       "scanned": true,
       "grade": "C",
       "blast_radius": "Elevated",
@@ -1192,12 +1249,13 @@
       },
       "elapsed_sec": 1.514,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/bvisible/mcp-ssh-manager mcp-ssh-manager && argv-guard scan mcp-ssh-manager --reachable-only --check-prompts && argv-guard audit-surface mcp-ssh-manager",
-      "notes": "SSH management MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "go-mark3labs-mcp-filesystem-server",
-      "display_name": "go-mark3labs-mcp-filesystem-server",
+      "id": "undisclosed-mcp-06",
+      "display_name": "Undisclosed MCP Server #06",
       "language": "go",
       "category": "ecosystem",
       "repo_url": "",
@@ -1213,15 +1271,16 @@
       },
       "elapsed_sec": 0.024,
       "verify_fix_status": "untracked",
-      "repro_command": "argv-guard scan go-mark3labs-mcp-filesystem-server --reachable-only --check-prompts && argv-guard audit-surface go-mark3labs-mcp-filesystem-server",
-      "notes": ""
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "python-sdk-9ca8eb6b03",
-      "display_name": "python-sdk",
+      "id": "undisclosed-mcp-10",
+      "display_name": "Undisclosed MCP Server #10",
       "language": "python",
       "category": "ecosystem",
-      "repo_url": "https://github.com/modelcontextprotocol/python-sdk",
+      "repo_url": "",
       "scanned": true,
       "grade": "D",
       "blast_radius": "High",
@@ -1235,15 +1294,16 @@
       },
       "elapsed_sec": 6.617,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/python-sdk python-sdk && argv-guard scan python-sdk --reachable-only --check-prompts && argv-guard audit-surface python-sdk",
-      "notes": "Control: official MCP Python SDK"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "servers-0adb9dc1c7",
-      "display_name": "servers",
+      "id": "undisclosed-mcp-11",
+      "display_name": "Undisclosed MCP Server #11",
       "language": "typescript",
       "category": "ecosystem",
-      "repo_url": "https://github.com/modelcontextprotocol/servers",
+      "repo_url": "",
       "scanned": true,
       "grade": "D",
       "blast_radius": "High",
@@ -1258,15 +1318,16 @@
       },
       "elapsed_sec": 2.142,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/servers servers && argv-guard scan servers --reachable-only --check-prompts && argv-guard audit-surface servers",
-      "notes": "Control: official MCP reference 'everything' test server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "typescript-sdk-d5feb8ba05",
-      "display_name": "typescript-sdk",
+      "id": "undisclosed-mcp-12",
+      "display_name": "Undisclosed MCP Server #12",
       "language": "typescript",
       "category": "ecosystem",
-      "repo_url": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "repo_url": "",
       "scanned": true,
       "grade": "D",
       "blast_radius": "High",
@@ -1281,12 +1342,13 @@
       },
       "elapsed_sec": 2.082,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/typescript-sdk typescript-sdk && argv-guard scan typescript-sdk --reachable-only --check-prompts && argv-guard audit-surface typescript-sdk",
-      "notes": "Control: official MCP TypeScript SDK"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "go-grafana-mcp-loki",
-      "display_name": "go-grafana-mcp-loki",
+      "id": "undisclosed-mcp-13",
+      "display_name": "Undisclosed MCP Server #13",
       "language": "go",
       "category": "ecosystem",
       "repo_url": "",
@@ -1303,15 +1365,16 @@
       },
       "elapsed_sec": 0.018,
       "verify_fix_status": "untracked",
-      "repro_command": "argv-guard scan go-grafana-mcp-loki --reachable-only --check-prompts && argv-guard audit-surface go-grafana-mcp-loki",
-      "notes": ""
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "terminal_server-7c2c929ef4",
-      "display_name": "terminal_server",
+      "id": "undisclosed-mcp-18",
+      "display_name": "Undisclosed MCP Server #18",
       "language": "python",
       "category": "ecosystem",
-      "repo_url": "https://github.com/theailanguage/terminal_server",
+      "repo_url": "",
       "scanned": true,
       "grade": "D",
       "blast_radius": "High",
@@ -1325,15 +1388,16 @@
       },
       "elapsed_sec": 0.014,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/theailanguage/terminal_server terminal_server && argv-guard scan terminal_server --reachable-only --check-prompts && argv-guard audit-surface terminal_server",
-      "notes": "Python terminal command MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "project-creator-mcp-c81118b43f",
-      "display_name": "project-creator-mcp",
+      "id": "undisclosed-mcp-01",
+      "display_name": "Undisclosed MCP Server #01",
       "language": "python",
       "category": "ecosystem",
-      "repo_url": "https://github.com/jackalterman/project-creator-mcp",
+      "repo_url": "",
       "scanned": true,
       "grade": "F",
       "blast_radius": "Critical",
@@ -1350,15 +1414,16 @@
       },
       "elapsed_sec": 0.631,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/jackalterman/project-creator-mcp project-creator-mcp && argv-guard scan project-creator-mcp --reachable-only --check-prompts && argv-guard audit-surface project-creator-mcp",
-      "notes": "FastMCP project scaffolding server (Docker/Terraform)"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "mcp-git-2f659dcf61",
-      "display_name": "mcp-git",
+      "id": "undisclosed-mcp-02",
+      "display_name": "Undisclosed MCP Server #02",
       "language": "python",
       "category": "ecosystem",
-      "repo_url": "https://github.com/MementoRC/mcp-git",
+      "repo_url": "",
       "scanned": true,
       "grade": "F",
       "blast_radius": "Critical",
@@ -1372,15 +1437,16 @@
       },
       "elapsed_sec": 3.099,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/MementoRC/mcp-git mcp-git && argv-guard scan mcp-git --reachable-only --check-prompts && argv-guard audit-surface mcp-git",
-      "notes": "Python Git MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "kubectl-mcp-server-d79845234e",
-      "display_name": "kubectl-mcp-server",
+      "id": "undisclosed-mcp-03",
+      "display_name": "Undisclosed MCP Server #03",
       "language": "python",
       "category": "ecosystem",
-      "repo_url": "https://github.com/rohitg00/kubectl-mcp-server",
+      "repo_url": "",
       "scanned": true,
       "grade": "F",
       "blast_radius": "Critical",
@@ -1393,12 +1459,13 @@
       },
       "elapsed_sec": 3.594,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/rohitg00/kubectl-mcp-server kubectl-mcp-server && argv-guard scan kubectl-mcp-server --reachable-only --check-prompts && argv-guard audit-surface kubectl-mcp-server",
-      "notes": "CNCF-listed Python kubectl MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "tier1",
-      "display_name": "tier1",
+      "id": "undisclosed-mcp-04",
+      "display_name": "Undisclosed MCP Server #04",
       "language": "typescript",
       "category": "ecosystem",
       "repo_url": "",
@@ -1417,15 +1484,16 @@
       },
       "elapsed_sec": 72.575,
       "verify_fix_status": "untracked",
-      "repro_command": "argv-guard scan tier1 --reachable-only --check-prompts && argv-guard audit-surface tier1",
-      "notes": ""
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "fastmcp-bcf4012488",
-      "display_name": "fastmcp",
+      "id": "undisclosed-mcp-05",
+      "display_name": "Undisclosed MCP Server #05",
       "language": "python",
       "category": "ecosystem",
-      "repo_url": "https://github.com/PrefectHQ/fastmcp",
+      "repo_url": "",
       "scanned": true,
       "grade": "F",
       "blast_radius": "Critical",
@@ -1441,15 +1509,16 @@
       },
       "elapsed_sec": 17.2,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/PrefectHQ/fastmcp fastmcp && argv-guard scan fastmcp --reachable-only --check-prompts && argv-guard audit-surface fastmcp",
-      "notes": "Python FastMCP framework and CLI"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "ha-mcp-05452849d0",
-      "display_name": "ha-mcp",
+      "id": "undisclosed-mcp-07",
+      "display_name": "Undisclosed MCP Server #07",
       "language": "python",
       "category": "ecosystem",
-      "repo_url": "https://github.com/homeassistant-ai/ha-mcp",
+      "repo_url": "",
       "scanned": true,
       "grade": "F",
       "blast_radius": "Critical",
@@ -1464,15 +1533,16 @@
       },
       "elapsed_sec": 36.009,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/homeassistant-ai/ha-mcp ha-mcp && argv-guard scan ha-mcp --reachable-only --check-prompts && argv-guard audit-surface ha-mcp",
-      "notes": "Python Home Assistant MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "mcp-server-kubernetes-18b17d1246",
-      "display_name": "mcp-server-kubernetes",
+      "id": "undisclosed-mcp-08",
+      "display_name": "Undisclosed MCP Server #08",
       "language": "typescript",
       "category": "ecosystem",
-      "repo_url": "https://github.com/Flux159/mcp-server-kubernetes",
+      "repo_url": "",
       "scanned": true,
       "grade": "F",
       "blast_radius": "Critical",
@@ -1486,15 +1556,16 @@
       },
       "elapsed_sec": 0.462,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/Flux159/mcp-server-kubernetes mcp-server-kubernetes && argv-guard scan mcp-server-kubernetes --reachable-only --check-prompts && argv-guard audit-surface mcp-server-kubernetes",
-      "notes": "Popular TS Kubernetes MCP server (wraps kubectl/helm)"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "mcp-kubernetes-server-4b517507b5",
-      "display_name": "mcp-kubernetes-server",
+      "id": "undisclosed-mcp-09",
+      "display_name": "Undisclosed MCP Server #09",
       "language": "python",
       "category": "ecosystem",
-      "repo_url": "https://github.com/feiskyer/mcp-kubernetes-server",
+      "repo_url": "",
       "scanned": true,
       "grade": "F",
       "blast_radius": "Critical",
@@ -1508,15 +1579,16 @@
       },
       "elapsed_sec": 0.648,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/feiskyer/mcp-kubernetes-server mcp-kubernetes-server && argv-guard scan mcp-kubernetes-server --reachable-only --check-prompts && argv-guard audit-surface mcp-kubernetes-server",
-      "notes": "Python Kubernetes MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "mcp-terraform-assistant-1f6dc7c164",
-      "display_name": "mcp-terraform-assistant",
+      "id": "undisclosed-mcp-14",
+      "display_name": "Undisclosed MCP Server #14",
       "language": "python",
       "category": "ecosystem",
-      "repo_url": "https://github.com/guilhermeyoshida/mcp-terraform-assistant",
+      "repo_url": "",
       "scanned": true,
       "grade": "F",
       "blast_radius": "Critical",
@@ -1529,8 +1601,49 @@
       },
       "elapsed_sec": 0.025,
       "verify_fix_status": "untracked",
-      "repro_command": "git clone --depth 1 https://github.com/guilhermeyoshida/mcp-terraform-assistant mcp-terraform-assistant && argv-guard scan mcp-terraform-assistant --reachable-only --check-prompts && argv-guard audit-surface mcp-terraform-assistant",
-      "notes": "Python Terraform assistant MCP server"
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "247arjun-mcp-curl",
+      "display_name": "247arjun-mcp-curl",
+      "language": "typescript",
+      "category": "http",
+      "repo_url": "https://github.com/247arjun/mcp-curl",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/247arjun/mcp-curl 247arjun-mcp-curl && argv-guard scan 247arjun-mcp-curl --reachable-only --check-prompts && argv-guard audit-surface 247arjun-mcp-curl",
+      "notes": "TypeScript curl CLI wrapper MCP server"
+    },
+    {
+      "id": "ahujasid-mcp-for-blender",
+      "display_name": "ahujasid-mcp-for-blender",
+      "language": "python",
+      "category": "devtools",
+      "repo_url": "https://github.com/ahujasid/mcp-for-blender",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/ahujasid/mcp-for-blender ahujasid-mcp-for-blender && argv-guard scan ahujasid-mcp-for-blender --reachable-only --check-prompts && argv-guard audit-surface ahujasid-mcp-for-blender",
+      "notes": "Python Blender MCP server"
     },
     {
       "id": "aiondadotcom-mcp-ssh",
@@ -1548,6 +1661,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/AiondaDotCom/mcp-ssh aiondadotcom-mcp-ssh && argv-guard scan aiondadotcom-mcp-ssh --reachable-only --check-prompts && argv-guard audit-surface aiondadotcom-mcp-ssh",
       "notes": "TypeScript SSH MCP server using ~/.ssh/config"
     },
@@ -1567,6 +1681,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/mobile-dev-inc/adb-mcp-kotlin android-adb-mcp-kotlin && argv-guard scan android-adb-mcp-kotlin --reachable-only --check-prompts && argv-guard audit-surface android-adb-mcp-kotlin",
       "notes": "Android ADB device control Kotlin MCP server"
     },
@@ -1586,6 +1701,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/argoproj-labs/mcp-for-argocd argocd-mcp-go && argv-guard scan argocd-mcp-go --reachable-only --check-prompts && argv-guard audit-surface argocd-mcp-go",
       "notes": "Argo CD GitOps Go MCP server"
     },
@@ -1605,6 +1721,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/argoproj-labs/mcp-for-argocd argoproj-labs-mcp-for-argocd && argv-guard scan argoproj-labs-mcp-for-argocd --reachable-only --check-prompts && argv-guard audit-surface argoproj-labs-mcp-for-argocd",
       "notes": "ArgoCD TypeScript GitOps MCP server"
     },
@@ -1624,6 +1741,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/dotnet/aspire aspire-mcp-csharp && argv-guard scan aspire-mcp-csharp --reachable-only --check-prompts && argv-guard audit-surface aspire-mcp-csharp",
       "notes": ".NET Aspire telemetry MCP integration"
     },
@@ -1643,6 +1761,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/astral-sh/ruff astral-sh-uv-mcp && argv-guard scan astral-sh-uv-mcp --reachable-only --check-prompts && argv-guard audit-surface astral-sh-uv-mcp",
       "notes": "Rust Python tooling reference for CLI/FS patterns"
     },
@@ -1662,6 +1781,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/awslabs/mcp awslabs-mcp && argv-guard scan awslabs-mcp --reachable-only --check-prompts && argv-guard audit-surface awslabs-mcp",
       "notes": "Official AWS Labs Python MCP servers monorepo"
     },
@@ -1681,6 +1801,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/Azure/azure-mcp azure-mcp-csharp && argv-guard scan azure-mcp-csharp --reachable-only --check-prompts && argv-guard audit-surface azure-mcp-csharp",
       "notes": "Official Microsoft Azure MCP server in C#/.NET"
     },
@@ -1700,8 +1821,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/Azure/azure-mcp azure-mcp-server && argv-guard scan azure-mcp-server --reachable-only --check-prompts && argv-guard audit-surface azure-mcp-server",
       "notes": "Official Microsoft Azure MCP server"
+    },
+    {
+      "id": "benborla-mcp-server-mysql",
+      "display_name": "benborla-mcp-server-mysql",
+      "language": "typescript",
+      "category": "database",
+      "repo_url": "https://github.com/benborla/mcp-server-mysql",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/benborla/mcp-server-mysql benborla-mcp-server-mysql && argv-guard scan benborla-mcp-server-mysql --reachable-only --check-prompts && argv-guard audit-surface benborla-mcp-server-mysql",
+      "notes": "TypeScript MySQL MCP server"
     },
     {
       "id": "block-goose-mcp",
@@ -1719,6 +1861,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/block/goose block-goose-mcp && argv-guard scan block-goose-mcp --reachable-only --check-prompts && argv-guard audit-surface block-goose-mcp",
       "notes": "Block Goose Rust MCP developer & shell server"
     },
@@ -1738,6 +1881,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/box-community/mcp-server-box box-mcp-server && argv-guard scan box-mcp-server --reachable-only --check-prompts && argv-guard audit-surface box-mcp-server",
       "notes": "Box Python MCP server"
     },
@@ -1757,6 +1901,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/browserbase/mcp-server-browserbase browserbase-mcp-server-browserbase && argv-guard scan browserbase-mcp-server-browserbase --reachable-only --check-prompts && argv-guard audit-surface browserbase-mcp-server-browserbase",
       "notes": "Browserbase TypeScript browser automation MCP server"
     },
@@ -1776,8 +1921,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/buildkite/buildkite-mcp-server buildkite-mcp-server && argv-guard scan buildkite-mcp-server --reachable-only --check-prompts && argv-guard audit-surface buildkite-mcp-server",
       "notes": "Official Buildkite Go MCP server"
+    },
+    {
+      "id": "bvisible-mcp-ssh-manager",
+      "display_name": "bvisible-mcp-ssh-manager",
+      "language": "typescript",
+      "category": "ssh",
+      "repo_url": "https://github.com/bvisible/mcp-ssh-manager",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/bvisible/mcp-ssh-manager bvisible-mcp-ssh-manager && argv-guard scan bvisible-mcp-ssh-manager --reachable-only --check-prompts && argv-guard audit-surface bvisible-mcp-ssh-manager",
+      "notes": "SSH management MCP server"
     },
     {
       "id": "camel-mcp-java",
@@ -1795,6 +1961,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/apache/camel-mcp camel-mcp-java && argv-guard scan camel-mcp-java --reachable-only --check-prompts && argv-guard audit-surface camel-mcp-java",
       "notes": "Apache Camel enterprise integration Java MCP server"
     },
@@ -1814,6 +1981,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/centralmind/gateway centralmind-gateway && argv-guard scan centralmind-gateway --reachable-only --check-prompts && argv-guard audit-surface centralmind-gateway",
       "notes": "Go database API & MCP server gateway"
     },
@@ -1833,6 +2001,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/bridgecrewio/checkov-mcp checkov-mcp && argv-guard scan checkov-mcp --reachable-only --check-prompts && argv-guard audit-surface checkov-mcp",
       "notes": "Checkov Python IaC security MCP server"
     },
@@ -1852,6 +2021,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/chroma-core/chroma-mcp chroma-mcp && argv-guard scan chroma-mcp --reachable-only --check-prompts && argv-guard audit-surface chroma-mcp",
       "notes": "Official Chroma Python vector DB MCP server"
     },
@@ -1871,6 +2041,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/CircleCI-Public/mcp-server-circleci circleci-mcp-server && argv-guard scan circleci-mcp-server --reachable-only --check-prompts && argv-guard audit-surface circleci-mcp-server",
       "notes": "Official CircleCI TypeScript MCP server"
     },
@@ -1890,6 +2061,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/ClickHouse/mcp-clickhouse clickhouse-mcp-clickhouse && argv-guard scan clickhouse-mcp-clickhouse --reachable-only --check-prompts && argv-guard audit-surface clickhouse-mcp-clickhouse",
       "notes": "Official ClickHouse Python MCP server"
     },
@@ -1909,6 +2081,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/ClickHouse/mcp-clickhouse clickhouse-mcp-python && argv-guard scan clickhouse-mcp-python --reachable-only --check-prompts && argv-guard audit-surface clickhouse-mcp-python",
       "notes": "Official ClickHouse Python MCP server"
     },
@@ -1928,6 +2101,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/cloudflare/mcp-server-cloudflare cloudflare-mcp-server-cloudflare && argv-guard scan cloudflare-mcp-server-cloudflare --reachable-only --check-prompts && argv-guard audit-surface cloudflare-mcp-server-cloudflare",
       "notes": "Official Cloudflare TypeScript MCP server"
     },
@@ -1947,8 +2121,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/cloudflare/mcp-server-cloudflare cloudflare-mcp-ts && argv-guard scan cloudflare-mcp-ts --reachable-only --check-prompts && argv-guard audit-surface cloudflare-mcp-ts",
       "notes": "Official Cloudflare Workers & R2 TypeScript MCP server"
+    },
+    {
+      "id": "cocaxcode-database-mcp",
+      "display_name": "cocaxcode-database-mcp",
+      "language": "typescript",
+      "category": "database",
+      "repo_url": "https://github.com/cocaxcode/database-mcp",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/cocaxcode/database-mcp cocaxcode-database-mcp && argv-guard scan cocaxcode-database-mcp --reachable-only --check-prompts && argv-guard audit-surface cocaxcode-database-mcp",
+      "notes": "TypeScript multi-SQL database MCP server"
     },
     {
       "id": "consul-mcp-go",
@@ -1966,6 +2161,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/hashicorp/consul-mcp-server consul-mcp-go && argv-guard scan consul-mcp-go --reachable-only --check-prompts && argv-guard audit-surface consul-mcp-go",
       "notes": "HashiCorp Consul Go MCP server"
     },
@@ -1985,6 +2181,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/containers/kubernetes-mcp-server containers-kubernetes-mcp-server && argv-guard scan containers-kubernetes-mcp-server --reachable-only --check-prompts && argv-guard audit-surface containers-kubernetes-mcp-server",
       "notes": "Red Hat / Containers Go Kubernetes & OpenShift MCP server"
     },
@@ -2004,6 +2201,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/CoplayDev/unity-mcp coplaydev-unity-mcp && argv-guard scan coplaydev-unity-mcp --reachable-only --check-prompts && argv-guard audit-surface coplaydev-unity-mcp",
       "notes": "Python Unity bridge MCP server"
     },
@@ -2023,6 +2221,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/AzureCosmosDB/mcp-toolkit cosmosdb-mcp-csharp && argv-guard scan cosmosdb-mcp-csharp --reachable-only --check-prompts && argv-guard audit-surface cosmosdb-mcp-csharp",
       "notes": "Azure Cosmos DB C# MCP toolkit"
     },
@@ -2042,8 +2241,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/csharp-sdk csharp-sdk-mcp && argv-guard scan csharp-sdk-mcp --reachable-only --check-prompts && argv-guard audit-surface csharp-sdk-mcp",
       "notes": "Official Model Context Protocol C#/.NET SDK"
+    },
+    {
+      "id": "czlonkowski-n8n-mcp",
+      "display_name": "czlonkowski-n8n-mcp",
+      "language": "typescript",
+      "category": "devtools",
+      "repo_url": "https://github.com/czlonkowski/n8n-mcp",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/czlonkowski/n8n-mcp czlonkowski-n8n-mcp && argv-guard scan czlonkowski-n8n-mcp --reachable-only --check-prompts && argv-guard audit-surface czlonkowski-n8n-mcp",
+      "notes": "TypeScript n8n workflow MCP server"
     },
     {
       "id": "dagger-container-use",
@@ -2061,6 +2281,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/dagger/container-use dagger-container-use && argv-guard scan dagger-container-use --reachable-only --check-prompts && argv-guard audit-surface dagger-container-use",
       "notes": "Dagger Go containerized agent environment MCP server"
     },
@@ -2080,6 +2301,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/databricks/mcp databricks-mcp && argv-guard scan databricks-mcp --reachable-only --check-prompts && argv-guard audit-surface databricks-mcp",
       "notes": "Databricks Python MCP server"
     },
@@ -2099,6 +2321,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/databricks/mcp-server databricks-mcp-python && argv-guard scan databricks-mcp-python --reachable-only --check-prompts && argv-guard audit-surface databricks-mcp-python",
       "notes": "Databricks SQL & Workspace Python MCP server"
     },
@@ -2118,6 +2341,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/DataDog/datadog-mcp-server datadog-mcp-server && argv-guard scan datadog-mcp-server --reachable-only --check-prompts && argv-guard audit-surface datadog-mcp-server",
       "notes": "Datadog observability MCP server"
     },
@@ -2137,6 +2361,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/dbt-labs/dbt-mcp dbt-labs-dbt-mcp && argv-guard scan dbt-labs-dbt-mcp --reachable-only --check-prompts && argv-guard audit-surface dbt-labs-dbt-mcp",
       "notes": "Official dbt Labs Python MCP server"
     },
@@ -2156,6 +2381,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/dotnet-mcp/docker-mcp-cs docker-mcp-csharp && argv-guard scan docker-mcp-csharp --reachable-only --check-prompts && argv-guard audit-surface docker-mcp-csharp",
       "notes": "Docker container management C# MCP server"
     },
@@ -2175,6 +2401,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/docker/mcp-gateway docker-mcp-gateway && argv-guard scan docker-mcp-gateway --reachable-only --check-prompts && argv-guard audit-surface docker-mcp-gateway",
       "notes": "Official Docker Go MCP gateway & CLI orchestrator"
     },
@@ -2194,6 +2421,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/dotnet/mcp dotnet-mcp-server && argv-guard scan dotnet-mcp-server --reachable-only --check-prompts && argv-guard audit-surface dotnet-mcp-server",
       "notes": "Official .NET MCP server tooling"
     },
@@ -2213,6 +2441,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/motherduckdb/mcp-server-motherduck duckdb-mcp-python && argv-guard scan duckdb-mcp-python --reachable-only --check-prompts && argv-guard audit-surface duckdb-mcp-python",
       "notes": "MotherDuck / DuckDB Python MCP server"
     },
@@ -2232,6 +2461,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/dotnet/efcore-mcp efcore-mcp-csharp && argv-guard scan efcore-mcp-csharp --reachable-only --check-prompts && argv-guard audit-surface efcore-mcp-csharp",
       "notes": "Entity Framework Core C# MCP server"
     },
@@ -2251,6 +2481,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/elastic/mcp-server-elasticsearch-java elastic-mcp-java && argv-guard scan elastic-mcp-java --reachable-only --check-prompts && argv-guard audit-surface elastic-mcp-java",
       "notes": "Elasticsearch Java MCP server"
     },
@@ -2270,6 +2501,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/elastic/mcp-server-elasticsearch elastic-mcp-server-elasticsearch && argv-guard scan elastic-mcp-server-elasticsearch --reachable-only --check-prompts && argv-guard audit-surface elastic-mcp-server-elasticsearch",
       "notes": "Official Elastic Elasticsearch TypeScript MCP server"
     },
@@ -2289,6 +2521,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/rust-sdk emmett08-mcp-server-git-rs && argv-guard scan emmett08-mcp-server-git-rs --reachable-only --check-prompts && argv-guard audit-surface emmett08-mcp-server-git-rs",
       "notes": "Official rmcp Rust example MCP servers"
     },
@@ -2308,8 +2541,49 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/exa-labs/exa-mcp-server exa-labs-exa-mcp-server && argv-guard scan exa-labs-exa-mcp-server --reachable-only --check-prompts && argv-guard audit-surface exa-labs-exa-mcp-server",
       "notes": "Exa TypeScript web search MCP server"
+    },
+    {
+      "id": "executeautomation-mcp-playwright",
+      "display_name": "executeautomation-mcp-playwright",
+      "language": "typescript",
+      "category": "devtools",
+      "repo_url": "https://github.com/executeautomation/mcp-playwright",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/executeautomation/mcp-playwright executeautomation-mcp-playwright && argv-guard scan executeautomation-mcp-playwright --reachable-only --check-prompts && argv-guard audit-surface executeautomation-mcp-playwright",
+      "notes": "Community Playwright TS MCP server"
+    },
+    {
+      "id": "feiskyer-mcp-kubernetes-server",
+      "display_name": "feiskyer-mcp-kubernetes-server",
+      "language": "python",
+      "category": "kubernetes",
+      "repo_url": "https://github.com/feiskyer/mcp-kubernetes-server",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/feiskyer/mcp-kubernetes-server feiskyer-mcp-kubernetes-server && argv-guard scan feiskyer-mcp-kubernetes-server --reachable-only --check-prompts && argv-guard audit-surface feiskyer-mcp-kubernetes-server",
+      "notes": "Python Kubernetes MCP server"
     },
     {
       "id": "figma-context-mcp",
@@ -2327,6 +2601,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/GLips/Figma-Context-MCP figma-context-mcp && argv-guard scan figma-context-mcp --reachable-only --check-prompts && argv-guard audit-surface figma-context-mcp",
       "notes": "Popular TypeScript Figma MCP server"
     },
@@ -2346,8 +2621,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/apollographql/apollo-mcp-server fireproof-mcp-rs && argv-guard scan fireproof-mcp-rs --reachable-only --check-prompts && argv-guard audit-surface fireproof-mcp-rs",
       "notes": "Official Apollo GraphQL Rust MCP server"
+    },
+    {
+      "id": "flux159-mcp-server-kubernetes",
+      "display_name": "flux159-mcp-server-kubernetes",
+      "language": "typescript",
+      "category": "kubernetes",
+      "repo_url": "https://github.com/Flux159/mcp-server-kubernetes",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/Flux159/mcp-server-kubernetes flux159-mcp-server-kubernetes && argv-guard scan flux159-mcp-server-kubernetes --reachable-only --check-prompts && argv-guard audit-surface flux159-mcp-server-kubernetes",
+      "notes": "Popular TS Kubernetes MCP server (wraps kubectl/helm)"
     },
     {
       "id": "fly-mcp",
@@ -2365,6 +2661,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/superfly/flyctl-mcp fly-mcp && argv-guard scan fly-mcp --reachable-only --check-prompts && argv-guard audit-surface fly-mcp",
       "notes": "Fly.io Go cloud deployment MCP server"
     },
@@ -2384,6 +2681,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/getsentry/sentry-mcp getsentry-sentry-mcp && argv-guard scan getsentry-sentry-mcp --reachable-only --check-prompts && argv-guard audit-surface getsentry-sentry-mcp",
       "notes": "Official Sentry TypeScript MCP server"
     },
@@ -2403,6 +2701,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/pavel-s/git-mcp-dotnet git-mcp-csharp && argv-guard scan git-mcp-csharp --reachable-only --check-prompts && argv-guard audit-surface git-mcp-csharp",
       "notes": "Git repository operations C# MCP server"
     },
@@ -2422,6 +2721,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/github/github-mcp-server github-mcp-server && argv-guard scan github-mcp-server --reachable-only --check-prompts && argv-guard audit-surface github-mcp-server",
       "notes": "Official GitHub Go MCP server"
     },
@@ -2441,6 +2741,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/zereight/gitlab-mcp gitlab-mcp-server && argv-guard scan gitlab-mcp-server --reachable-only --check-prompts && argv-guard audit-surface gitlab-mcp-server",
       "notes": "GitLab TypeScript MCP server"
     },
@@ -2460,6 +2761,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/zricethezav/gitleaks gitleaks-mcp-go && argv-guard scan gitleaks-mcp-go --reachable-only --check-prompts && argv-guard audit-surface gitleaks-mcp-go",
       "notes": "Go secret scanning tool with CLI/git integration patterns"
     },
@@ -2479,6 +2781,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/GoogleCloudPlatform/mcp google-cloud-mcp && argv-guard scan google-cloud-mcp --reachable-only --check-prompts && argv-guard audit-surface google-cloud-mcp",
       "notes": "Google Cloud Platform Go MCP servers"
     },
@@ -2498,6 +2801,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/gradle/gradle-mcp gradle-mcp-java && argv-guard scan gradle-mcp-java --reachable-only --check-prompts && argv-guard audit-surface gradle-mcp-java",
       "notes": "Gradle build inspection Java MCP server"
     },
@@ -2517,6 +2821,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/grafana/mcp-grafana grafana-mcp-grafana && argv-guard scan grafana-mcp-grafana --reachable-only --check-prompts && argv-guard audit-surface grafana-mcp-grafana",
       "notes": "Official Grafana Go MCP server (HTTP/API & dashboards)"
     },
@@ -2536,8 +2841,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/grafana/loki-mcp grafana-mcp-loki && argv-guard scan grafana-mcp-loki --reachable-only --check-prompts && argv-guard audit-surface grafana-mcp-loki",
       "notes": "Go Loki log query MCP server"
+    },
+    {
+      "id": "guilhermeyoshida-mcp-terraform-assistant",
+      "display_name": "guilhermeyoshida-mcp-terraform-assistant",
+      "language": "python",
+      "category": "iac",
+      "repo_url": "https://github.com/guilhermeyoshida/mcp-terraform-assistant",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/guilhermeyoshida/mcp-terraform-assistant guilhermeyoshida-mcp-terraform-assistant && argv-guard scan guilhermeyoshida-mcp-terraform-assistant --reachable-only --check-prompts && argv-guard audit-surface guilhermeyoshida-mcp-terraform-assistant",
+      "notes": "Python Terraform assistant MCP server"
     },
     {
       "id": "hashicorp-terraform-mcp-server",
@@ -2555,6 +2881,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/hashicorp/terraform-mcp-server hashicorp-terraform-mcp-server && argv-guard scan hashicorp-terraform-mcp-server --reachable-only --check-prompts && argv-guard audit-surface hashicorp-terraform-mcp-server",
       "notes": "Official HashiCorp Go Terraform MCP server"
     },
@@ -2574,6 +2901,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/hashicorp/vault-mcp-server hashicorp-vault-mcp-server && argv-guard scan hashicorp-vault-mcp-server --reachable-only --check-prompts && argv-guard audit-surface hashicorp-vault-mcp-server",
       "notes": "Official HashiCorp Go Vault MCP server"
     },
@@ -2593,6 +2921,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/k8s-mcp/helm-mcp-server helm-mcp-server-go && argv-guard scan helm-mcp-server-go --reachable-only --check-prompts && argv-guard audit-surface helm-mcp-server-go",
       "notes": "Go Helm chart operations MCP server"
     },
@@ -2612,8 +2941,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/heroku/heroku-mcp-server heroku-mcp-server && argv-guard scan heroku-mcp-server --reachable-only --check-prompts && argv-guard audit-surface heroku-mcp-server",
       "notes": "Official Heroku TypeScript MCP server"
+    },
+    {
+      "id": "homeassistant-ha-mcp",
+      "display_name": "homeassistant-ha-mcp",
+      "language": "python",
+      "category": "devtools",
+      "repo_url": "https://github.com/homeassistant-ai/ha-mcp",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/homeassistant-ai/ha-mcp homeassistant-ha-mcp && argv-guard scan homeassistant-ha-mcp --reachable-only --check-prompts && argv-guard audit-surface homeassistant-ha-mcp",
+      "notes": "Python Home Assistant MCP server"
     },
     {
       "id": "honeycomb-mcp",
@@ -2631,6 +2981,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/honeycombio/honeycomb-mcp honeycomb-mcp && argv-guard scan honeycomb-mcp --reachable-only --check-prompts && argv-guard audit-surface honeycomb-mcp",
       "notes": "Official Honeycomb TypeScript MCP server"
     },
@@ -2650,6 +3001,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/HubSpot/mcp-server hubspot-mcp-server && argv-guard scan hubspot-mcp-server --reachable-only --check-prompts && argv-guard audit-surface hubspot-mcp-server",
       "notes": "Official HubSpot TypeScript MCP server"
     },
@@ -2669,8 +3021,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/istio/istio-mcp istio-mcp-go && argv-guard scan istio-mcp-go --reachable-only --check-prompts && argv-guard audit-surface istio-mcp-go",
       "notes": "Istio service mesh Go MCP server"
+    },
+    {
+      "id": "jackalterman-project-creator-mcp",
+      "display_name": "jackalterman-project-creator-mcp",
+      "language": "python",
+      "category": "iac",
+      "repo_url": "https://github.com/jackalterman/project-creator-mcp",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/jackalterman/project-creator-mcp jackalterman-project-creator-mcp && argv-guard scan jackalterman-project-creator-mcp --reachable-only --check-prompts && argv-guard audit-surface jackalterman-project-creator-mcp",
+      "notes": "FastMCP project scaffolding server (Docker/Terraform)"
     },
     {
       "id": "java-sdk-mcp",
@@ -2688,6 +3061,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/java-sdk java-sdk-mcp && argv-guard scan java-sdk-mcp --reachable-only --check-prompts && argv-guard audit-surface java-sdk-mcp",
       "notes": "Official Model Context Protocol Java SDK"
     },
@@ -2707,6 +3081,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/jbangdev/jbang-mcp jbang-mcp-java && argv-guard scan jbang-mcp-java --reachable-only --check-prompts && argv-guard audit-surface jbang-mcp-java",
       "notes": "JBang Java script runner MCP server"
     },
@@ -2726,6 +3101,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/quarkiverse/quarkus-mcp-servers jdbc-mcp-java && argv-guard scan jdbc-mcp-java --reachable-only --check-prompts && argv-guard audit-surface jdbc-mcp-java",
       "notes": "Quarkus JDBC and filesystem MCP servers in Java"
     },
@@ -2745,8 +3121,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/JetBrains/mcp-jetbrains jetbrains-mcp-kotlin && argv-guard scan jetbrains-mcp-kotlin --reachable-only --check-prompts && argv-guard audit-surface jetbrains-mcp-kotlin",
       "notes": "JetBrains IDE Kotlin MCP bridge"
+    },
+    {
+      "id": "jlowin-fastmcp-cloud",
+      "display_name": "jlowin-fastmcp-cloud",
+      "language": "typescript",
+      "category": "control",
+      "repo_url": "https://github.com/modelcontextprotocol/servers",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/servers jlowin-fastmcp-cloud && argv-guard scan jlowin-fastmcp-cloud --reachable-only --check-prompts && argv-guard audit-surface jlowin-fastmcp-cloud",
+      "notes": "Control: official MCP reference 'everything' test server"
     },
     {
       "id": "k8s-mcp-csharp",
@@ -2764,6 +3161,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/dotnet-mcp/kubernetes-mcp-cs k8s-mcp-csharp && argv-guard scan k8s-mcp-csharp --reachable-only --check-prompts && argv-guard audit-surface k8s-mcp-csharp",
       "notes": "Kubernetes cluster operations C# MCP server"
     },
@@ -2783,6 +3181,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/confluentinc/mcp-confluent-java kafka-mcp-java && argv-guard scan kafka-mcp-java --reachable-only --check-prompts && argv-guard audit-surface kafka-mcp-java",
       "notes": "Apache Kafka / Confluent Java MCP server"
     },
@@ -2802,6 +3201,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/JetBrains/koog koog-mcp-kotlin && argv-guard scan koog-mcp-kotlin --reachable-only --check-prompts && argv-guard audit-surface koog-mcp-kotlin",
       "notes": "JetBrains Koog Kotlin agentic MCP framework"
     },
@@ -2821,6 +3221,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/korotovsky/slack-mcp-server korotovsky-slack-mcp-server && argv-guard scan korotovsky-slack-mcp-server --reachable-only --check-prompts && argv-guard audit-surface korotovsky-slack-mcp-server",
       "notes": "Go Slack MCP server (HTTP/SSRF & secret boundary target)"
     },
@@ -2840,6 +3241,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/kotlin-sdk kotlin-sdk-mcp && argv-guard scan kotlin-sdk-mcp --reachable-only --check-prompts && argv-guard audit-surface kotlin-sdk-mcp",
       "notes": "Official Model Context Protocol Kotlin SDK"
     },
@@ -2859,6 +3261,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/ktorio/ktor-mcp-sample ktor-mcp-kotlin && argv-guard scan ktor-mcp-kotlin --reachable-only --check-prompts && argv-guard audit-surface ktor-mcp-kotlin",
       "notes": "Ktor HTTP/SSE Kotlin MCP server sample"
     },
@@ -2878,6 +3281,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/kagent-dev/kagent kubernetes-sigs-kagent && argv-guard scan kubernetes-sigs-kagent --reachable-only --check-prompts && argv-guard audit-surface kubernetes-sigs-kagent",
       "notes": "CNCF-ecosystem Kubernetes AI agent & MCP tools"
     },
@@ -2897,6 +3301,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/Azure/azure-kusto-mcp kusto-mcp-csharp && argv-guard scan kusto-mcp-csharp --reachable-only --check-prompts && argv-guard audit-surface kusto-mcp-csharp",
       "notes": "Azure Data Explorer (Kusto) C# MCP server"
     },
@@ -2916,6 +3321,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/L337-org/docker-mcp l337-org-docker-mcp && argv-guard scan l337-org-docker-mcp --reachable-only --check-prompts && argv-guard audit-surface l337-org-docker-mcp",
       "notes": "Python Docker MCP server with CLI/SDK tools"
     },
@@ -2935,8 +3341,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/langchain4j/langchain4j langchain4j-mcp-java && argv-guard scan langchain4j-mcp-java --reachable-only --check-prompts && argv-guard audit-surface langchain4j-mcp-java",
       "notes": "LangChain4j Java MCP client/server module"
+    },
+    {
+      "id": "lastmile-ai-mcp-agent",
+      "display_name": "lastmile-ai-mcp-agent",
+      "language": "python",
+      "category": "devtools",
+      "repo_url": "https://github.com/lastmile-ai/mcp-agent",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/lastmile-ai/mcp-agent lastmile-ai-mcp-agent && argv-guard scan lastmile-ai-mcp-agent --reachable-only --check-prompts && argv-guard audit-surface lastmile-ai-mcp-agent",
+      "notes": "Python MCP agent framework and servers"
     },
     {
       "id": "linear-mcp-server",
@@ -2954,6 +3381,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/jerhadf/linear-mcp-server linear-mcp-server && argv-guard scan linear-mcp-server --reachable-only --check-prompts && argv-guard audit-surface linear-mcp-server",
       "notes": "Linear issue tracking TypeScript MCP server"
     },
@@ -2973,6 +3401,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/makenotion/notion-mcp-server makenotion-notion-mcp-server && argv-guard scan makenotion-notion-mcp-server --reachable-only --check-prompts && argv-guard audit-surface makenotion-notion-mcp-server",
       "notes": "Official Notion TypeScript MCP server"
     },
@@ -2992,6 +3421,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/mark3labs/mcp-filesystem-server mark3labs-mcp-filesystem-server && argv-guard scan mark3labs-mcp-filesystem-server --reachable-only --check-prompts && argv-guard audit-surface mark3labs-mcp-filesystem-server",
       "notes": "Go filesystem MCP server (path confinement target for CWE-22)"
     },
@@ -3011,6 +3441,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/mark3labs/mcp-go mark3labs-mcp-go && argv-guard scan mark3labs-mcp-go --reachable-only --check-prompts && argv-guard audit-surface mark3labs-mcp-go",
       "notes": "Control: widely-used Go MCP SDK"
     },
@@ -3030,6 +3461,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/apache/maven-mcp maven-mcp-java && argv-guard scan maven-mcp-java --reachable-only --check-prompts && argv-guard audit-surface maven-mcp-java",
       "notes": "Apache Maven build and dependency Java MCP server"
     },
@@ -3049,8 +3481,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/go-sdk mcp-go-sdk && argv-guard scan mcp-go-sdk --reachable-only --check-prompts && argv-guard audit-surface mcp-go-sdk",
       "notes": "Control: official MCP Go SDK"
+    },
+    {
+      "id": "mcp-python-sdk",
+      "display_name": "mcp-python-sdk",
+      "language": "python",
+      "category": "control",
+      "repo_url": "https://github.com/modelcontextprotocol/python-sdk",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/python-sdk mcp-python-sdk && argv-guard scan mcp-python-sdk --reachable-only --check-prompts && argv-guard audit-surface mcp-python-sdk",
+      "notes": "Control: official MCP Python SDK"
     },
     {
       "id": "mcp-reference-fetch",
@@ -3068,6 +3521,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/servers mcp-reference-fetch && argv-guard scan mcp-reference-fetch --reachable-only --check-prompts && argv-guard audit-surface mcp-reference-fetch",
       "notes": "Control: official Python fetch MCP server (no CLI exec expected)"
     },
@@ -3087,6 +3541,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/servers mcp-reference-filesystem && argv-guard scan mcp-reference-filesystem --reachable-only --check-prompts && argv-guard audit-surface mcp-reference-filesystem",
       "notes": "Control: official TS filesystem MCP server (no CLI exec expected)"
     },
@@ -3106,6 +3561,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/servers mcp-reference-git && argv-guard scan mcp-reference-git --reachable-only --check-prompts && argv-guard audit-surface mcp-reference-git",
       "notes": "Official MCP reference Git server (GitPython)"
     },
@@ -3125,6 +3581,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/servers mcp-reference-memory && argv-guard scan mcp-reference-memory --reachable-only --check-prompts && argv-guard audit-surface mcp-reference-memory",
       "notes": "Control: official TS memory MCP server"
     },
@@ -3144,6 +3601,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/servers mcp-reference-sequentialthinking && argv-guard scan mcp-reference-sequentialthinking --reachable-only --check-prompts && argv-guard audit-surface mcp-reference-sequentialthinking",
       "notes": "Control: official TS sequential-thinking MCP server"
     },
@@ -3163,6 +3621,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/servers mcp-reference-time && argv-guard scan mcp-reference-time --reachable-only --check-prompts && argv-guard audit-surface mcp-reference-time",
       "notes": "Control: official Python time MCP server"
     },
@@ -3182,8 +3641,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/rust-sdk mcp-rust-sdk && argv-guard scan mcp-rust-sdk --reachable-only --check-prompts && argv-guard audit-surface mcp-rust-sdk",
       "notes": "Control: official MCP Rust SDK (rmcp)"
+    },
+    {
+      "id": "mcp-typescript-sdk",
+      "display_name": "mcp-typescript-sdk",
+      "language": "typescript",
+      "category": "control",
+      "repo_url": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/modelcontextprotocol/typescript-sdk mcp-typescript-sdk && argv-guard scan mcp-typescript-sdk --reachable-only --check-prompts && argv-guard audit-surface mcp-typescript-sdk",
+      "notes": "Control: official MCP TypeScript SDK"
     },
     {
       "id": "meilisearch-mcp-rs",
@@ -3201,8 +3681,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/meilisearch/meilisearch-mcp meilisearch-mcp-rs && argv-guard scan meilisearch-mcp-rs --reachable-only --check-prompts && argv-guard audit-surface meilisearch-mcp-rs",
       "notes": "Official Meilisearch MCP server"
+    },
+    {
+      "id": "mementorc-mcp-git",
+      "display_name": "mementorc-mcp-git",
+      "language": "python",
+      "category": "git",
+      "repo_url": "https://github.com/MementoRC/mcp-git",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/MementoRC/mcp-git mementorc-mcp-git && argv-guard scan mementorc-mcp-git --reachable-only --check-prompts && argv-guard audit-surface mementorc-mcp-git",
+      "notes": "Python Git MCP server"
     },
     {
       "id": "mendableai-firecrawl-mcp-server",
@@ -3220,6 +3721,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/mendableai/firecrawl-mcp-server mendableai-firecrawl-mcp-server && argv-guard scan mendableai-firecrawl-mcp-server --reachable-only --check-prompts && argv-guard audit-surface mendableai-firecrawl-mcp-server",
       "notes": "Firecrawl TypeScript web-scraping MCP server (SSRF target)"
     },
@@ -3239,6 +3741,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/metoro-io/mcp-golang metoro-io-mcp-golang && argv-guard scan metoro-io-mcp-golang --reachable-only --check-prompts && argv-guard audit-surface metoro-io-mcp-golang",
       "notes": "Control: community Go MCP framework"
     },
@@ -3258,6 +3761,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/micronaut-projects/micronaut-mcp micronaut-mcp-java && argv-guard scan micronaut-mcp-java --reachable-only --check-prompts && argv-guard audit-surface micronaut-mcp-java",
       "notes": "Micronaut framework Java MCP server"
     },
@@ -3277,6 +3781,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/zilliztech/mcp-server-milvus milvus-mcp-server && argv-guard scan milvus-mcp-server --reachable-only --check-prompts && argv-guard audit-surface milvus-mcp-server",
       "notes": "Official Milvus Python MCP server"
     },
@@ -3296,6 +3801,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/mongodb-js/mongodb-mcp-server mongodb-mcp-server && argv-guard scan mongodb-mcp-server --reachable-only --check-prompts && argv-guard audit-surface mongodb-mcp-server",
       "notes": "Official MongoDB TypeScript MCP server"
     },
@@ -3315,6 +3821,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/motherduckdb/mcp-server-motherduck motherduckdb-mcp-server-motherduck && argv-guard scan motherduckdb-mcp-server-motherduck --reachable-only --check-prompts && argv-guard audit-surface motherduckdb-mcp-server-motherduck",
       "notes": "MotherDuck / DuckDB Python MCP server"
     },
@@ -3334,6 +3841,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/dotnet/msbuild-mcp msbuild-mcp-csharp && argv-guard scan msbuild-mcp-csharp --reachable-only --check-prompts && argv-guard audit-surface msbuild-mcp-csharp",
       "notes": "MSBuild diagnostics C# MCP server"
     },
@@ -3353,6 +3861,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/Azure-Samples/SQL-AI-samples mssql-mcp-csharp && argv-guard scan mssql-mcp-csharp --reachable-only --check-prompts && argv-guard audit-surface mssql-mcp-csharp",
       "notes": "Microsoft SQL Server C# MCP sample"
     },
@@ -3372,6 +3881,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/neo4j-contrib/mcp-neo4j neo4j-contrib-mcp-neo4j && argv-guard scan neo4j-contrib-mcp-neo4j --reachable-only --check-prompts && argv-guard audit-surface neo4j-contrib-mcp-neo4j",
       "notes": "Official Neo4j Python graph DB MCP server"
     },
@@ -3391,6 +3901,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/neo4j-contrib/mcp-neo4j-java neo4j-mcp-java && argv-guard scan neo4j-mcp-java --reachable-only --check-prompts && argv-guard audit-surface neo4j-mcp-java",
       "notes": "Neo4j Cypher Java MCP server"
     },
@@ -3410,6 +3921,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/neondatabase/mcp-server-neon neondatabase-mcp-server-neon && argv-guard scan neondatabase-mcp-server-neon --reachable-only --check-prompts && argv-guard audit-surface neondatabase-mcp-server-neon",
       "notes": "Official Neon Postgres TypeScript MCP server"
     },
@@ -3429,6 +3941,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/netlify/netlify-mcp netlify-mcp && argv-guard scan netlify-mcp --reachable-only --check-prompts && argv-guard audit-surface netlify-mcp",
       "notes": "Official Netlify TypeScript MCP server"
     },
@@ -3448,6 +3961,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/projectdiscovery/nuclei-mcp nuclei-mcp && argv-guard scan nuclei-mcp --reachable-only --check-prompts && argv-guard audit-surface nuclei-mcp",
       "notes": "ProjectDiscovery Go security MCP server"
     },
@@ -3467,6 +3981,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/NuGet/NuGet.MCP nuget-mcp-csharp && argv-guard scan nuget-mcp-csharp --reachable-only --check-prompts && argv-guard audit-surface nuget-mcp-csharp",
       "notes": "NuGet package registry C# MCP server"
     },
@@ -3486,6 +4001,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/nushell/nushell nushell-mcp && argv-guard scan nushell-mcp --reachable-only --check-prompts && argv-guard audit-surface nushell-mcp",
       "notes": "Rust shell with native MCP server mode"
     },
@@ -3505,6 +4021,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/MarkusPfundstein/mcp-obsidian obsidian-mcp && argv-guard scan obsidian-mcp --reachable-only --check-prompts && argv-guard audit-surface obsidian-mcp",
       "notes": "Popular Python Obsidian vault MCP server"
     },
@@ -3524,6 +4041,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/onmyway133/git-mcp onmyway133-git-mcp && argv-guard scan onmyway133-git-mcp --reachable-only --check-prompts && argv-guard audit-surface onmyway133-git-mcp",
       "notes": "TypeScript local Git MCP server"
     },
@@ -3543,6 +4061,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/pab1it0/prometheus-mcp-server pab1it0-prometheus-mcp-server && argv-guard scan pab1it0-prometheus-mcp-server --reachable-only --check-prompts && argv-guard audit-surface pab1it0-prometheus-mcp-server",
       "notes": "Python Prometheus query MCP server"
     },
@@ -3562,8 +4081,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/PagerDuty/pagerduty-mcp-server pagerduty-mcp-server && argv-guard scan pagerduty-mcp-server --reachable-only --check-prompts && argv-guard audit-surface pagerduty-mcp-server",
       "notes": "Official PagerDuty Python MCP server"
+    },
+    {
+      "id": "patrickomatik-mcp-bash",
+      "display_name": "patrickomatik-mcp-bash",
+      "language": "python",
+      "category": "shell",
+      "repo_url": "https://github.com/patrickomatik/mcp-bash",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/patrickomatik/mcp-bash patrickomatik-mcp-bash && argv-guard scan patrickomatik-mcp-bash --reachable-only --check-prompts && argv-guard audit-surface patrickomatik-mcp-bash",
+      "notes": "Python local bash execution MCP server"
     },
     {
       "id": "paypal-agent-toolkit",
@@ -3581,6 +4121,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/paypal/agent-toolkit paypal-agent-toolkit && argv-guard scan paypal-agent-toolkit --reachable-only --check-prompts && argv-guard audit-surface paypal-agent-toolkit",
       "notes": "Official PayPal TypeScript MCP agent toolkit"
     },
@@ -3600,6 +4141,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/pinecone-io/pinecone-mcp pinecone-mcp && argv-guard scan pinecone-mcp --reachable-only --check-prompts && argv-guard audit-surface pinecone-mcp",
       "notes": "Official Pinecone TypeScript MCP server"
     },
@@ -3619,6 +4161,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/PostHog/mcp posthog-mcp && argv-guard scan posthog-mcp --reachable-only --check-prompts && argv-guard audit-surface posthog-mcp",
       "notes": "Official PostHog TypeScript MCP server"
     },
@@ -3638,8 +4181,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/PowerShell/mcp-powershell powershell-mcp-csharp && argv-guard scan powershell-mcp-csharp --reachable-only --check-prompts && argv-guard audit-surface powershell-mcp-csharp",
       "notes": "PowerShell execution C# MCP server"
+    },
+    {
+      "id": "prefecthq-fastmcp",
+      "display_name": "prefecthq-fastmcp",
+      "language": "python",
+      "category": "devtools",
+      "repo_url": "https://github.com/PrefectHQ/fastmcp",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/PrefectHQ/fastmcp prefecthq-fastmcp && argv-guard scan prefecthq-fastmcp --reachable-only --check-prompts && argv-guard audit-surface prefecthq-fastmcp",
+      "notes": "Python FastMCP framework and CLI"
     },
     {
       "id": "prisma-mcp-ts",
@@ -3657,6 +4221,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/prisma/prisma-mcp prisma-mcp-ts && argv-guard scan prisma-mcp-ts --reachable-only --check-prompts && argv-guard audit-surface prisma-mcp-ts",
       "notes": "Official Prisma ORM TypeScript MCP server"
     },
@@ -3676,8 +4241,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/pulumi/mcp-server pulumi-mcp-server && argv-guard scan pulumi-mcp-server --reachable-only --check-prompts && argv-guard audit-surface pulumi-mcp-server",
       "notes": "Official Pulumi TypeScript IaC MCP server"
+    },
+    {
+      "id": "punkpeye-mcp-proxy",
+      "display_name": "punkpeye-mcp-proxy",
+      "language": "typescript",
+      "category": "devtools",
+      "repo_url": "https://github.com/punkpeye/mcp-proxy",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/punkpeye/mcp-proxy punkpeye-mcp-proxy && argv-guard scan punkpeye-mcp-proxy --reachable-only --check-prompts && argv-guard audit-surface punkpeye-mcp-proxy",
+      "notes": "TypeScript MCP stdio/SSE proxy server"
     },
     {
       "id": "pydantic-mcp-run-python",
@@ -3695,6 +4281,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/pydantic/pydantic-ai pydantic-mcp-run-python && argv-guard scan pydantic-mcp-run-python --reachable-only --check-prompts && argv-guard audit-surface pydantic-mcp-run-python",
       "notes": "Pydantic sandboxed Python execution MCP server"
     },
@@ -3714,6 +4301,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/qdrant/qdrant qdrant-mcp-rs && argv-guard scan qdrant-mcp-rs --reachable-only --check-prompts && argv-guard audit-surface qdrant-mcp-rs",
       "notes": "Rust vector search engine with MCP integration patterns"
     },
@@ -3733,6 +4321,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/qdrant/mcp-server-qdrant qdrant-mcp-server-qdrant && argv-guard scan qdrant-mcp-server-qdrant --reachable-only --check-prompts && argv-guard audit-surface qdrant-mcp-server-qdrant",
       "notes": "Official Qdrant Python vector DB MCP server"
     },
@@ -3752,6 +4341,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/quarkiverse/quarkus-mcp-server quarkus-mcp-server && argv-guard scan quarkus-mcp-server --reachable-only --check-prompts && argv-guard audit-surface quarkus-mcp-server",
       "notes": "Quarkus MCP Server Java extension"
     },
@@ -3771,6 +4361,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/redis/mcp-redis-dotnet redis-mcp-csharp && argv-guard scan redis-mcp-csharp --reachable-only --check-prompts && argv-guard audit-surface redis-mcp-csharp",
       "notes": "Redis .NET MCP server"
     },
@@ -3790,6 +4381,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/redis/mcp-redis redis-mcp-redis && argv-guard scan redis-mcp-redis --reachable-only --check-prompts && argv-guard audit-surface redis-mcp-redis",
       "notes": "Official Redis Python MCP server"
     },
@@ -3809,8 +4401,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/render-oss/render-mcp-server render-mcp-server && argv-guard scan render-mcp-server --reachable-only --check-prompts && argv-guard audit-surface render-mcp-server",
       "notes": "Official Render Go MCP server"
+    },
+    {
+      "id": "rohitg00-kubectl-mcp-server",
+      "display_name": "rohitg00-kubectl-mcp-server",
+      "language": "python",
+      "category": "kubernetes",
+      "repo_url": "https://github.com/rohitg00/kubectl-mcp-server",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/rohitg00/kubectl-mcp-server rohitg00-kubectl-mcp-server && argv-guard scan rohitg00-kubectl-mcp-server --reachable-only --check-prompts && argv-guard audit-surface rohitg00-kubectl-mcp-server",
+      "notes": "CNCF-listed Python kubectl MCP server"
     },
     {
       "id": "roslyn-mcp-csharp",
@@ -3828,6 +4441,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/jaredpar/roslyn-mcp roslyn-mcp-csharp && argv-guard scan roslyn-mcp-csharp --reachable-only --check-prompts && argv-guard audit-surface roslyn-mcp-csharp",
       "notes": "Roslyn C# compiler analysis MCP server"
     },
@@ -3847,6 +4461,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/rust-mcp-stack/rust-mcp-filesystem rust-mcp-stack-rust-mcp-filesystem && argv-guard scan rust-mcp-stack-rust-mcp-filesystem --reachable-only --check-prompts && argv-guard audit-surface rust-mcp-stack-rust-mcp-filesystem",
       "notes": "Rust high-performance filesystem MCP server (CWE-22 target)"
     },
@@ -3866,6 +4481,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/rust-mcp-stack/rust-mcp-sdk rust-mcp-stack-rust-mcp-sdk && argv-guard scan rust-mcp-stack-rust-mcp-sdk --reachable-only --check-prompts && argv-guard audit-surface rust-mcp-stack-rust-mcp-sdk",
       "notes": "Control: community Rust MCP SDK"
     },
@@ -3885,6 +4501,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/microsoft/semantic-kernel semantic-kernel-mcp-cs && argv-guard scan semantic-kernel-mcp-cs --reachable-only --check-prompts && argv-guard audit-surface semantic-kernel-mcp-cs",
       "notes": "Microsoft Semantic Kernel MCP integration in C#"
     },
@@ -3904,6 +4521,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/semgrep/mcp semgrep-mcp && argv-guard scan semgrep-mcp --reachable-only --check-prompts && argv-guard audit-surface semgrep-mcp",
       "notes": "Official Semgrep Python security scanning MCP server"
     },
@@ -3923,6 +4541,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/Shopify/dev-mcp shopify-dev-mcp && argv-guard scan shopify-dev-mcp --reachable-only --check-prompts && argv-guard audit-surface shopify-dev-mcp",
       "notes": "Official Shopify TypeScript developer MCP server"
     },
@@ -3942,6 +4561,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/shuttle-hq/shuttle shuttle-mcp-rs && argv-guard scan shuttle-mcp-rs --reachable-only --check-prompts && argv-guard audit-surface shuttle-mcp-rs",
       "notes": "Shuttle Rust cloud platform with MCP tools"
     },
@@ -3961,6 +4581,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/Snowflake-Labs/mcp snowflake-mcp-python && argv-guard scan snowflake-mcp-python --reachable-only --check-prompts && argv-guard audit-surface snowflake-mcp-python",
       "notes": "Official Snowflake Labs Python MCP server"
     },
@@ -3980,6 +4601,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/Snowflake-Labs/mcp snowflake-mcp-server && argv-guard scan snowflake-mcp-server --reachable-only --check-prompts && argv-guard audit-surface snowflake-mcp-server",
       "notes": "Official Snowflake Labs Python MCP server"
     },
@@ -3999,6 +4621,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/snyk/studio-mcp snyk-mcp && argv-guard scan snyk-mcp --reachable-only --check-prompts && argv-guard audit-surface snyk-mcp",
       "notes": "Snyk Go security scanning MCP server"
     },
@@ -4018,6 +4641,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/sooperset/mcp-atlassian sooperset-mcp-atlassian && argv-guard scan sooperset-mcp-atlassian --reachable-only --check-prompts && argv-guard audit-surface sooperset-mcp-atlassian",
       "notes": "Popular Python Jira/Confluence MCP server"
     },
@@ -4037,6 +4661,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/spring-projects/spring-ai-examples spring-ai-examples-mcp && argv-guard scan spring-ai-examples-mcp --reachable-only --check-prompts && argv-guard audit-surface spring-ai-examples-mcp",
       "notes": "Official Spring AI MCP server examples"
     },
@@ -4056,6 +4681,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/spring-projects/spring-ai spring-ai-mcp-java && argv-guard scan spring-ai-mcp-java --reachable-only --check-prompts && argv-guard audit-surface spring-ai-mcp-java",
       "notes": "Spring AI MCP server and @Tool framework"
     },
@@ -4075,6 +4701,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/spring-projects/spring-ai-kotlin-mcp spring-boot-mcp-kotlin && argv-guard scan spring-boot-mcp-kotlin --reachable-only --check-prompts && argv-guard audit-surface spring-boot-mcp-kotlin",
       "notes": "Spring Boot Kotlin @Tool MCP server"
     },
@@ -4094,6 +4721,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/stripe/agent-toolkit stripe-agent-toolkit && argv-guard scan stripe-agent-toolkit --reachable-only --check-prompts && argv-guard audit-surface stripe-agent-toolkit",
       "notes": "Official Stripe TypeScript agent toolkit & MCP server"
     },
@@ -4113,8 +4741,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/strowk/mcp-k8s-go strowk-mcp-k8s-go && argv-guard scan strowk-mcp-k8s-go --reachable-only --check-prompts && argv-guard audit-surface strowk-mcp-k8s-go",
       "notes": "Go Kubernetes MCP server"
+    },
+    {
+      "id": "sunwood-command-executor-mcp",
+      "display_name": "sunwood-command-executor-mcp",
+      "language": "python",
+      "category": "shell",
+      "repo_url": "https://github.com/Sunwood-ai-labs/command-executor-mcp-server",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/Sunwood-ai-labs/command-executor-mcp-server sunwood-command-executor-mcp && argv-guard scan sunwood-command-executor-mcp --reachable-only --check-prompts && argv-guard audit-surface sunwood-command-executor-mcp",
+      "notes": "Python allowlisted command executor MCP server"
     },
     {
       "id": "supabase-mcp",
@@ -4132,6 +4781,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/supabase-community/supabase-mcp supabase-mcp && argv-guard scan supabase-mcp --reachable-only --check-prompts && argv-guard audit-surface supabase-mcp",
       "notes": "Official Supabase TypeScript MCP server"
     },
@@ -4151,8 +4801,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/supabase-community/supabase-mcp supabase-mcp-ts && argv-guard scan supabase-mcp-ts --reachable-only --check-prompts && argv-guard audit-surface supabase-mcp-ts",
       "notes": "Official Supabase TypeScript MCP server"
+    },
+    {
+      "id": "superauu-auu-mcp-rg",
+      "display_name": "superauu-auu-mcp-rg",
+      "language": "typescript",
+      "category": "search",
+      "repo_url": "https://github.com/superauu/Auu.Mcp.Rg",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/superauu/Auu.Mcp.Rg superauu-auu-mcp-rg && argv-guard scan superauu-auu-mcp-rg --reachable-only --check-prompts && argv-guard audit-surface superauu-auu-mcp-rg",
+      "notes": "TypeScript ripgrep MCP server with path validation"
     },
     {
       "id": "surrealdb-surrealmcp",
@@ -4170,6 +4841,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/surrealdb/surrealmcp surrealdb-surrealmcp && argv-guard scan surrealdb-surrealmcp --reachable-only --check-prompts && argv-guard audit-surface surrealdb-surrealmcp",
       "notes": "Official SurrealDB Rust MCP server"
     },
@@ -4189,6 +4861,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/tailscale/tailscale-mcp tailscale-mcp && argv-guard scan tailscale-mcp --reachable-only --check-prompts && argv-guard audit-surface tailscale-mcp",
       "notes": "Tailscale Go networking MCP server"
     },
@@ -4208,8 +4881,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/tavily-ai/tavily-mcp tavily-ai-tavily-mcp && argv-guard scan tavily-ai-tavily-mcp --reachable-only --check-prompts && argv-guard audit-surface tavily-ai-tavily-mcp",
       "notes": "Tavily TypeScript search & extract MCP server"
+    },
+    {
+      "id": "theailanguage-terminal-server",
+      "display_name": "theailanguage-terminal-server",
+      "language": "python",
+      "category": "shell",
+      "repo_url": "https://github.com/theailanguage/terminal_server",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/theailanguage/terminal_server theailanguage-terminal-server && argv-guard scan theailanguage-terminal-server --reachable-only --check-prompts && argv-guard audit-surface theailanguage-terminal-server",
+      "notes": "Python terminal command MCP server"
     },
     {
       "id": "trivy-mcp",
@@ -4227,6 +4921,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/aquasecurity/trivy-mcp trivy-mcp && argv-guard scan trivy-mcp --reachable-only --check-prompts && argv-guard audit-surface trivy-mcp",
       "notes": "Aqua Security Trivy Go MCP server"
     },
@@ -4246,6 +4941,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/biomejs/biome turborepo-mcp-rs && argv-guard scan turborepo-mcp-rs --reachable-only --check-prompts && argv-guard audit-surface turborepo-mcp-rs",
       "notes": "Rust Biome toolchain with CLI/MCP diagnostics"
     },
@@ -4265,6 +4961,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/twilio-labs/mcp twilio-mcp && argv-guard scan twilio-mcp --reachable-only --check-prompts && argv-guard audit-surface twilio-mcp",
       "notes": "Official Twilio Labs TypeScript MCP server"
     },
@@ -4284,6 +4981,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/hashicorp/vault-mcp-server vault-mcp-go && argv-guard scan vault-mcp-go --reachable-only --check-prompts && argv-guard audit-surface vault-mcp-go",
       "notes": "HashiCorp Vault Go MCP server"
     },
@@ -4303,6 +5001,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/vercel/mcp-adapter vercel-mcp-adapter && argv-guard scan vercel-mcp-adapter --reachable-only --check-prompts && argv-guard audit-surface vercel-mcp-adapter",
       "notes": "Official Vercel TypeScript MCP adapter"
     },
@@ -4322,6 +5021,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/vercel/mcp-adapter vercel-mcp-ts && argv-guard scan vercel-mcp-ts --reachable-only --check-prompts && argv-guard audit-surface vercel-mcp-ts",
       "notes": "Official Vercel TypeScript MCP adapter"
     },
@@ -4341,8 +5041,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/VictoriaMetrics/mcp-victoriametrics victoriametrics-mcp && argv-guard scan victoriametrics-mcp --reachable-only --check-prompts && argv-guard audit-surface victoriametrics-mcp",
       "notes": "Official VictoriaMetrics Go MCP server"
+    },
+    {
+      "id": "video-creator-ffmpeg-mcp",
+      "display_name": "video-creator-ffmpeg-mcp",
+      "language": "python",
+      "category": "media",
+      "repo_url": "https://github.com/video-creator/ffmpeg-mcp",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/video-creator/ffmpeg-mcp video-creator-ffmpeg-mcp && argv-guard scan video-creator-ffmpeg-mcp --reachable-only --check-prompts && argv-guard audit-surface video-creator-ffmpeg-mcp",
+      "notes": "Python ffmpeg video workflow MCP server"
     },
     {
       "id": "wasmer-mcp-rs",
@@ -4360,6 +5081,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/wasmerio/wasmer wasmer-mcp-rs && argv-guard scan wasmer-mcp-rs --reachable-only --check-prompts && argv-guard audit-surface wasmer-mcp-rs",
       "notes": "Rust WebAssembly runtime with MCP execution patterns"
     },
@@ -4379,6 +5101,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/weaviate/mcp-server-weaviate weaviate-mcp-server && argv-guard scan weaviate-mcp-server --reachable-only --check-prompts && argv-guard audit-surface weaviate-mcp-server",
       "notes": "Official Weaviate Go MCP server"
     },
@@ -4398,8 +5121,29 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/weibaohui/kom weibaohui-kom && argv-guard scan weibaohui-kom --reachable-only --check-prompts && argv-guard audit-surface weibaohui-kom",
       "notes": "Go Kubernetes Operations Manager with MCP server"
+    },
+    {
+      "id": "wonderwhy-er-desktop-commander",
+      "display_name": "wonderwhy-er-desktop-commander",
+      "language": "typescript",
+      "category": "shell",
+      "repo_url": "https://github.com/wonderwhy-er/DesktopCommanderMCP",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/wonderwhy-er/DesktopCommanderMCP wonderwhy-er-desktop-commander && argv-guard scan wonderwhy-er-desktop-commander --reachable-only --check-prompts && argv-guard audit-surface wonderwhy-er-desktop-commander",
+      "notes": "Widely-used TS terminal + ripgrep + file editing MCP server"
     },
     {
       "id": "zed-context-server",
@@ -4417,6 +5161,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/zed-industries/zed zed-context-server && argv-guard scan zed-context-server --reachable-only --check-prompts && argv-guard audit-surface zed-context-server",
       "notes": "Zed editor Rust MCP context server client/host"
     },
@@ -4436,6 +5181,7 @@
       "cwe_counts": {},
       "elapsed_sec": 0.0,
       "verify_fix_status": "untracked",
+      "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/zendesk/mcp-server zendesk-mcp && argv-guard scan zendesk-mcp --reachable-only --check-prompts && argv-guard audit-surface zendesk-mcp",
       "notes": "Zendesk Python MCP server"
     }

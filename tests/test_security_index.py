@@ -64,10 +64,27 @@ def test_build_and_write_security_index(tmp_path: Path):
         benchmark_json_path=bench,
         out_dir=out_dir,
     )
-    assert payload["summary"]["total_cataloged"] == 2
+    assert payload["summary"]["total_cataloged"] == 3
     assert payload["summary"]["total_scanned"] == 1
     assert (out_dir / "data.json").is_file()
     html_text = (out_dir / "index.html").read_text(encoding="utf-8")
     assert "MCP Security Index" in html_text
-    assert "demo-risky-java" in html_text
+    # Undisclosed server with findings MUST be anonymized by default (90-day disclosure policy)
+    assert "Undisclosed MCP Server #01" in html_text
+    assert "demo-risky-java-abcdef1234" not in html_text
+    scanned_srv = [s for s in payload["servers"] if s["scanned"]][0]
+    assert scanned_srv["redacted"] is True
+    assert scanned_srv["repo_url"] == ""
+    assert "demo-risky-java" not in scanned_srv["display_name"]
     assert "demo-clean-cs" in html_text
+
+    # When explicitly disclosed, real name and URL are published
+    payload_disclosed = security_index.build_index_payload(
+        corpus_path=corpus,
+        benchmark_json_path=bench,
+        disclosed_ids={"demo-risky-java"},
+    )
+    disclosed_srv = [s for s in payload_disclosed["servers"] if s["scanned"]][0]
+    assert disclosed_srv["redacted"] is False
+    assert disclosed_srv["display_name"] == "demo-risky-java"
+    assert disclosed_srv["repo_url"] == "https://github.com/example/demo-risky-java"
