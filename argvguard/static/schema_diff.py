@@ -415,6 +415,29 @@ def extract_python_schemas(source: str, file_path: str) -> dict[str, ToolSchema]
                         source_file=file_path,
                         line=node.lineno,
                     )
+        elif isinstance(node, ast.Dict):
+            # Hand-rolled JSON-RPC MCP tool descriptor dict:
+            # {"name": "...", "description": "...", "inputSchema": {...}, "annotations": {...}}
+            kv = {
+                ks: v
+                for k, v in zip(node.keys, node.values)
+                if isinstance((ks := _py_const_val(k)), str)
+            }
+            if "name" in kv and ("inputSchema" in kv or "input_schema" in kv):
+                t_name = _py_const_val(kv["name"])
+                if isinstance(t_name, str) and t_name and t_name not in out:
+                    desc_val = _py_const_val(kv["description"]) if "description" in kv else ""
+                    schema_node = kv.get("inputSchema") or kv.get("input_schema")
+                    params = _py_extract_input_schema_dict(schema_node) if schema_node is not None else {}
+                    anns = _py_extract_annotations(kv["annotations"]) if "annotations" in kv else {}
+                    out[t_name] = ToolSchema(
+                        name=t_name,
+                        description=desc_val if isinstance(desc_val, str) else "",
+                        params=params,
+                        annotations=anns,
+                        source_file=file_path,
+                        line=node.lineno,
+                    )
     return out
 
 
