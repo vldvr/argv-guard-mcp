@@ -4,6 +4,8 @@ __pycache__/
 .venv/
 .pytest_cache/
 node_modules/
+editors/vscode/out/
+editors/vscode/*.vsix
 build/
 dist/
 .DS_Store
@@ -14,6 +16,7 @@ benchmarks/private/
 goext/argv-guard-go
 goext/argv-guard-go.exe
 ROADMAP.md
+ROADMAP_MASTER.md
 # Internal Q1 audit scratch files & raw unredacted benchmark outputs
 benchmarks/results/
 benchmarks/baseline-v*.md
