@@ -58,6 +58,6 @@ repos:
 
 ### Language prerequisites
 
-- **Python:** zero external dependencies (runs in the `pre-commit` Python virtualenv).
+- **Python & Rust:** zero external dependencies (runs directly in the `pre-commit` Python virtualenv).
 - **TypeScript / JavaScript:** requires `node` on `PATH` and Babel deps installed in `tsjs/` (or run via Docker / GitHub Action in CI).
 - **Go:** requires `go` 1.21+ on `PATH`; `goext/` compiles automatically on first scan.

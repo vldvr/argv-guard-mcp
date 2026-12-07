@@ -16,16 +16,18 @@ from .static import cache as scan_cache
 from .static import detect
 from .static import go_backend
 from .static import prompt_poison
+from .static import rust_backend
 from .static import schema_diff
 from .static import tsjs_backend
 from .static.base import SUPPORTED_CWES, normalize_cwes
 from .static.python_backend import scan_files as scan_python_files
 
-_SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".tox", "dist", "build", "vendor"}
+_SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".tox", "dist", "build", "vendor", "target"}
 _TEST_DIRS = {"tests", "test", "__tests__"}
 _PY_EXT = {".py"}
 _TS_EXT = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
 _GO_EXT = {".go"}
+_RS_EXT = {".rs"}
 
 
 def _is_test_file(rel_path: Path) -> bool:
@@ -39,6 +41,8 @@ def _is_test_file(rel_path: Path) -> bool:
         return stem.endswith(".test") or stem.endswith(".spec")
     if rel_path.suffix in _GO_EXT:
         return stem.endswith("_test")
+    if rel_path.suffix in _RS_EXT:
+        return stem.endswith("_test") or stem.endswith("_tests")
     return False
 
 
@@ -47,7 +51,7 @@ def _iter_files(root: Path, include_tests: bool = False):
         yield root
         return
     for p in root.rglob("*"):
-        if p.suffix not in (_PY_EXT | _TS_EXT | _GO_EXT) or not p.is_file():
+        if p.suffix not in (_PY_EXT | _TS_EXT | _GO_EXT | _RS_EXT) or not p.is_file():
             continue
         rel = p.relative_to(root)
         if any(part in _SKIP_DIRS for part in rel.parts[:-1]):
@@ -80,6 +84,7 @@ def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
     py_files = [f for f in files if f.suffix in _PY_EXT]
     ts_files = [f for f in files if f.suffix in _TS_EXT]
     go_files = [f for f in files if f.suffix in _GO_EXT]
+    rs_files = [f for f in files if f.suffix in _RS_EXT]
     eff_cache = scan_cache.resolve_cache_dir(cache_dir, no_cache=no_cache)
     scan_root = root.parent if root.is_file() else root
 
@@ -192,6 +197,40 @@ def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
         failed += go_failed
         candidates.extend(go_cands)
         for cand in go_cands:
+            if cwes is not None and cand.cwe not in cwes:
+                continue
+            if reachable_only and not _is_reachable(cand):
+                continue
+            findings.extend(detect.detect(cand))
+
+    # --- Rust ---
+    if rs_files:
+        rs_hit = None
+        rs_key = None
+        if eff_cache is not None:
+            rs_key = scan_cache.files_fingerprint("rs", rs_files, scan_root)
+            rs_hit = scan_cache.load_cached(eff_cache, rs_key)
+        if rs_hit is not None:
+            rs_cands, rs_analyzed, rs_failed, rs_warns = rs_hit
+            for m in rs_warns:
+                warn(m)
+        else:
+            rs_cands, rs_warns = [], []
+            rs_analyzed = rs_failed = 0
+            for f, res in rust_backend.scan_files(rs_files):
+                rs_analyzed += 1
+                if res.error:
+                    rs_failed += 1
+                    msg = f"argv-guard: could not fully analyze {f}: {res.error}"
+                    rs_warns.append(msg)
+                    warn(msg)
+                rs_cands.extend(res.candidates)
+            if eff_cache is not None and rs_key is not None:
+                scan_cache.save_cached(eff_cache, rs_key, rs_cands, rs_analyzed, rs_failed, rs_warns)
+        analyzed += rs_analyzed
+        failed += rs_failed
+        candidates.extend(rs_cands)
+        for cand in rs_cands:
             if cwes is not None and cand.cwe not in cwes:
                 continue
             if reachable_only and not _is_reachable(cand):

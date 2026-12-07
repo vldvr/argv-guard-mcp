@@ -1,6 +1,6 @@
 # argv-guard
 
-argv-guard traces arguments from Python, TypeScript/JavaScript, and Go MCP tools into command-line, filesystem, database, HTTP, and output sinks. It detects argument injection (`CWE-88`), command injection (`CWE-78`), path traversal (`CWE-22`), SQL/Cypher/NoSQL injection & `read_only` bypasses (`CWE-89`/`CWE-943`), SSRF & redirect bypasses (`CWE-918`), HTTP/SSE transport flaws (`CWE-306`/`CWE-346`/`CWE-942`), sensitive data/error leaks (`CWE-200`/`CWE-209`), and AI-native tool poisoning (`CWE-74`). It also diffs MCP schemas across revisions (`verify-schema`), checks whether patches cover flagged options (`verify-fix`), and wraps MCP servers with an experimental runtime stdio guard proxy (`proxy`).
+argv-guard traces arguments from Python, TypeScript/JavaScript, Go, and Rust MCP tools into command-line, filesystem, database, HTTP, and output sinks. It detects argument injection (`CWE-88`), command injection (`CWE-78`), path traversal (`CWE-22`), SQL/Cypher/NoSQL injection & `read_only` bypasses (`CWE-89`/`CWE-943`), SSRF & redirect bypasses (`CWE-918`), HTTP/SSE transport flaws (`CWE-306`/`CWE-346`/`CWE-942`), sensitive data/error leaks (`CWE-200`/`CWE-209`), and AI-native tool poisoning (`CWE-74`). It also diffs MCP schemas across revisions (`verify-schema`), checks whether patches cover flagged options (`verify-fix`), and wraps MCP servers with an experimental runtime stdio guard proxy (`proxy`).
 
 **[Interactive case study](https://vldvr.github.io/argv-guard-mcp/demo/)** · [Run your own check](#docker)
 
@@ -30,7 +30,7 @@ Each function counts once, even when it has multiple findings. The controls exer
 
 ## Run locally
 
-Python 3.10+ is required. For JavaScript and TypeScript, install Node.js and run `npm ci --prefix tsjs` from this checkout. For Go, install the Go toolchain (1.21+); the zero-dependency `go/ast` extractor in `goext/` compiles automatically on first scan.
+Python 3.10+ is required (Python and Rust backends are zero-dependency). For JavaScript and TypeScript, install Node.js and run `npm ci --prefix tsjs` from this checkout. For Go, install the Go toolchain (1.21+); the zero-dependency `go/ast` extractor in `goext/` compiles automatically on first scan.
 
 ```sh
 python3 -m argvguard.cli ui

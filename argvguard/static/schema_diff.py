@@ -34,8 +34,9 @@ from . import prompt_poison
 _PY_EXT = {".py"}
 _TS_EXT = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
 _GO_EXT = {".go"}
+_RS_EXT = {".rs"}
 _JSON_EXT = {".json"}
-_SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".tox", "dist", "build", "vendor"}
+_SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".tox", "dist", "build", "vendor", "target"}
 _TEST_DIRS = {"tests", "test", "__tests__"}
 
 _SUSPICIOUS_PARAM_NAMES = {
@@ -578,6 +579,43 @@ def extract_go_schemas(source: str, file_path: str) -> dict[str, ToolSchema]:
     return out
 
 
+def extract_rust_schemas(path: Path) -> dict[str, ToolSchema]:
+    from . import rust_backend
+
+    tool_fns, structs, enums = rust_backend.extract_rust_schemas_meta(path)
+    out: dict[str, ToolSchema] = {}
+    file_str = str(path)
+    for fn in tool_fns:
+        params: dict[str, ParamSchema] = {}
+        # Collect field descriptions from referenced parameter structs
+        fdocs: dict[str, str] = {}
+        for st_name in fn.struct_param_aliases.values():
+            st = structs.get(st_name)
+            if st:
+                fdocs.update(st.field_docs)
+        for pname in fn.params:
+            ptype = fn.param_types.get(pname, "")
+            base_t = rust_backend._base_type_name(ptype)
+            enum_vals = list(enums[base_t].variants) if base_t in enums else None
+            is_opt = ptype.strip().startswith("Option<")
+            params[pname] = ParamSchema(
+                name=pname,
+                type=ptype,
+                description=fdocs.get(pname, ""),
+                enum=enum_vals,
+                required=not is_opt,
+            )
+        out[fn.tool_name] = ToolSchema(
+            name=fn.tool_name,
+            description=fn.description,
+            params=params,
+            annotations=dict(fn.annotations),
+            source_file=file_str,
+            line=fn.line,
+        )
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Path Loader (Single File, JSON Snapshot, or Source Tree)
 # ---------------------------------------------------------------------------
@@ -591,6 +629,8 @@ def _is_test_file(rel: Path) -> bool:
         return stem.endswith(".test") or stem.endswith(".spec")
     if rel.suffix in _GO_EXT:
         return stem.endswith("_test")
+    if rel.suffix in _RS_EXT:
+        return stem.endswith("_test") or stem.endswith("_tests")
     return False
 
 
@@ -603,7 +643,7 @@ def load_schemas(target: Path, include_tests: bool = False) -> dict[str, ToolSch
 
     combined: dict[str, ToolSchema] = {}
     for p in sorted(target.rglob("*")):
-        if not p.is_file() or p.suffix.lower() not in (_PY_EXT | _TS_EXT | _GO_EXT):
+        if not p.is_file() or p.suffix.lower() not in (_PY_EXT | _TS_EXT | _GO_EXT | _RS_EXT):
             continue
         rel = p.relative_to(target)
         if any(part in _SKIP_DIRS for part in rel.parts[:-1]):
@@ -615,11 +655,16 @@ def load_schemas(target: Path, include_tests: bool = False) -> dict[str, ToolSch
 
 
 def _extract_source_file(path: Path) -> dict[str, ToolSchema]:
+    ext = path.suffix.lower()
+    if ext in _RS_EXT:
+        try:
+            return extract_rust_schemas(path)
+        except OSError:
+            return {}
     try:
         src = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return {}
-    ext = path.suffix.lower()
     if ext in _PY_EXT:
         return extract_python_schemas(src, str(path))
     if ext in _TS_EXT:

@@ -682,23 +682,64 @@ def extract_go_tool_metadata(source: str, file_path: str) -> list[ToolMetadataIt
     return items
 
 
+def extract_rust_tool_metadata(path: Path) -> list[ToolMetadataItem]:
+    from . import rust_backend
+
+    tool_fns, structs, _enums = rust_backend.extract_rust_schemas_meta(path)
+    items: list[ToolMetadataItem] = []
+    file_str = str(path)
+    for fn in tool_fns:
+        if fn.description:
+            items.append(ToolMetadataItem(
+                tool_name=fn.tool_name,
+                field_name="description",
+                text=fn.description,
+                file=file_str,
+                line=fn.line,
+                sink_kind="#[tool]",
+            ))
+        for st_name in fn.struct_param_aliases.values():
+            st = structs.get(st_name)
+            if not st:
+                continue
+            for fname, fdoc in st.field_docs.items():
+                if fdoc:
+                    items.append(ToolMetadataItem(
+                        tool_name=fn.tool_name,
+                        field_name=f"param:{fname}",
+                        text=fdoc,
+                        file=file_str,
+                        line=st.line,
+                        sink_kind="Parameters",
+                    ))
+    return items
+
+
 # ---------------------------------------------------------------------------
 # Public Entry Point
 # ---------------------------------------------------------------------------
 _PY_EXT = {".py"}
 _TS_EXT = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
 _GO_EXT = {".go"}
+_RS_EXT = {".rs"}
 
 
 def scan_file_prompts(path: Path) -> list[Candidate]:
-    """Scan a single Python, TS/JS, or Go file for MCP Tool Poisoning (CWE-74)."""
+    """Scan a single Python, TS/JS, Go, or Rust file for MCP Tool Poisoning (CWE-74)."""
+    ext = path.suffix.lower()
+    if ext in _RS_EXT:
+        try:
+            items = extract_rust_tool_metadata(path)
+        except OSError:
+            return []
+        return _analyze_items(items)
+
     try:
         source = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return []
 
     file_str = str(path)
-    ext = path.suffix.lower()
     if ext in _PY_EXT:
         items = extract_python_tool_metadata(source, file_str)
     elif ext in _TS_EXT:

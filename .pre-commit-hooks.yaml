@@ -6,7 +6,7 @@
     data leaks.
   entry: argv-guard scan --strict
   language: python
-  types_or: [python, javascript, jsx, ts, tsx, go]
+  types_or: [python, javascript, jsx, ts, tsx, go, rust]
   exclude: (^|/)(tests?|__tests__|fixtures|testdata)/
   pass_filenames: true
   require_serial: true
@@ -18,7 +18,7 @@
     Unicode, and tool poisoning (CWE-74).
   entry: argv-guard scan --check-prompts --cwe CWE-74 --strict
   language: python
-  types_or: [python, javascript, jsx, ts, tsx, go]
+  types_or: [python, javascript, jsx, ts, tsx, go, rust]
   exclude: (^|/)(tests?|__tests__|fixtures|testdata)/
   pass_filenames: true
   require_serial: true
@@ -30,6 +30,6 @@
     (Python, TypeScript/JavaScript, and Go).
   entry: argv-guard scan . --reachable-only --strict
   language: python
-  types_or: [python, javascript, jsx, ts, tsx, go]
+  types_or: [python, javascript, jsx, ts, tsx, go, rust]
   pass_filenames: false
   always_run: false
