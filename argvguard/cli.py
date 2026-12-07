@@ -14,6 +14,7 @@ from .report import console
 from .report import json_report
 from .report import sarif_report
 from .runtime import ProxyConfig, run_stdio_proxy
+from .static import audit_surface
 from .static import cache as scan_cache
 from .static import detect
 from .static import go_backend
@@ -800,6 +801,64 @@ def cmd_proxy(args) -> int:
     return run_stdio_proxy(cmd, config=cfg)
 
 
+def cmd_audit_surface(args) -> int:
+    target = Path(args.path)
+    if not target.exists():
+        print(f"argv-guard audit-surface: path not found: {target}", file=sys.stderr)
+        return 2
+
+    include_tests = bool(getattr(args, "include_tests", False))
+    include_examples = bool(getattr(args, "include_examples", False))
+    check_prompts = bool(getattr(args, "check_prompts", False))
+    cache_dir = Path(args.cache_dir) if getattr(args, "cache_dir", None) else None
+    no_cache = bool(getattr(args, "no_cache", False))
+
+    is_json = target.is_file() and target.suffix.lower() == ".json"
+    try:
+        schemas = schema_diff.load_schemas(target, include_tests=include_tests)
+    except (ValueError, json.JSONDecodeError, OSError) as e:
+        print(f"argv-guard audit-surface: failed to load MCP schemas: {e}", file=sys.stderr)
+        return 2
+
+    findings, cands, analyzed, failed = [], [], 0, 0
+    if not is_json:
+        findings, cands, analyzed, failed = scan_tree(
+            target,
+            warn=lambda m: print(m, file=sys.stderr),
+            include_tests=include_tests,
+            reachable_only=True,
+            cache_dir=cache_dir,
+            no_cache=no_cache,
+            check_prompts=check_prompts,
+            include_examples=include_examples,
+        )
+
+    report = audit_surface.analyze_surface(
+        target,
+        schemas=schemas,
+        candidates=cands,
+        findings=findings,
+        analyzed=analyzed,
+        failed=failed,
+        include_tests=include_tests,
+    )
+
+    fmt = getattr(args, "format", None) or "text"
+    if fmt == "json":
+        rendered = audit_surface.render_json(report)
+    elif fmt == "markdown":
+        rendered = audit_surface.render_markdown(report)
+    else:
+        rendered = audit_surface.render_text(report)
+    _write_output(rendered, getattr(args, "output", None))
+
+    if getattr(args, "strict", False):
+        max_grade = getattr(args, "max_grade", "C") or "C"
+        if report.fails_strict(max_grade=max_grade) or failed:
+            return 1
+    return 0
+
+
 def cmd_init(args) -> int:
     target = Path(getattr(args, "path", ".") or ".").resolve()
     if not target.is_dir():
@@ -981,6 +1040,30 @@ def main(argv=None) -> int:
     rl.add_argument("-o", "--output", default=None,
                     help="write rule catalog to file instead of stdout")
     rl.set_defaults(func=cmd_rules)
+
+    au = sub.add_parser(
+        "audit-surface",
+        help="audit MCP server attack surface for Lethal Trifecta and Blast Radius Score (A-F)")
+    au.add_argument("path", help="source file/directory (Python/TS/JS/Go/Rust) or tools/list JSON snapshot")
+    au.add_argument("--format", choices=("text", "json", "markdown"), default="text",
+                    help="output format (default: text)")
+    au.add_argument("-o", "--output", default=None,
+                    help="write report to file instead of stdout")
+    au.add_argument("--strict", action="store_true",
+                    help="exit non-zero when Lethal Trifecta is detected or grade exceeds --max-grade")
+    au.add_argument("--max-grade", choices=("A", "B", "C", "D", "F"), default="C",
+                    help="worst allowed Blast Radius grade under --strict (default: C)")
+    au.add_argument("--include-tests", action="store_true",
+                    help="include test files when scanning a source directory")
+    au.add_argument("--include-examples", action="store_true",
+                    help="include examples/samples/demo directories in transport security checks")
+    au.add_argument("--check-prompts", action="store_true",
+                    help="also run CWE-74 tool poisoning checks when scoring surface risk")
+    au.add_argument("--cache-dir", default=None,
+                    help="directory for content-addressed scan cache")
+    au.add_argument("--no-cache", action="store_true",
+                    help="disable scan cache")
+    au.set_defaults(func=cmd_audit_surface)
 
     ini = sub.add_parser(
         "init", help="create .argv-guard.yml and a .pre-commit-config.yaml snippet for the current repo")
