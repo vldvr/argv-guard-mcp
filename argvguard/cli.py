@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import replace
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -13,7 +14,14 @@ from .dynamic import DynamicConfig, verify_findings, verify_report_dict
 from .report import console
 from .report import json_report
 from .report import sarif_report
-from .runtime import ProxyConfig, run_stdio_proxy
+from .runtime import (
+    HttpProxyConfig,
+    PolicyError,
+    ProxyConfig,
+    load_policy,
+    run_http_proxy,
+    run_stdio_proxy,
+)
 from .static import audit_surface
 from .static import cache as scan_cache
 from .static import detect
@@ -805,18 +813,59 @@ def cmd_verify_schema(args) -> int:
 
 
 def cmd_proxy(args) -> int:
+    policy_obj = None
+    policy_path = getattr(args, "policy", None)
+    if policy_path:
+        try:
+            policy_obj = load_policy(Path(policy_path))
+        except PolicyError as e:
+            print(f"argv-guard proxy: invalid policy: {e}", file=sys.stderr)
+            return 2
+
+    cfg = ProxyConfig(
+        mode=getattr(args, "mode", "block") or "block",
+        audit_log=Path(args.audit_log) if getattr(args, "audit_log", None) else None,
+        otel_log=Path(args.otel_log) if getattr(args, "otel_log", None) else None,
+        check_prompts=bool(getattr(args, "check_prompts", False)),
+        extra_binaries=list(getattr(args, "binary", None) or []),
+        policy=policy_obj,
+        schema_lock=Path(args.schema_lock) if getattr(args, "schema_lock", None) else None,
+        trifecta_guard=bool(getattr(args, "trifecta_guard", False)),
+    )
+
+    if getattr(args, "http", False):
+        upstream = getattr(args, "upstream", None)
+        if not upstream:
+            print("argv-guard proxy --http: --upstream URL is required (e.g. --upstream http://127.0.0.1:3000)", file=sys.stderr)
+            return 2
+        listen = getattr(args, "listen", "127.0.0.1:8080") or "127.0.0.1:8080"
+        if ":" in listen:
+            lhost, lport_str = listen.rsplit(":", 1)
+            try:
+                lport = int(lport_str)
+            except ValueError:
+                print(f"argv-guard proxy --http: invalid --listen port: {listen}", file=sys.stderr)
+                return 2
+        else:
+            lhost, lport = listen, 8080
+        token = getattr(args, "bearer_token", None) or os.environ.get("ARGV_GUARD_PROXY_TOKEN")
+        http_cfg = HttpProxyConfig(
+            listen_host=lhost or "127.0.0.1",
+            listen_port=lport,
+            upstream_url=upstream,
+            allowed_origins=list(getattr(args, "allow_origin", None) or []),
+            allowed_hosts=list(getattr(args, "allow_host", None) or []),
+            bearer_token=token,
+            proxy_config=cfg,
+        )
+        return run_http_proxy(http_cfg)
+
     cmd = list(getattr(args, "command", None) or [])
     if cmd and cmd[0] == "--":
         cmd = cmd[1:]
     if not cmd:
         print("argv-guard proxy: target command required (e.g. argv-guard proxy -- python server.py)", file=sys.stderr)
         return 2
-    cfg = ProxyConfig(
-        mode=getattr(args, "mode", "block") or "block",
-        audit_log=Path(args.audit_log) if getattr(args, "audit_log", None) else None,
-        check_prompts=bool(getattr(args, "check_prompts", False)),
-        extra_binaries=list(getattr(args, "binary", None) or []),
-    )
     return run_stdio_proxy(cmd, config=cfg)
 
 
@@ -1039,17 +1088,37 @@ def main(argv=None) -> int:
 
     px = sub.add_parser(
         "proxy",
-        help="experimental runtime stdio JSON-RPC guard/audit proxy wrapping any MCP server")
+        help="production runtime MCP firewall proxy (stdio and Streamable HTTP/SSE) with policy-as-code, schema pinning, and Lethal Trifecta guard")
     px.add_argument("--mode", choices=("block", "audit"), default="block",
                     help="block dangerous tool calls before execution (default) or audit-only")
+    px.add_argument("--http", action="store_true",
+                    help="run as a Streamable HTTP / SSE reverse proxy instead of stdio wrapper")
+    px.add_argument("--listen", default="127.0.0.1:8080",
+                    help="listen host:port for --http mode (default: 127.0.0.1:8080)")
+    px.add_argument("--upstream", default=None,
+                    help="upstream MCP HTTP/SSE URL for --http mode (e.g. http://127.0.0.1:3000)")
+    px.add_argument("--allow-origin", action="append", default=None,
+                    help="additional allowed Origin URL(s) in --http mode (repeatable)")
+    px.add_argument("--allow-host", action="append", default=None,
+                    help="additional allowed Host header(s) in --http mode (repeatable)")
+    px.add_argument("--bearer-token", default=None,
+                    help="require constant-time Bearer auth token in --http mode (or set ARGV_GUARD_PROXY_TOKEN)")
+    px.add_argument("--policy", default=None,
+                    help="path to argv-guard-policy.yaml (per-tool path confinement, anti-SSRF, read_only, denied flags)")
+    px.add_argument("--schema-lock", default=None,
+                    help="path to mcp-schemas.lock.json for runtime schema pinning against live rug-pull")
+    px.add_argument("--trifecta-guard", action="store_true",
+                    help="enable session-level Lethal Trifecta guard (blocks unallowlisted egress after secret access)")
     px.add_argument("--audit-log", default=None,
                     help="optional JSONL file path to append runtime guard decisions")
+    px.add_argument("--otel-log", default=None,
+                    help="optional JSONL file path to export OpenTelemetry-compatible guard spans")
     px.add_argument("--check-prompts", action="store_true",
                     help="also inspect server tools/list responses for live tool poisoning (CWE-74)")
     px.add_argument("--binary", action="append", default=None,
                     help="hint KB binary name(s) wrapped by this server for short-flag inspection (repeatable)")
     px.add_argument("command", nargs=argparse.REMAINDER,
-                    help="target MCP server command to wrap (e.g. -- python mcp_server.py)")
+                    help="target MCP server command to wrap in stdio mode (e.g. -- python mcp_server.py)")
     px.set_defaults(func=cmd_proxy)
 
     rl = sub.add_parser(

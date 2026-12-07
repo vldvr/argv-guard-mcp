@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 import shlex
 import subprocess
 import sys
@@ -27,6 +28,12 @@ from typing import Any, BinaryIO, Optional
 from .. import kb
 from ..kb import BinarySpec, DangerousOption, _norm_flag
 from ..static import prompt_poison
+from .policy import (
+    RuntimePolicy,
+    SessionTaintTracker,
+    evaluate_policy,
+    verify_or_pin_tools_list,
+)
 
 
 @dataclass
@@ -46,10 +53,11 @@ class GuardDecision:
     tool_name: str
     matches: list[FlagMatch] = field(default_factory=list)
     poison_hits: list[dict[str, str]] = field(default_factory=list)
+    schema_drifts: list[str] = field(default_factory=list)
     reason: str = ""
 
     def to_audit_record(self) -> dict[str, Any]:
-        return {
+        rec = {
             "ts": round(time.time(), 3),
             "action": self.action,
             "method": self.method,
@@ -58,14 +66,47 @@ class GuardDecision:
             "matches": [asdict(m) for m in self.matches],
             "poison_hits": self.poison_hits,
         }
+        if self.schema_drifts:
+            rec["schema_drifts"] = list(self.schema_drifts)
+        return rec
+
+    def to_otel_span(self, session: Optional[SessionTaintTracker] = None) -> dict[str, Any]:
+        """Emit an OpenTelemetry-compatible span dict for SIEM / OTLP collectors."""
+        now_ns = time.time_ns()
+        attrs: dict[str, Any] = {
+            "mcp.method": self.method,
+            "mcp.tool": self.tool_name,
+            "argv_guard.action": self.action,
+            "argv_guard.reason": self.reason,
+            "argv_guard.match_count": len(self.matches),
+            "argv_guard.poison_count": len(self.poison_hits),
+            "argv_guard.schema_drift_count": len(self.schema_drifts),
+        }
+        if session is not None:
+            attrs["argv_guard.session.tainted_secret"] = session.tainted_secret
+            attrs["argv_guard.session.tainted_untrusted"] = session.tainted_untrusted
+        return {
+            "traceId": secrets.token_hex(16),
+            "spanId": secrets.token_hex(8),
+            "name": f"mcp.proxy.{self.method}",
+            "kind": "SPAN_KIND_SERVER",
+            "startTimeUnixNano": now_ns,
+            "endTimeUnixNano": now_ns,
+            "status": {"code": "STATUS_CODE_ERROR" if self.action == "block" else "STATUS_CODE_OK"},
+            "attributes": attrs,
+        }
 
 
 @dataclass
 class ProxyConfig:
     mode: str = "block"                  # "block" | "audit"
     audit_log: Optional[Path] = None
+    otel_log: Optional[Path] = None
     check_prompts: bool = False
     extra_binaries: list[str] = field(default_factory=list)
+    policy: Optional[RuntimePolicy] = None
+    schema_lock: Optional[Path] = None
+    trifecta_guard: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -163,9 +204,42 @@ def inspect_tool_call(
     arguments: Any,
     config: Optional[ProxyConfig] = None,
     kb_index: Optional[dict[str, BinarySpec]] = None,
+    session: Optional[SessionTaintTracker] = None,
 ) -> GuardDecision:
-    """Inspect a `tools/call` payload against the Binary Options KB."""
+    """Inspect a `tools/call` payload against Policy-as-Code, Session Trifecta Guard,
+    and the Binary Options KB."""
     cfg = config or ProxyConfig()
+    action_on_hit = "block" if cfg.mode == "block" else "audit"
+
+    # 1. Policy-as-Code (read_only, allowed_paths, allowed_hosts, denied_flags/tools)
+    if cfg.policy is not None:
+        pol_violation = evaluate_policy(tool_name, arguments, cfg.policy)
+        if pol_violation:
+            return GuardDecision(
+                action=action_on_hit,
+                method="tools/call",
+                tool_name=tool_name,
+                reason=pol_violation,
+            )
+
+    # 2. Session-Level Lethal Trifecta Guard
+    trifecta_enabled = bool(cfg.trifecta_guard or (cfg.policy and cfg.policy.trifecta_guard))
+    if session is not None:
+        trifecta_violation = session.check_and_update(
+            tool_name,
+            arguments,
+            enabled=trifecta_enabled,
+            policy=cfg.policy,
+        )
+        if trifecta_violation:
+            return GuardDecision(
+                action=action_on_hit,
+                method="tools/call",
+                tool_name=tool_name,
+                reason=trifecta_violation,
+            )
+
+    # 3. Binary Options KB flag injection check (CWE-88)
     idx = kb_index if kb_index is not None else kb.load_kb()
     long_table, short_by_bin = _build_flag_tables(idx)
     inferred = _infer_binaries_from_tool(tool_name, idx, cfg.extra_binaries)
@@ -293,17 +367,30 @@ def inspect_tools_list_response(
                         "detail": detail,
                     })
 
-    if not hits:
+    # 2. Runtime Schema Pinning (live rug-pull detection via lockfile)
+    drifts: list[str] = []
+    if cfg.schema_lock is not None:
+        ok, drifts = verify_or_pin_tools_list(result, cfg.schema_lock)
+        if ok:
+            drifts = []
+
+    if not hits and not drifts:
         return GuardDecision(action="allow", method="tools/list", tool_name="<list>")
 
     action = "block" if cfg.mode == "block" else "audit"
-    summary = ", ".join(f"{h['tool']}.{h['field']} ({h['kind']})" for h in hits[:3])
+    reasons: list[str] = []
+    if hits:
+        summary = ", ".join(f"{h['tool']}.{h['field']} ({h['kind']})" for h in hits[:3])
+        reasons.append(f"CWE-74 tool poisoning detected in tools/list: {summary}")
+    if drifts:
+        reasons.append(f"schema lock drift: {'; '.join(drifts[:3])}")
     return GuardDecision(
         action=action,
         method="tools/list",
         tool_name="<list>",
         poison_hits=hits,
-        reason=f"CWE-74 tool poisoning detected in tools/list: {summary}",
+        schema_drifts=drifts,
+        reason="; ".join(reasons),
     )
 
 
@@ -373,6 +460,7 @@ class StdioProxy:
         self._audit_lock = threading.Lock()
         self._pending_tools_list_ids: set[Any] = set()
         self._kb_index = kb.load_kb()
+        self._session = SessionTaintTracker()
 
     def _log_decision(self, decision: GuardDecision) -> None:
         if decision.action != "allow":
@@ -388,6 +476,12 @@ class StdioProxy:
                 self.config.audit_log.parent.mkdir(parents=True, exist_ok=True)
                 with self.config.audit_log.open("a", encoding="utf-8") as fh:
                     fh.write(rec + "\n")
+        if self.config.otel_log is not None:
+            span = json.dumps(decision.to_otel_span(self._session), ensure_ascii=False)
+            with self._audit_lock:
+                self.config.otel_log.parent.mkdir(parents=True, exist_ok=True)
+                with self.config.otel_log.open("a", encoding="utf-8") as fh:
+                    fh.write(span + "\n")
 
     def _send_to_client(self, client_out: BinaryIO, msg: dict, framing: str) -> None:
         with self._stdout_lock:
@@ -403,14 +497,17 @@ class StdioProxy:
         method = msg.get("method")
         req_id = msg.get("id")
 
-        if method == "tools/list" and self.config.check_prompts and req_id is not None:
+        inspect_list = bool(self.config.check_prompts or self.config.schema_lock is not None)
+        if method == "tools/list" and inspect_list and req_id is not None:
             self._pending_tools_list_ids.add(req_id)
 
         if method == "tools/call":
             params = msg.get("params") or {}
             tool_name = str(params.get("name") or "<unknown>")
             arguments = params.get("arguments") or {}
-            decision = inspect_tool_call(tool_name, arguments, self.config, self._kb_index)
+            decision = inspect_tool_call(
+                tool_name, arguments, self.config, self._kb_index, session=self._session,
+            )
             self._log_decision(decision)
             if decision.action == "block":
                 if req_id is not None:
@@ -439,7 +536,8 @@ class StdioProxy:
         client_out: BinaryIO,
     ) -> None:
         resp_id = msg.get("id")
-        if self.config.check_prompts and resp_id is not None and resp_id in self._pending_tools_list_ids:
+        inspect_list = bool(self.config.check_prompts or self.config.schema_lock is not None)
+        if inspect_list and resp_id is not None and resp_id in self._pending_tools_list_ids:
             self._pending_tools_list_ids.discard(resp_id)
             if "result" in msg:
                 decision = inspect_tools_list_response(msg["result"], self.config)
