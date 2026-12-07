@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "argv-guard"
-version = "1.0.0"
-description = "Multi-language SAST analyzer for MCP servers (Python, TypeScript/JavaScript, Go) covering CWE-88, CWE-78, CWE-22, CWE-918, and CWE-200/209."
+version = "1.5.0"
+description = "Multi-language SAST, schema diff, prompt-poisoning detector, and runtime guard proxy for MCP servers (Python, TypeScript/JavaScript, Go)."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -15,9 +15,13 @@ keywords = [
     "security",
     "sast",
     "argument-injection",
+    "tool-poisoning",
+    "runtime-proxy",
     "cwe-88",
     "cwe-78",
     "cwe-22",
+    "cwe-89",
+    "cwe-74",
     "cwe-918",
     "sarif",
 ]

@@ -1,6 +1,6 @@
 # argv-guard
 
-argv-guard traces arguments from Python, TypeScript/JavaScript, and Go MCP tools into command-line, filesystem, HTTP, and output sinks. It flags argument injection (CWE-88), command injection (CWE-78), path traversal (CWE-22), SSRF (CWE-918), and sensitive data/error leaks (CWE-200/CWE-209), and compares two versions of a handler to check whether a mitigation covers the options in its rule set.
+argv-guard traces arguments from Python, TypeScript/JavaScript, and Go MCP tools into command-line, filesystem, database, HTTP, and output sinks. It detects argument injection (`CWE-88`), command injection (`CWE-78`), path traversal (`CWE-22`), SQL/Cypher/NoSQL injection & `read_only` bypasses (`CWE-89`/`CWE-943`), SSRF & redirect bypasses (`CWE-918`), HTTP/SSE transport flaws (`CWE-306`/`CWE-346`/`CWE-942`), sensitive data/error leaks (`CWE-200`/`CWE-209`), and AI-native tool poisoning (`CWE-74`). It also diffs MCP schemas across revisions (`verify-schema`), checks whether patches cover flagged options (`verify-fix`), and wraps MCP servers with an experimental runtime stdio guard proxy (`proxy`).
 
 **[Interactive case study](https://vldvr.github.io/argv-guard-mcp/demo/)** · [Run your own check](#docker)
 
@@ -36,9 +36,12 @@ Python 3.10+ is required. For JavaScript and TypeScript, install Node.js and run
 python3 -m argvguard.cli ui
 python3 -m argvguard.cli scan path/to/project --format json
 python3 -m argvguard.cli scan path/to/project --format sarif --output argv-guard.sarif --reachable-only
+python3 -m argvguard.cli scan path/to/project --check-prompts
 python3 -m argvguard.cli scan path/to/project --verify-dynamic
 python3 -m argvguard.cli verify-poc path/to/project --format json
 python3 -m argvguard.cli verify-fix tests/fixtures/verifyfix/before tests/fixtures/verifyfix/after
+python3 -m argvguard.cli verify-schema path/to/before path/to/after
+python3 -m argvguard.cli proxy --mode block --check-prompts -- python3 path/to/mcp_server.py
 python3 -m argvguard.cli rules
 ```
 

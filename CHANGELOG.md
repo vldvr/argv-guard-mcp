@@ -5,6 +5,38 @@ All notable changes to `argv-guard` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-07
+
+Full MCP security lifecycle release: static code analysis (`scan`), AI-native prompt/description auditing (`scan --check-prompts`), supply-chain schema diffing (`verify-schema`), and experimental runtime protection (`proxy`).
+
+### Added
+- **Tool Poisoning & Description Injection (`argv-guard scan --check-prompts`, `CWE-74`):**
+  - Inspects MCP tool `docstring`, `description`, and `inputSchema` fields across Python, TS/JS, and Go for hidden system instructions, invisible Unicode (bidi/zero-width), sensitive file exfiltration directives (`~/.ssh`, `.env`), and cross-tool shadowing.
+- **Rug-Pull / Schema Diff (`argv-guard verify-schema before after`):**
+  - Compares exported MCP tool schemas and descriptions across package revisions (source trees or JSON snapshots) to catch silent description poisoning, permission expansion, and schema rug-pulls.
+- **Runtime Guard / Audit Proxy (`argv-guard proxy`):**
+  - Experimental stdio JSON-RPC proxy (`argvguard/runtime/proxy.py`) wrapping any MCP server in `block` or `audit` mode, inspecting live tool-call arguments against `argvguard/kb/data/*.json` to stop dangerous flags (`--upload-pack`, `--pre`, `--kubeconfig`, etc.) before process execution, with optional JSONL audit logging and live `tools/list` prompt-poisoning checks (`--check-prompts`).
+
+## [1.2.0] - 2026-12-06
+
+Tier-1 vendor MCP server threat classes and precision hardening across Python, TypeScript/JavaScript, and Go.
+
+### Added
+- **HTTP / SSE MCP Transport Security (`CWE-306`, `CWE-346`, `CWE-942`):**
+  - Detects unauthenticated `0.0.0.0` binds, local HTTP/SSE MCP servers missing `Origin`/`Host` validation (DNS rebinding), wildcard `Access-Control-Allow-Origin: *` combined with credentials/cookies, and weak Bearer/OAuth token checks.
+- **Database Injections & `read_only` Guard Bypasses (`CWE-89`, `CWE-943`):**
+  - Detects MCP parameter interpolation in SQL, Cypher, MongoDB, ClickHouse, and DuckDB queries, plus fragile regex-based `read_only` guards and dangerous statements (`COPY TO`, `ATTACH`, `LOAD EXTENSION`).
+- **SSRF v2 Redirect-Bypass & Expanded HTTP Clients (`CWE-918`):**
+  - Detects `follow_redirects=True` / `allow_redirects=True` after URL validation and expands coverage across `httpx`, `aiohttp`, `axios`, `got`, `undici`, and Go `http.Client.Do` with custom `CheckRedirect`.
+- **Tier-1 22-Repo Audit (`benchmarks/audit-v1.2-tier1.md`):**
+  - Re-audited 22 flagship vendor MCP servers (4,315 files, 0 parse errors) and closed 4 false-positive patterns in transport/DB rules with regression tests (`tests/test_transport_security.py`, `tests/test_db_injection.py`, `tests/test_ssrf_v2.py`).
+
+## [1.1.0] - 2026-12-06
+
+### Fixed
+- **Python normalized allowlist guards:** propagate allowlist/guard facts across normalized derived variables (e.g. `x_norm = x.lower().strip(); if x_norm not in ALLOWED:`).
+- **Go interprocedural helper taint:** filter server-owned URLs in package-local helpers to eliminate false `CWE-918` positives, plus `CWE-22`/`CWE-918` precision fixes across 17 Go MCP repositories.
+
 ## [1.0.0] - 2026-12-06
 
 First stable release of `argv-guard` — a multi-language, multi-CWE static security analyzer for Model Context Protocol (MCP) servers.
