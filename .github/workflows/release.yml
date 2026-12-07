@@ -69,7 +69,7 @@ jobs:
           import glob, zipfile
           whl = glob.glob("dist/*.whl")[0]
           names = zipfile.ZipFile(whl).namelist()
-          for req in ("tsjs/extract.js", "tsjs/q3_extract.js", "goext/main.go", "goext/go.mod"):
+          for req in ("tsjs/extract.bundle.cjs", "tsjs/extract.js", "tsjs/q3_extract.js", "goext/main.go", "goext/go.mod"):
               assert req in names, f"missing {req} in wheel"
           assert any(n.endswith("kb/data/git.json") for n in names), "missing KB data"
           print("Release wheel verified:", whl)

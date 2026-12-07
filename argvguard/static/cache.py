@@ -44,6 +44,7 @@ def engine_fingerprint() -> str:
         pkg_root / "static" / "java_backend.py",
         pkg_root / "static" / "treesitter_ext.py",
         pkg_root / "static" / "detect.py",
+        repo_root / "tsjs" / "extract.bundle.cjs",
         repo_root / "tsjs" / "extract.js",
         repo_root / "tsjs" / "q3_extract.js",
     ]

@@ -21,23 +21,24 @@ from ..model import ArgvElem, ExecSite, Mitigation, Role, Tool, WrapperPolicy
 from .base import Candidate, ScanResult
 
 def _find_extractor() -> Path:
-    """Locate tsjs/extract.js in both the source tree and an installed wheel.
+    """Locate the TS/JS extractor in both the source tree and an installed wheel.
 
-    Source checkout:  <repo>/argvguard/static/ -> parents[2] == <repo>, so
-                      <repo>/tsjs/extract.js.
-    Installed wheel:  the tsjs/ assets are force-included at the top level, so
-                      they land beside the argvguard/ package in site-packages;
-                      parents[2] is that site-packages dir -> site-packages/tsjs/.
-    parents[2] covers both, but we also try parents[1] as a fallback for any
-    layout that nests the package one level deeper.
+    Prefers the self-contained `tsjs/extract.bundle.cjs` (zero `node_modules`
+    required — works out of the box after `pip install argv-guard`), and falls
+    back to `tsjs/extract.js` (which resolves `tsjs/node_modules` in dev checkouts).
     """
     here = Path(__file__).resolve()
-    for base in (here.parents[2], here.parents[1]):
-        cand = base / "tsjs" / "extract.js"
-        if cand.exists():
-            return cand
+    for fname in ("extract.bundle.cjs", "extract.js"):
+        for base in (here.parents[2], here.parents[1]):
+            cand = base / "tsjs" / fname
+            if cand.exists():
+                return cand
     # Nothing on disk: return the primary path for a clear "missing" message.
     return here.parents[2] / "tsjs" / "extract.js"
+
+
+def _is_bundled(extractor: Path) -> bool:
+    return extractor.name.endswith(".bundle.cjs")
 
 
 _EXTRACTOR = _find_extractor()
@@ -107,7 +108,7 @@ def _run_extractor(args: list[str], stdin_data: Optional[str] = None,
         return None, "Node.js not found on PATH"
     if not _EXTRACTOR.exists():
         return None, f"extractor missing: {_EXTRACTOR}"
-    if not (_EXTRACTOR.parent / "node_modules").exists():
+    if not _is_bundled(_EXTRACTOR) and not (_EXTRACTOR.parent / "node_modules").exists():
         return None, "tsjs/node_modules missing (run `npm install` in tsjs/)"
     try:
         proc = subprocess.run(

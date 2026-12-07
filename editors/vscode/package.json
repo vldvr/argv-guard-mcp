@@ -1,10 +1,11 @@
 {
   "name": "argv-guard-mcp",
   "displayName": "argv-guard MCP Security",
-  "description": "Inline SARIF diagnostics, one-click Quick-Fixes, Attack Surface auditing, and Cross-Server Lethal Trifecta analysis for MCP servers.",
-  "version": "4.0.0",
+  "description": "Activity Bar sidebar, inline SARIF diagnostics, one-click Quick-Fixes, Attack Surface auditing, and Cross-Server Lethal Trifecta analysis for MCP servers.",
+  "version": "4.0.1",
   "publisher": "vldvr",
   "license": "MIT",
+  "icon": "media/icon.png",
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -25,46 +26,93 @@
     "url": "https://github.com/vldvr/argv-guard-mcp"
   },
   "activationEvents": [
-    "onLanguage:python",
-    "onLanguage:typescript",
-    "onLanguage:javascript",
-    "onLanguage:go",
-    "onLanguage:rust",
-    "onLanguage:csharp",
-    "onLanguage:java",
-    "onLanguage:kotlin",
+    "onStartupFinished",
+    "onView:argvGuard.actions",
+    "onView:argvGuard.findings",
     "onCommand:argvGuard.scanFile",
     "onCommand:argvGuard.scanWorkspace",
     "onCommand:argvGuard.auditSurface",
-    "onCommand:argvGuard.auditWorkspace"
+    "onCommand:argvGuard.auditWorkspace",
+    "onCommand:argvGuard.status",
+    "onCommand:argvGuard.openWebUi"
   ],
   "main": "./out/extension.js",
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "argvGuard",
+          "title": "argv-guard",
+          "icon": "media/argv-guard-activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "argvGuard": [
+        {
+          "id": "argvGuard.actions",
+          "name": "Actions"
+        },
+        {
+          "id": "argvGuard.findings",
+          "name": "Findings"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "argvGuard.findings",
+        "contents": "No findings loaded yet.\n[Scan Workspace](command:argvGuard.scanWorkspace)\n[Audit Cross-Server Workspace](command:argvGuard.auditWorkspace)"
+      }
+    ],
     "commands": [
       {
         "command": "argvGuard.scanFile",
-        "title": "argv-guard: Scan Current File"
+        "title": "argv-guard: Scan Current File",
+        "icon": "$(file-code)"
       },
       {
         "command": "argvGuard.scanWorkspace",
-        "title": "argv-guard: Scan Workspace"
+        "title": "argv-guard: Scan Workspace",
+        "icon": "$(search)"
       },
       {
         "command": "argvGuard.auditSurface",
-        "title": "argv-guard: Audit MCP Attack Surface (Lethal Trifecta)"
+        "title": "argv-guard: Audit MCP Attack Surface (Lethal Trifecta)",
+        "icon": "$(shield)"
       },
       {
         "command": "argvGuard.auditWorkspace",
-        "title": "argv-guard: Audit Workspace (Cross-Server Trifecta)"
+        "title": "argv-guard: Audit Workspace (Cross-Server Trifecta)",
+        "icon": "$(layers)"
+      },
+      {
+        "command": "argvGuard.status",
+        "title": "argv-guard: Check Client Wrap Status",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "argvGuard.openWebUi",
+        "title": "argv-guard: Open Local Web UI",
+        "icon": "$(browser)"
       }
     ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "argvGuard.scanWorkspace",
+          "when": "view == argvGuard.findings",
+          "group": "navigation"
+        }
+      ]
+    },
     "configuration": {
       "title": "argv-guard MCP Security",
       "properties": {
         "argvGuard.executablePath": {
           "type": "string",
           "default": "argv-guard",
-          "description": "Path to the `argv-guard` CLI executable."
+          "description": "Path to the `argv-guard` CLI executable. When left as `argv-guard`, also checks `<workspace>/.venv/bin/argv-guard` automatically."
         },
         "argvGuard.scanOnSave": {
           "type": "boolean",

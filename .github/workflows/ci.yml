@@ -67,7 +67,6 @@ jobs:
           python3 -m venv /tmp/agvenv
           /tmp/agvenv/bin/pip install dist/*.whl
           /tmp/agvenv/bin/argv-guard --help
-          npm ci --prefix "$(/tmp/agvenv/bin/python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')/tsjs"
           python3 scripts/release/check_install.py /tmp/agvenv/bin/argv-guard
 
       - name: Confirm the extractor ships inside the wheel
@@ -76,6 +75,7 @@ jobs:
           import glob, zipfile
           whl = glob.glob("dist/*.whl")[0]
           names = zipfile.ZipFile(whl).namelist()
+          assert "tsjs/extract.bundle.cjs" in names, "bundled TS/JS extractor not packaged"
           assert "tsjs/extract.js" in names, "extractor not packaged"
           assert "goext/main.go" in names, "Go extractor not packaged"
           assert not any("node_modules" in n for n in names), "node_modules leaked into wheel"

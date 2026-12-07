@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "argv-guard"
-version = "4.0.0"
+version = "4.0.1"
 description = "Multi-language SAST, attack-surface auditor, schema diff, prompt-poisoning detector, and runtime guard proxy for MCP servers (Python, TypeScript/JavaScript, Go, Rust, C#/.NET, Java/Kotlin)."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -64,8 +64,10 @@ packages = ["argvguard"]
 # argvguard/kb/data/*.json ships automatically as package data (it lives inside
 # the argvguard package). Only the out-of-package tsjs/ source needs forcing in.
 [tool.hatch.build.targets.wheel.force-include]
-# Ship the Node extractor source (but not node_modules — the installer runs
-# `npm install` in the installed tsjs/ dir to enable TS/JS scanning).
+# Ship the self-contained bundled Node extractor so `pip install argv-guard`
+# scans TS/JS out of the box with Node.js (no `npm install` needed), plus the
+# unbundled sources for development/rebuilds.
+"tsjs/extract.bundle.cjs" = "tsjs/extract.bundle.cjs"
 "tsjs/extract.js" = "tsjs/extract.js"
 "tsjs/q3_extract.js" = "tsjs/q3_extract.js"
 "tsjs/package.json" = "tsjs/package.json"
