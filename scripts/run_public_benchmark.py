@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Reproducible Public MCP Security Benchmark runner for argv-guard v2.0.
+"""Reproducible Public MCP Security Benchmark runner for argv-guard v3.0+.
 
-Reads `benchmarks/corpus.jsonl` (155+ public MCP servers across Python,
-TypeScript/JavaScript, Go, and Rust), scans all locally cached repositories in
-`.corpus-cache/` with the full 12-CWE pipeline (`--reachable-only` +
-`--check-prompts`), and writes:
-  - `benchmarks/benchmark-v2.0.json`
+Reads `benchmarks/corpus.jsonl` (205+ public MCP servers across Python,
+TypeScript/JavaScript, Go, Rust, C#/.NET, and Java/Kotlin), scans all locally
+cached repositories in `.corpus-cache/` with the full 12-CWE pipeline
+(`--reachable-only` + `--check-prompts`), and writes:
+  - `benchmarks/benchmark-v3.0.json`
   - `benchmarks/mcp-security-benchmark-2026.md`
 
 Usage:
@@ -31,7 +31,7 @@ from argvguard import __version__, cli  # noqa: E402
 CORPUS_PATH = ROOT / "benchmarks" / "corpus.jsonl"
 DEFAULT_CACHE = ROOT / ".corpus-cache"
 DEFAULT_MD = ROOT / "benchmarks" / "mcp-security-benchmark-2026.md"
-DEFAULT_JSON = ROOT / "benchmarks" / "benchmark-v2.0.json"
+DEFAULT_JSON = ROOT / "benchmarks" / "benchmark-v3.0.json"
 
 
 def load_corpus(path: Path) -> list[dict]:
@@ -191,13 +191,13 @@ def render_markdown(data: dict) -> str:
         "# Public MCP Security Benchmark (2026)",
         "",
         f"**Date:** {data['generated_at']}  ",
-        f"**Analyzer:** `argv-guard` v{data['argv_guard_version']} (Python + TypeScript/JavaScript + Go + Rust · 12 CWE classes · `--reachable-only --check-prompts`)  ",
+        f"**Analyzer:** `argv-guard` v{data['argv_guard_version']} (Python + TypeScript/JavaScript + Go + Rust + C#/.NET + Java/Kotlin · 12 CWE classes · `--reachable-only --check-prompts`)  ",
         f"**Corpus Manifest:** `{corp['total_servers']}` public MCP servers in [corpus.jsonl](corpus.jsonl)  ",
         f"**Live Scan Snapshot:** `{sc['repositories']}` locally cached repositories (`{sc['files_analyzed']:,}` source files, `{sc['parse_failures']}` parse errors, `{sc['elapsed_sec']}s` cold wall-clock / `{sc['ms_per_file']}ms` per file)",
         "",
         "---",
         "",
-        "## 1. Corpus Composition (`155+` Public MCP Servers)",
+        f"## 1. Corpus Composition (`{corp['total_servers']}` Public MCP Servers)",
         "",
         "| Language | Servers in Manifest | Share |",
         "| --- | ---: | ---: |",
@@ -243,7 +243,7 @@ def render_markdown(data: dict) -> str:
         "",
         "---",
         "",
-        "## 3. Version Dynamics (`v1.0` → `v2.0`)",
+        "## 3. Version Dynamics (`v1.0` → `v3.0`)",
         "",
         "| Release | Languages | Threat Classes (CWE) | Corpus Size | Key Precision & Coverage Milestones |",
         "| --- | --- | --- | ---: | --- |",
@@ -251,7 +251,8 @@ def render_markdown(data: dict) -> str:
         "| `v1.1.0` | Python, TS/JS, Go | 6 | `105` | Python normalized allowlist guards (`awslabs/mcp`), Go interprocedural helper taint filtering |",
         "| `v1.2.0` | Python, TS/JS, Go | 11 (+`CWE-306/346/942/89/943`) | `105` | Tier-1 22-repo audit (4,315 files, 0 parse errors), SSRF v2 redirect bypass, 4 FP fixes |",
         "| `v1.5.0` | Python, TS/JS, Go | 12 (+`CWE-74`) | `105` | Tool Poisoning (`--check-prompts`), Rug-Pull schema diff (`verify-schema`), experimental stdio Runtime Guard (`proxy`) |",
-        f"| `v2.0` | Python, TS/JS, Go, **Rust** | 12 | `{corp['total_servers']}` | Zero-dependency Rust backend (`rmcp`/`#[tool]`), official `pre-commit` hooks, Marketplace-ready Action, 155-server benchmark |",
+        "| `v2.0.0` | Python, TS/JS, Go, **Rust** | 12 | `155` | Zero-dependency Rust backend (`rmcp`/`#[tool]`), official `pre-commit` hooks, Marketplace-ready Action, 155-server benchmark |",
+        f"| `v3.0.x` | Python, TS/JS, Go, Rust, **C#/.NET**, **Java/Kotlin** | 12 | `{corp['total_servers']}` | 6-language SAST, `.argv-guard.yml` + `init` (>3.2× CWE-346 noise reduction), `audit-surface` (Lethal Trifecta), `proxy` v2 (HTTP/SSE, Policy-as-Code, Schema Pinning), 30-binary CLI KB, Public MCP Security Index |",
         "",
         "---",
         "",
@@ -288,7 +289,7 @@ def render_markdown(data: dict) -> str:
         "## 6. Reproduce This Benchmark",
         "",
         "```sh",
-        "# 1. Run CI regression gate (155-server manifest + 30-case Python/TS/Rust accuracy + cache speedup)",
+        f"# 1. Run CI regression gate ({corp['total_servers']}-server manifest + 78-case multi-language accuracy + cache speedup)",
         "python3 scripts/regression_gate.py",
         "",
         "# 2. Re-run the full benchmark on locally cached repositories",

@@ -131,11 +131,14 @@ def build_index_payload(
 
     corpus_by_id: dict[str, dict[str, Any]] = {r["id"]: r for r in corpus_rows}
     corpus_by_slug: dict[str, dict[str, Any]] = {}
+    corpus_by_slug_lang: dict[tuple[str, str], dict[str, Any]] = {}
     for r in corpus_rows:
         url = str(r.get("repo_url", "")).rstrip("/")
         if url:
             slug = url.rsplit("/", 1)[-1].lower()
-            corpus_by_slug[slug] = r
+            rlang = str(r.get("language", "unknown")).lower()
+            corpus_by_slug_lang[(slug, rlang)] = r
+            corpus_by_slug.setdefault(slug, r)
 
     bench: dict[str, Any] = {}
     if benchmark_json_path and benchmark_json_path.is_file():
@@ -151,7 +154,14 @@ def build_index_payload(
     for repo in bench.get("repositories", []):
         raw_id = str(repo.get("id", ""))
         display = _clean_display_name(raw_id)
-        meta = corpus_by_id.get(raw_id) or corpus_by_id.get(display) or corpus_by_slug.get(display.lower()) or {}
+        repo_lang = str(repo.get("language") or "").lower()
+        meta = (
+            corpus_by_id.get(raw_id)
+            or corpus_by_id.get(display)
+            or (corpus_by_slug_lang.get((display.lower(), repo_lang)) if repo_lang else None)
+            or corpus_by_slug.get(display.lower())
+            or {}
+        )
 
         cwe_counts = {str(k): int(v) for k, v in (repo.get("cwe_counts") or {}).items() if int(v) > 0}
         reachable = int(repo.get("reachable_findings", 0))
@@ -259,13 +269,16 @@ def build_index_payload(
             cwe_totals[k] += v
 
     scanned_entries = [e for e in entries if e.scanned]
+    total_cataloged = len(corpus_rows) if corpus_rows else len(entries)
     return {
         "schema_version": 1,
         "generated_at": date.today().isoformat(),
         "argv_guard_version": __version__,
         "summary": {
-            "total_cataloged": len(entries),
+            "total_cataloged": total_cataloged,
+            "total_entries": len(entries),
             "total_scanned": len(scanned_entries),
+            "total_redacted": redacted_counter,
             "files_analyzed": sum(e.files_analyzed for e in scanned_entries),
             "parse_failures": sum(e.parse_failures for e in scanned_entries),
             "reachable_findings": sum(e.reachable_findings for e in scanned_entries),

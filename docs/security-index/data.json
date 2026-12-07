@@ -1,19 +1,21 @@
 {
   "schema_version": 1,
   "generated_at": "2026-12-07",
-  "argv_guard_version": "3.0.0",
+  "argv_guard_version": "3.0.1",
   "summary": {
-    "total_cataloged": 252,
+    "total_cataloged": 205,
+    "total_entries": 252,
     "total_scanned": 73,
+    "total_redacted": 39,
     "files_analyzed": 15781,
     "parse_failures": 0,
     "reachable_findings": 209,
     "by_language": {
-      "csharp": 17,
+      "csharp": 18,
       "go": 48,
       "java": 14,
       "kotlin": 6,
-      "python": 68,
+      "python": 67,
       "rust": 14,
       "typescript": 85
     },
@@ -717,7 +719,7 @@
       "verify_fix_status": "untracked",
       "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/CoplayDev/unity-mcp unity-mcp && argv-guard scan unity-mcp --reachable-only --check-prompts && argv-guard audit-surface unity-mcp",
-      "notes": "Unity Editor C# MCP bridge"
+      "notes": "Python Unity bridge MCP server"
     },
     {
       "id": "undisclosed-mcp-19",
@@ -2184,26 +2186,6 @@
       "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/containers/kubernetes-mcp-server containers-kubernetes-mcp-server && argv-guard scan containers-kubernetes-mcp-server --reachable-only --check-prompts && argv-guard audit-surface containers-kubernetes-mcp-server",
       "notes": "Red Hat / Containers Go Kubernetes & OpenShift MCP server"
-    },
-    {
-      "id": "coplaydev-unity-mcp",
-      "display_name": "coplaydev-unity-mcp",
-      "language": "python",
-      "category": "devtools",
-      "repo_url": "https://github.com/CoplayDev/unity-mcp",
-      "scanned": false,
-      "grade": "N/A",
-      "blast_radius": "Pending",
-      "score": -1,
-      "files_analyzed": 0,
-      "parse_failures": 0,
-      "reachable_findings": 0,
-      "cwe_counts": {},
-      "elapsed_sec": 0.0,
-      "verify_fix_status": "untracked",
-      "redacted": false,
-      "repro_command": "git clone --depth 1 https://github.com/CoplayDev/unity-mcp coplaydev-unity-mcp && argv-guard scan coplaydev-unity-mcp --reachable-only --check-prompts && argv-guard audit-surface coplaydev-unity-mcp",
-      "notes": "Python Unity bridge MCP server"
     },
     {
       "id": "cosmosdb-mcp-csharp",
@@ -4964,6 +4946,26 @@
       "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/twilio-labs/mcp twilio-mcp && argv-guard scan twilio-mcp --reachable-only --check-prompts && argv-guard audit-surface twilio-mcp",
       "notes": "Official Twilio Labs TypeScript MCP server"
+    },
+    {
+      "id": "unity-mcp-csharp",
+      "display_name": "unity-mcp-csharp",
+      "language": "csharp",
+      "category": "devtools",
+      "repo_url": "https://github.com/CoplayDev/unity-mcp",
+      "scanned": false,
+      "grade": "N/A",
+      "blast_radius": "Pending",
+      "score": -1,
+      "files_analyzed": 0,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.0,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/CoplayDev/unity-mcp unity-mcp-csharp && argv-guard scan unity-mcp-csharp --reachable-only --check-prompts && argv-guard audit-surface unity-mcp-csharp",
+      "notes": "Unity Editor C# MCP bridge"
     },
     {
       "id": "vault-mcp-go",

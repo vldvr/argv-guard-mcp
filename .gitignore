@@ -14,3 +14,12 @@ benchmarks/private/
 goext/argv-guard-go
 goext/argv-guard-go.exe
 ROADMAP.md
+# Internal Q1 audit scratch files & raw unredacted benchmark outputs
+benchmarks/results/
+benchmarks/baseline-v*.md
+benchmarks/perf-q2.md
+benchmarks/README.md
+docs/q1-audit.md
+docs/q1-sprint1.md
+scripts/bench_perf.py
+scripts/eval_corpus.py

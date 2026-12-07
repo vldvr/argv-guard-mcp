@@ -1,13 +1,13 @@
 # Public MCP Security Benchmark (2026)
 
 **Date:** 2026-12-07  
-**Analyzer:** `argv-guard` v3.0.0 (Python + TypeScript/JavaScript + Go + Rust · 12 CWE classes · `--reachable-only --check-prompts`)  
+**Analyzer:** `argv-guard` v3.0.0 (Python + TypeScript/JavaScript + Go + Rust + C#/.NET + Java/Kotlin · 12 CWE classes · `--reachable-only --check-prompts`)  
 **Corpus Manifest:** `205` public MCP servers in [corpus.jsonl](corpus.jsonl)  
 **Live Scan Snapshot:** `73` locally cached repositories (`15,781` source files, `0` parse errors, `303.87s` cold wall-clock / `19.26ms` per file)
 
 ---
 
-## 1. Corpus Composition (`155+` Public MCP Servers)
+## 1. Corpus Composition (`205` Public MCP Servers)
 
 | Language | Servers in Manifest | Share |
 | --- | ---: | ---: |
@@ -51,7 +51,7 @@
 
 ---
 
-## 3. Version Dynamics (`v1.0` → `v2.0`)
+## 3. Version Dynamics (`v1.0` → `v3.0`)
 
 | Release | Languages | Threat Classes (CWE) | Corpus Size | Key Precision & Coverage Milestones |
 | --- | --- | --- | ---: | --- |
@@ -59,7 +59,8 @@
 | `v1.1.0` | Python, TS/JS, Go | 6 | `105` | Python normalized allowlist guards (`awslabs/mcp`), Go interprocedural helper taint filtering |
 | `v1.2.0` | Python, TS/JS, Go | 11 (+`CWE-306/346/942/89/943`) | `105` | Tier-1 22-repo audit (4,315 files, 0 parse errors), SSRF v2 redirect bypass, 4 FP fixes |
 | `v1.5.0` | Python, TS/JS, Go | 12 (+`CWE-74`) | `105` | Tool Poisoning (`--check-prompts`), Rug-Pull schema diff (`verify-schema`), experimental stdio Runtime Guard (`proxy`) |
-| `v2.0` | Python, TS/JS, Go, **Rust** | 12 | `205` | Zero-dependency Rust backend (`rmcp`/`#[tool]`), official `pre-commit` hooks, Marketplace-ready Action, 155-server benchmark |
+| `v2.0.0` | Python, TS/JS, Go, **Rust** | 12 | `155` | Zero-dependency Rust backend (`rmcp`/`#[tool]`), official `pre-commit` hooks, Marketplace-ready Action, 155-server benchmark |
+| `v3.0.x` | Python, TS/JS, Go, Rust, **C#/.NET**, **Java/Kotlin** | 12 | `205` | 6-language SAST, `.argv-guard.yml` + `init` (>3.2× CWE-346 noise reduction), `audit-surface` (Lethal Trifecta), `proxy` v2 (HTTP/SSE, Policy-as-Code, Schema Pinning), 30-binary CLI KB, Public MCP Security Index |
 
 ---
 
@@ -107,7 +108,7 @@
 ## 6. Reproduce This Benchmark
 
 ```sh
-# 1. Run CI regression gate (155-server manifest + 30-case Python/TS/Rust accuracy + cache speedup)
+# 1. Run CI regression gate (205-server manifest + 78-case multi-language accuracy + cache speedup)
 python3 scripts/regression_gate.py
 
 # 2. Re-run the full benchmark on locally cached repositories

@@ -64,8 +64,9 @@ def test_build_and_write_security_index(tmp_path: Path):
         benchmark_json_path=bench,
         out_dir=out_dir,
     )
-    assert payload["summary"]["total_cataloged"] == 3
+    assert payload["summary"]["total_cataloged"] == 2
     assert payload["summary"]["total_scanned"] == 1
+    assert payload["summary"]["total_redacted"] == 1
     assert (out_dir / "data.json").is_file()
     html_text = (out_dir / "index.html").read_text(encoding="utf-8")
     assert "MCP Security Index" in html_text
@@ -88,3 +89,49 @@ def test_build_and_write_security_index(tmp_path: Path):
     assert disclosed_srv["redacted"] is False
     assert disclosed_srv["display_name"] == "demo-risky-java"
     assert disclosed_srv["repo_url"] == "https://github.com/example/demo-risky-java"
+
+
+def test_slug_matching_respects_language(tmp_path: Path):
+    corpus = tmp_path / "corpus.jsonl"
+    corpus.write_text(
+        "\n".join([
+            json.dumps({
+                "id": "unity-mcp-py",
+                "repo_url": "https://github.com/example/unity-mcp",
+                "language": "python",
+                "category": "devtools",
+            }),
+            json.dumps({
+                "id": "unity-mcp-cs",
+                "repo_url": "https://github.com/example/unity-mcp",
+                "language": "csharp",
+                "category": "devtools",
+            }),
+        ]) + "\n",
+        encoding="utf-8",
+    )
+    bench = tmp_path / "bench.json"
+    bench.write_text(
+        json.dumps({
+            "repositories": [
+                {
+                    "id": "unity-mcp-1234567890",
+                    "language": "python",
+                    "category": "devtools",
+                    "files_analyzed": 5,
+                    "parse_failures": 0,
+                    "reachable_findings": 0,
+                    "cwe_counts": {},
+                    "elapsed_sec": 0.1,
+                }
+            ]
+        }),
+        encoding="utf-8",
+    )
+    payload = security_index.build_index_payload(corpus_path=corpus, benchmark_json_path=bench)
+    assert payload["summary"]["total_cataloged"] == 2
+    assert payload["summary"]["by_language"]["csharp"] == 1
+    assert payload["summary"]["by_language"]["python"] == 1
+    ids = {s["id"] for s in payload["servers"]}
+    assert "unity-mcp-cs" in ids
+    assert "unity-mcp-py" not in ids

@@ -5,6 +5,17 @@ All notable changes to `argv-guard` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.1] - 2026-12-07
+
+Release consistency, Security Index deduplication, and benchmark documentation alignment.
+
+### Fixed
+- **Public MCP Security Index (`argvguard/report/security_index.py`):**
+  - Fixed `summary.total_cataloged` reporting `252` instead of `205` (previously double-counted anonymized `undisclosed-*` entries alongside cataloged rows). Added `summary.total_entries` and `summary.total_redacted` while preserving 90-day disclosure anonymity.
+  - Fixed repository slug matching to respect language (`(slug, language)` lookup before slug-only fallback) so multi-language repositories sharing a slug (e.g., `CoplayDev/unity-mcp` Python vs. C#) no longer collide.
+- **Benchmark & Runner Alignment (`scripts/run_public_benchmark.py`, `benchmarks/mcp-security-benchmark-2026.md`):**
+  - Updated benchmark generator defaults and markdown output from legacy `v2.0` / `155+` / 30-case references to `v3.0.x` (6 languages, `205` cataloged servers, `78`-case CI regression gate).
+
 ## [3.0.0] - 2026-12-07
 
 Enterprise multi-language coverage (6 languages), Production Runtime Guard proxy v2, Lethal Trifecta attack-surface auditing, and the Public MCP Security Index (GitHub Pages).
