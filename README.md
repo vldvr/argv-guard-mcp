@@ -49,22 +49,34 @@ See [docs/rules.md](docs/rules.md) for the complete SARIF rule catalog, [docs/re
 
 The web console runs on localhost. Use **Scan** for a local source tree and **Verify fix** to compare two revisions. The CLI and console share the analysis pipeline.
 
-## GitHub Actions (SARIF 2.1.0)
+## GitHub Actions (SARIF 2.1.0) & pre-commit
 
-Run `argv-guard` in CI with the composite action in [action.yml](action.yml). It scans Python and TypeScript/JavaScript repositories, uploads SARIF 2.1.0 alerts to GitHub Code Scanning, and supports `mode: verify-fix` on Pull Requests.
+Run `argv-guard` in CI with the composite action in [action.yml](action.yml). It scans Python, TypeScript/JavaScript, and Go MCP repositories, uploads SARIF 2.1.0 alerts to GitHub Code Scanning, checks tool descriptions (`check-prompts`), and supports `mode: verify-fix` and `mode: verify-schema` on Pull Requests.
 
 ```yaml
-- uses: vldvr/argv-guard-mcp@main
+- uses: vldvr/argv-guard-mcp@v1.5.0
   with:
     mode: scan
     path: .
     format: sarif
     upload-sarif: "true"
     reachable-only: "true"
+    check-prompts: "true"
     strict: "true"
 ```
 
-See [docs/github-action.md](docs/github-action.md) for full workflow examples (`scan` and `verify-fix`) and input options.
+See [docs/github-action.md](docs/github-action.md) for full workflow examples (`scan`, `verify-fix`, and `verify-schema`) and input options.
+
+For local pre-commit checks, add [.pre-commit-hooks.yaml](.pre-commit-hooks.yaml) to `.pre-commit-config.yaml` (see [docs/pre-commit.md](docs/pre-commit.md)):
+
+```yaml
+repos:
+  - repo: https://github.com/vldvr/argv-guard-mcp
+    rev: v1.5.0
+    hooks:
+      - id: argv-guard
+      - id: argv-guard-prompts
+```
 
 ## Docker
 

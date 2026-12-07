@@ -1,0 +1,35 @@
+- id: argv-guard
+  name: argv-guard MCP security scan
+  description: >-
+    Scan staged Python, TypeScript/JavaScript, and Go MCP server files for
+    argument/command/DB injection, path traversal, SSRF, transport flaws, and
+    data leaks.
+  entry: argv-guard scan --strict
+  language: python
+  types_or: [python, javascript, jsx, ts, tsx, go]
+  exclude: (^|/)(tests?|__tests__|fixtures|testdata)/
+  pass_filenames: true
+  require_serial: true
+
+- id: argv-guard-prompts
+  name: argv-guard MCP tool poisoning check
+  description: >-
+    Scan staged MCP tool definitions for hidden prompt injection, invisible
+    Unicode, and tool poisoning (CWE-74).
+  entry: argv-guard scan --check-prompts --cwe CWE-74 --strict
+  language: python
+  types_or: [python, javascript, jsx, ts, tsx, go]
+  exclude: (^|/)(tests?|__tests__|fixtures|testdata)/
+  pass_filenames: true
+  require_serial: true
+
+- id: argv-guard-repo
+  name: argv-guard full repository scan
+  description: >-
+    Run a full cross-file MCP reachability security scan across the repository
+    (Python, TypeScript/JavaScript, and Go).
+  entry: argv-guard scan . --reachable-only --strict
+  language: python
+  types_or: [python, javascript, jsx, ts, tsx, go]
+  pass_filenames: false
+  always_run: false

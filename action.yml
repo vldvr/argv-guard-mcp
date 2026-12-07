@@ -1,6 +1,6 @@
 name: "argv-guard MCP Security Scan"
-description: "Detect argument injection (CWE-88), shell injection (CWE-78), path traversal (CWE-22), SSRF (CWE-918), and sensitive data/stack leaks (CWE-200/209) in Python and TypeScript/JavaScript MCP servers with SARIF 2.1.0 and PR fix verification."
-author: "argv-guard"
+description: "SAST & schema-diff security scanner for Python, TS/JS, and Go MCP servers with SARIF 2.1.0 and PR verification."
+author: "vldvr"
 
 branding:
   icon: "shield"
@@ -8,7 +8,7 @@ branding:
 
 inputs:
   mode:
-    description: "Execution mode: 'scan' (full tree scan) or 'verify-fix' (compare PR base vs head)."
+    description: "Execution mode: 'scan' (full tree scan), 'verify-fix' (PR fix check), or 'verify-schema' (PR rug-pull/schema diff)."
     required: false
     default: "scan"
   path:
@@ -16,15 +16,15 @@ inputs:
     required: false
     default: "."
   base-ref:
-    description: "Git ref/SHA for the 'before' tree in verify-fix mode (defaults to PR base SHA or HEAD~1)."
+    description: "Git ref/SHA for the 'before' tree in verify-fix or verify-schema mode (defaults to PR base SHA or HEAD~1)."
     required: false
     default: ""
   format:
-    description: "Output format for scan mode: 'sarif', 'json', or 'text'."
+    description: "Output format: 'sarif', 'json', or 'text' for scan; 'text', 'json', or 'markdown' for verify-fix/verify-schema."
     required: false
     default: "sarif"
   output-file:
-    description: "Output file path for scan reports (used for SARIF upload when format is 'sarif')."
+    description: "Output file path for scan or diff reports (used for SARIF upload when mode is 'scan' and format is 'sarif')."
     required: false
     default: "argv-guard.sarif"
   upload-sarif:
@@ -35,12 +35,16 @@ inputs:
     description: "Only report findings reachable from MCP tool entry points."
     required: false
     default: "true"
+  check-prompts:
+    description: "Inspect MCP tool docstrings, descriptions, and inputSchema for tool poisoning / prompt injection (CWE-74)."
+    required: false
+    default: "false"
   cwe:
-    description: "Comma-separated CWE filter (e.g. 'CWE-88,CWE-78,CWE-22,CWE-918'). Empty scans all supported threat classes."
+    description: "Comma-separated CWE filter (e.g. 'CWE-88,CWE-78,CWE-22,CWE-89,CWE-918,CWE-74'). Empty scans all supported classes."
     required: false
     default: ""
   strict:
-    description: "Fail the workflow step when findings or incomplete analysis are detected."
+    description: "Fail the workflow step when findings, rug-pull schema changes, or incomplete analysis are detected."
     required: false
     default: "true"
   include-tests:
@@ -52,14 +56,21 @@ inputs:
     required: false
     default: "3.12"
   node-version:
-    description: "Node.js version to set up (used by the TypeScript/JavaScript analyzer)."
+    description: "Node.js version to set up for TypeScript/JavaScript analysis (set 'skip' to disable)."
     required: false
     default: "20"
+  go-version:
+    description: "Go version to set up for Go MCP analysis (set 'skip' to disable)."
+    required: false
+    default: "1.22"
 
 outputs:
   sarif-file:
     description: "Path to the generated SARIF 2.1.0 report (empty when not in SARIF scan mode)."
     value: ${{ steps.run-argv-guard.outputs.sarif_file }}
+  report-file:
+    description: "Path to the generated report file (SARIF, JSON, or Markdown), if written."
+    value: ${{ steps.run-argv-guard.outputs.report_file }}
   exit-code:
     description: "Exit code returned by argv-guard."
     value: ${{ steps.run-argv-guard.outputs.exit_code }}
@@ -73,11 +84,19 @@ runs:
         python-version: ${{ inputs.python-version }}
 
     - name: Set up Node.js
+      if: inputs.node-version != 'skip'
       uses: actions/setup-node@v4
       with:
         node-version: ${{ inputs.node-version }}
 
+    - name: Set up Go
+      if: inputs.go-version != 'skip'
+      uses: actions/setup-go@v5
+      with:
+        go-version: ${{ inputs.go-version }}
+
     - name: Install argv-guard TS/JS extractor dependencies
+      if: inputs.node-version != 'skip'
       shell: bash
       env:
         ACTION_PATH: ${{ github.action_path }}
@@ -98,6 +117,7 @@ runs:
         INPUT_FORMAT: ${{ inputs.format }}
         INPUT_OUTPUT_FILE: ${{ inputs.output-file }}
         INPUT_REACHABLE_ONLY: ${{ inputs.reachable-only }}
+        INPUT_CHECK_PROMPTS: ${{ inputs.check-prompts }}
         INPUT_CWE: ${{ inputs.cwe }}
         INPUT_STRICT: ${{ inputs.strict }}
         INPUT_INCLUDE_TESTS: ${{ inputs.include-tests }}
@@ -107,26 +127,31 @@ runs:
         export PYTHONPATH="$ACTION_PATH${PYTHONPATH:+:$PYTHONPATH}"
 
         common_flags=()
-        if [ "$INPUT_REACHABLE_ONLY" = "true" ]; then
-          common_flags+=(--reachable-only)
-        fi
         if [ "$INPUT_STRICT" = "true" ]; then
           common_flags+=(--strict)
         fi
         if [ "$INPUT_INCLUDE_TESTS" = "true" ]; then
           common_flags+=(--include-tests)
         fi
-        if [ -n "$INPUT_CWE" ]; then
-          common_flags+=(--cwe "$INPUT_CWE")
-        fi
 
         rc=0
         sarif_file=""
+        report_file=""
 
         if [ "$INPUT_MODE" = "scan" ]; then
           scan_flags=(--format "$INPUT_FORMAT")
+          if [ "$INPUT_REACHABLE_ONLY" = "true" ]; then
+            scan_flags+=(--reachable-only)
+          fi
+          if [ "$INPUT_CHECK_PROMPTS" = "true" ]; then
+            scan_flags+=(--check-prompts)
+          fi
+          if [ -n "$INPUT_CWE" ]; then
+            scan_flags+=(--cwe "$INPUT_CWE")
+          fi
           if [ -n "$INPUT_OUTPUT_FILE" ] && [ "$INPUT_FORMAT" != "text" ]; then
             scan_flags+=(--output "$INPUT_OUTPUT_FILE")
+            report_file="$INPUT_OUTPUT_FILE"
             if [ "$INPUT_FORMAT" = "sarif" ]; then
               sarif_file="$INPUT_OUTPUT_FILE"
             fi
@@ -135,7 +160,7 @@ runs:
           python3 -m argvguard.cli scan "$INPUT_PATH" "${scan_flags[@]}" "${common_flags[@]}"
           rc=$?
           set -e
-        elif [ "$INPUT_MODE" = "verify-fix" ]; then
+        elif [ "$INPUT_MODE" = "verify-fix" ] || [ "$INPUT_MODE" = "verify-schema" ]; then
           base_ref="$INPUT_BASE_REF"
           if [ -z "$base_ref" ]; then
             base_ref="${PR_BASE_SHA:-HEAD~1}"
@@ -147,17 +172,42 @@ runs:
           trap cleanup EXIT
           git worktree add --detach "$tmp_base" "$base_ref" >/dev/null
           before_target="$tmp_base/$INPUT_PATH"
-          set +e
-          python3 -m argvguard.cli verify-fix "$before_target" "$INPUT_PATH" "${common_flags[@]}"
-          rc=$?
-          set -e
+
+          diff_fmt="$INPUT_FORMAT"
+          if [ "$diff_fmt" = "sarif" ] || [ -z "$diff_fmt" ]; then
+            diff_fmt="text"
+          fi
+          diff_flags=(--format "$diff_fmt")
+          if [ -n "$INPUT_OUTPUT_FILE" ] && [ "$INPUT_OUTPUT_FILE" != "argv-guard.sarif" ]; then
+            diff_flags+=(--output "$INPUT_OUTPUT_FILE")
+            report_file="$INPUT_OUTPUT_FILE"
+          fi
+
+          if [ "$INPUT_MODE" = "verify-fix" ]; then
+            if [ "$INPUT_REACHABLE_ONLY" = "true" ]; then
+              diff_flags+=(--reachable-only)
+            fi
+            if [ -n "$INPUT_CWE" ]; then
+              diff_flags+=(--cwe "$INPUT_CWE")
+            fi
+            set +e
+            python3 -m argvguard.cli verify-fix "$before_target" "$INPUT_PATH" "${diff_flags[@]}" "${common_flags[@]}"
+            rc=$?
+            set -e
+          else
+            set +e
+            python3 -m argvguard.cli verify-schema "$before_target" "$INPUT_PATH" "${diff_flags[@]}" "${common_flags[@]}"
+            rc=$?
+            set -e
+          fi
         else
-          echo "argv-guard action: unsupported mode '$INPUT_MODE' (expected 'scan' or 'verify-fix')" >&2
+          echo "argv-guard action: unsupported mode '$INPUT_MODE' (expected 'scan', 'verify-fix', or 'verify-schema')" >&2
           exit 2
         fi
 
         echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
         echo "sarif_file=$sarif_file" >> "$GITHUB_OUTPUT"
+        echo "report_file=$report_file" >> "$GITHUB_OUTPUT"
 
     - name: Upload SARIF to GitHub Code Scanning
       if: inputs.mode == 'scan' && inputs.format == 'sarif' && inputs.upload-sarif == 'true' && steps.run-argv-guard.outputs.sarif_file != ''

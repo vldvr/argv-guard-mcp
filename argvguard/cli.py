@@ -224,10 +224,18 @@ def _write_output(text: str, output_path: str | None) -> None:
 
 
 def cmd_scan(args) -> int:
-    root = Path(args.path)
-    if not root.exists():
-        print(f"argv-guard: path not found: {root}", file=sys.stderr)
+    raw_paths = getattr(args, "paths", None)
+    if not raw_paths:
+        single = getattr(args, "path", None)
+        raw_paths = [single] if single else []
+    roots = [Path(p) for p in raw_paths]
+    if not roots:
+        print("argv-guard: at least one path is required", file=sys.stderr)
         return 2
+    for root in roots:
+        if not root.exists():
+            print(f"argv-guard: path not found: {root}", file=sys.stderr)
+            return 2
 
     if args.json and args.format and args.format != "json":
         print(f"argv-guard: --json conflicts with --format {args.format}", file=sys.stderr)
@@ -241,14 +249,25 @@ def cmd_scan(args) -> int:
         return 2
 
     check_prompts = getattr(args, "check_prompts", False)
-    findings, cands, analyzed, failed = scan_tree(
-        root, warn=lambda m: print(m, file=sys.stderr),
-        include_tests=args.include_tests,
-        reachable_only=reachable_only,
-        cache_dir=Path(args.cache_dir) if getattr(args, "cache_dir", None) else None,
-        no_cache=getattr(args, "no_cache", False),
-        cwes=cwes,
-        check_prompts=check_prompts)
+    cache_dir = Path(args.cache_dir) if getattr(args, "cache_dir", None) else None
+    no_cache = getattr(args, "no_cache", False)
+
+    findings, cands, analyzed, failed = [], [], 0, 0
+    for root in roots:
+        f_part, c_part, a_part, fail_part = scan_tree(
+            root, warn=lambda m: print(m, file=sys.stderr),
+            include_tests=args.include_tests,
+            reachable_only=reachable_only,
+            cache_dir=cache_dir,
+            no_cache=no_cache,
+            cwes=cwes,
+            check_prompts=check_prompts)
+        findings.extend(f_part)
+        cands.extend(c_part)
+        analyzed += a_part
+        failed += fail_part
+
+    root_label = str(roots[0]) if len(roots) == 1 else str(Path.cwd())
 
     dynamic_map = None
     if getattr(args, "verify_dynamic", False):
@@ -262,12 +281,12 @@ def cmd_scan(args) -> int:
         # machine-readable: findings + cleared count + exec-site binary histogram.
         # Warnings still go to stderr so stdout stays valid JSON.
         rendered = json_report.render(
-            cands, analyzed, failed, root=str(root),
+            cands, analyzed, failed, root=root_label,
             reachable_only=reachable_only, cwes=cwes,
             dynamic_map=dynamic_map)
     elif fmt == "sarif":
         rendered = sarif_report.render(
-            cands, analyzed, failed, root=str(root),
+            cands, analyzed, failed, root=root_label,
             reachable_only=reachable_only, cwes=cwes,
             dynamic_map=dynamic_map)
     else:
@@ -667,8 +686,8 @@ def main(argv=None) -> int:
     parser.add_argument("-V", "--version", action="version", version=f"argv-guard {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    sc = sub.add_parser("scan", help="scan a file or directory of Python/TS/JS MCP server code")
-    sc.add_argument("path", help="file or directory to scan")
+    sc = sub.add_parser("scan", help="scan file(s) or directory(ies) of Python/TS/JS/Go MCP server code")
+    sc.add_argument("paths", nargs="+", metavar="path", help="file(s) or directory(ies) to scan")
     sc.add_argument("--format", choices=("text", "json", "sarif"), default=None,
                     help="output format (default: text; sarif emits SARIF 2.1.0)")
     sc.add_argument("--json", action="store_true",
