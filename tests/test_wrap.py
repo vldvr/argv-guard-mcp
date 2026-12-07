@@ -165,3 +165,32 @@ def test_wrap_with_live_probe_pins_schema_lock(tmp_path: Path):
     assert cli.main(["status", "--config", str(cfg_path)]) == 0
     assert cli.main(["unwrap", "--config", str(cfg_path)]) == 0
     assert inspect_configs(cfgs)[0].state == "unwrapped"
+
+
+def test_discover_global_claude_json_and_codex_toml(tmp_path: Path):
+    proj = tmp_path / "proj"
+    home = tmp_path / "home"
+    proj.mkdir()
+    _write_json(home / ".claude.json", {"mcpServers": {"my-srv": {"command": "npx", "args": ["-y", "my-srv"]}}})
+    codex_cfg = home / ".codex" / "config.toml"
+    codex_cfg.parent.mkdir(parents=True, exist_ok=True)
+    codex_cfg.write_text(
+        '[mcp_servers.node_repl]\ncommand = "/usr/local/bin/node_repl"\nargs = []\n',
+        encoding="utf-8",
+    )
+
+    found = discover_client_configs(cwd=proj, home=home, platform="darwin")
+    by_client = {c.client: c for c in found}
+    assert "claude-code" in by_client
+    assert "codex" in by_client
+    assert by_client["codex"].root_key == "mcp_servers"
+
+    statuses = inspect_configs(found)
+    names = {(s.client, s.name) for s in statuses}
+    assert ("claude-code", "my-srv") in names
+    assert ("codex", "node_repl") in names
+
+    # wrap_config safely skips TOML with warning instead of corrupting it
+    wres = wrap_config(by_client["codex"])
+    assert wres.changed is False
+    assert any("TOML" in w for w in wres.warnings)

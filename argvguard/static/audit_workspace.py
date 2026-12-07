@@ -24,6 +24,7 @@ from ..runtime.policy import load_policy
 from ..runtime.wrap import (
     DiscoveredConfig,
     _detect_root_key,
+    _load_config_doc,
     _parse_wrapped_entry,
 )
 from . import audit_surface
@@ -44,7 +45,7 @@ _UNTRUSTED_SERVER_RE = re.compile(
 )
 _EGRESS_SERVER_RE = re.compile(
     r"(?:slack|gmail|email|send|github|gitlab|git\b|filesystem|files|^fs$|_fs|-fs|"
-    r"shell|bash|terminal|exec|curl|http|fetch|webhook|postgres|sqlite|mysql|"
+    r"shell|bash|terminal|exec|repl|curl|http|fetch|webhook|postgres|sqlite|mysql|"
     r"kubectl|k8s|docker|aws|linear|jira|notion|publish|upload)",
     re.IGNORECASE,
 )
@@ -302,12 +303,9 @@ def analyze_workspace(
         if not cfg.path.is_file():
             warnings.append(f"config file not found: {cfg.path}")
             continue
-        try:
-            doc = json.loads(cfg.path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            warnings.append(f"failed to parse {cfg.path}: {exc}")
-            continue
+        doc = _load_config_doc(cfg.path)
         if not isinstance(doc, dict):
+            warnings.append(f"failed to parse {cfg.path}")
             continue
         root_key = _detect_root_key(doc, cfg.client)
         server_map = doc.get(root_key)

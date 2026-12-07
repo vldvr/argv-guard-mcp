@@ -19,9 +19,14 @@ import sys
 import tempfile
 from typing import Any, Optional
 
+try:
+    import tomllib  # Python 3.11+ stdlib
+except ImportError:  # pragma: no cover
+    tomllib = None  # type: ignore[assignment]
+
 from .policy import verify_or_pin_tools_list
 
-SUPPORTED_CLIENTS: tuple[str, ...] = ("claude", "cursor", "vscode", "claude-code")
+SUPPORTED_CLIENTS: tuple[str, ...] = ("claude", "cursor", "vscode", "claude-code", "codex")
 
 _SAFE_NAME_RE = re.compile(r"[^a-zA-Z0-9._-]+")
 _DB_HINT_RE = re.compile(r"(?:postgres|pg|sqlite|mysql|mariadb|mssql|clickhouse|mongo|sql|db)", re.IGNORECASE)
@@ -103,12 +108,39 @@ def _claude_desktop_config_path(home: Path, platform: Optional[str] = None) -> P
     return home / ".config" / "Claude" / "claude_desktop_config.json"
 
 
+def _load_config_doc(path: Path) -> Optional[dict[str, Any]]:
+    """Load a JSON or TOML MCP client config file into a dict (or None on error)."""
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    if path.suffix.lower() == ".toml":
+        if tomllib is None:
+            return None
+        try:
+            doc = tomllib.loads(raw)
+            return doc if isinstance(doc, dict) else None
+        except Exception:
+            return None
+    try:
+        doc = json.loads(raw)
+        return doc if isinstance(doc, dict) else None
+    except json.JSONDecodeError:
+        return None
+
+
 def _detect_root_key(doc: dict[str, Any], client: str) -> str:
     if "mcpServers" in doc and isinstance(doc["mcpServers"], dict):
         return "mcpServers"
+    if "mcp_servers" in doc and isinstance(doc["mcp_servers"], dict):
+        return "mcp_servers"
     if "servers" in doc and isinstance(doc["servers"], dict):
         return "servers"
-    return "servers" if client == "vscode" else "mcpServers"
+    if client == "vscode":
+        return "servers"
+    if client == "codex":
+        return "mcp_servers"
+    return "mcpServers"
 
 
 def discover_client_configs(
@@ -123,14 +155,11 @@ def discover_client_configs(
     if explicit_config is not None:
         p = explicit_config.expanduser()
         client_name = clients[0] if clients else _infer_client_from_path(p)
-        root_key = "servers" if client_name == "vscode" else "mcpServers"
+        root_key = "servers" if client_name == "vscode" else ("mcp_servers" if client_name == "codex" else "mcpServers")
         if p.exists():
-            try:
-                doc = json.loads(p.read_text(encoding="utf-8"))
-                if isinstance(doc, dict):
-                    root_key = _detect_root_key(doc, client_name)
-            except (OSError, json.JSONDecodeError):
-                pass
+            doc = _load_config_doc(p)
+            if isinstance(doc, dict):
+                root_key = _detect_root_key(doc, client_name)
         return [DiscoveredConfig(client=client_name, path=p, scope="explicit", root_key=root_key)]
 
     base_cwd = (cwd or Path.cwd()).resolve()
@@ -140,6 +169,7 @@ def discover_client_configs(
     candidates: list[DiscoveredConfig] = []
     if "claude-code" in wanted:
         candidates.append(DiscoveredConfig("claude-code", base_cwd / ".mcp.json", "project", "mcpServers"))
+        candidates.append(DiscoveredConfig("claude-code", base_home / ".claude.json", "global", "mcpServers"))
     if "cursor" in wanted:
         candidates.append(DiscoveredConfig("cursor", base_cwd / ".cursor" / "mcp.json", "project", "mcpServers"))
         candidates.append(DiscoveredConfig("cursor", base_home / ".cursor" / "mcp.json", "global", "mcpServers"))
@@ -147,6 +177,8 @@ def discover_client_configs(
         candidates.append(DiscoveredConfig("vscode", base_cwd / ".vscode" / "mcp.json", "project", "servers"))
     if "claude" in wanted:
         candidates.append(DiscoveredConfig("claude", _claude_desktop_config_path(base_home, platform), "global", "mcpServers"))
+    if "codex" in wanted:
+        candidates.append(DiscoveredConfig("codex", base_home / ".codex" / "config.toml", "global", "mcp_servers"))
 
     found: list[DiscoveredConfig] = []
     seen: set[Path] = set()
@@ -159,12 +191,9 @@ def discover_client_configs(
             continue
         if cand.path.is_file():
             seen.add(resolved)
-            try:
-                doc = json.loads(cand.path.read_text(encoding="utf-8"))
-                if isinstance(doc, dict):
-                    cand.root_key = _detect_root_key(doc, cand.client)
-            except (OSError, json.JSONDecodeError):
-                pass
+            doc = _load_config_doc(cand.path)
+            if isinstance(doc, dict):
+                cand.root_key = _detect_root_key(doc, cand.client)
             found.append(cand)
     return found
 
@@ -177,8 +206,10 @@ def _infer_client_from_path(path: Path) -> str:
         return "cursor"
     if ".vscode" in s:
         return "vscode"
-    if path.name == ".mcp.json":
+    if path.name in (".mcp.json", ".claude.json"):
         return "claude-code"
+    if ".codex" in s or path.suffix.lower() == ".toml":
+        return "codex"
     return "custom"
 
 
@@ -452,6 +483,11 @@ def wrap_config(
     if not cfg.path.exists():
         summary.warnings.append(f"config file not found: {cfg.path}")
         return summary
+    if cfg.path.suffix.lower() == ".toml":
+        summary.warnings.append(
+            f"skipping TOML config {cfg.path} for in-place wrap (status & audit-workspace are supported; wrap TOML entries manually)"
+        )
+        return summary
 
     try:
         doc = json.loads(cfg.path.read_text(encoding="utf-8"))
@@ -569,6 +605,11 @@ def unwrap_config(
     if not cfg.path.exists():
         summary.warnings.append(f"config file not found: {cfg.path}")
         return summary
+    if cfg.path.suffix.lower() == ".toml":
+        summary.warnings.append(
+            f"skipping TOML config {cfg.path} for in-place wrap (status & audit-workspace are supported; wrap TOML entries manually)"
+        )
+        return summary
 
     try:
         doc = json.loads(cfg.path.read_text(encoding="utf-8"))
@@ -629,10 +670,7 @@ def inspect_configs(configs: list[DiscoveredConfig]) -> list[ServerStatus]:
     for cfg in configs:
         if not cfg.path.is_file():
             continue
-        try:
-            doc = json.loads(cfg.path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
+        doc = _load_config_doc(cfg.path)
         if not isinstance(doc, dict):
             continue
         root_key = _detect_root_key(doc, cfg.client)
