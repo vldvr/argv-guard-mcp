@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""CI regression gate for argv-guard-mcp (Q3.5.5).
+"""CI regression gate for argv-guard-mcp.
 
-Verifies three release/CI invariants in one deterministic offline run:
-1. Corpus manifest integrity (`benchmarks/corpus.jsonl`: >=100 MCP servers,
-   unique IDs, valid schema, Go ecosystem coverage ready for Q4).
-2. Multi-CWE accuracy (precision & recall across CWE-88, CWE-78, CWE-22,
-   CWE-918, CWE-200, CWE-209 on labeled Python & TypeScript fixtures).
+Verifies four release/CI invariants in one deterministic offline run:
+1. Corpus manifest integrity (`benchmarks/corpus.jsonl`: >=150 MCP servers,
+   unique IDs, valid schema across all 6 languages).
+2. Multi-CWE accuracy (precision & recall across 11 CWE classes on 102 labeled
+   Python, TypeScript, Go, Rust, C#/.NET, and Java/Kotlin fixtures).
 3. Scan performance & content-addressed cache speedup on the fixture corpus.
+4. Platform gates (`audit-surface` Lethal Trifecta & `proxy` v2 runtime guard).
 
 Usage:
-    python3 scripts/regression_gate.py [--json] [--out benchmarks/regression-q3.5.md]
+    python3 scripts/regression_gate.py [--json] [--out report.md]
 """
 from __future__ import annotations
 

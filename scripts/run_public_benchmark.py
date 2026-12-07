@@ -5,7 +5,7 @@ Reads `benchmarks/corpus.jsonl` (205+ public MCP servers across Python,
 TypeScript/JavaScript, Go, Rust, C#/.NET, and Java/Kotlin), scans all locally
 cached repositories in `.corpus-cache/` with the full 12-CWE pipeline
 (`--reachable-only` + `--check-prompts`), and writes:
-  - `benchmarks/benchmark-v3.0.json`
+  - `benchmarks/benchmark-v3.1.json`
   - `benchmarks/mcp-security-benchmark-2026.md`
 
 Usage:

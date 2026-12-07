@@ -2,7 +2,7 @@
 """Build the static Public MCP Security Index site for GitHub Pages.
 
 Reads `benchmarks/corpus.jsonl` (200+ MCP servers across 6 languages) and
-`benchmarks/benchmark-v3.0.json` (or `--benchmark`) and writes:
+`benchmarks/benchmark-v3.1.json` (or `--benchmark`) and writes:
   - `docs/security-index/data.json`
   - `docs/security-index/index.html`
 

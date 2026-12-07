@@ -142,4 +142,4 @@ python3 scripts/regression_gate.py
 python3 -m argvguard.cli scan /path/to/mcp-server --reachable-only --format sarif
 ```
 
-See [docs/rules.md](rules.md) for the complete SARIF rule catalog and [benchmarks/audit-q4.md](../benchmarks/audit-q4.md) for the live disclosure tracker.
+See [docs/rules.md](rules.md) for the complete SARIF rule catalog and [benchmarks/mcp-security-benchmark-2026.md](../benchmarks/mcp-security-benchmark-2026.md) for the live benchmark and disclosure tracker.

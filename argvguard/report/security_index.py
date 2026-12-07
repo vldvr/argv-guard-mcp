@@ -439,7 +439,8 @@ def render_index_html(payload: dict[str, Any]) -> str:
 
   <footer>
     Every grade is deterministically derived from reproducible offline static analysis (<code>argv-guard scan --reachable-only --check-prompts</code>).
-    Undisclosed vulnerabilities are never published prior to responsible disclosure.
+    Grades reflect <strong>static reachable attack surface</strong> (including by-design high-privilege tools such as shell/filesystem runners), not confirmed CVEs.
+    Undisclosed findings remain anonymized during the 90-day coordinated disclosure window.
   </footer>
 </div>
 
