@@ -24,8 +24,10 @@ from .runtime import (
 )
 from .static import audit_surface
 from .static import cache as scan_cache
+from .static import csharp_backend
 from .static import detect
 from .static import go_backend
+from .static import java_backend
 from .static import prompt_poison
 from .static import rust_backend
 from .static import schema_diff
@@ -35,12 +37,14 @@ from .static import tsjs_backend
 from .static.base import SUPPORTED_CWES, normalize_cwes
 from .static.python_backend import scan_files as scan_python_files
 
-_SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".tox", "dist", "build", "vendor", "_vendor", "target"}
+_SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".tox", "dist", "build", "vendor", "_vendor", "target", "bin", "obj"}
 _TEST_DIRS = {"tests", "test", "__tests__", "servertest"}
 _PY_EXT = {".py"}
 _TS_EXT = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
 _GO_EXT = {".go"}
 _RS_EXT = {".rs"}
+_CS_EXT = {".cs"}
+_JVM_EXT = {".java", ".kt"}
 
 
 def _is_test_file(rel_path: Path) -> bool:
@@ -56,6 +60,10 @@ def _is_test_file(rel_path: Path) -> bool:
         return stem.endswith("_test")
     if rel_path.suffix in _RS_EXT:
         return stem.endswith("_test") or stem.endswith("_tests")
+    if rel_path.suffix in _CS_EXT:
+        return stem.endswith("Tests") or stem.endswith("Test")
+    if rel_path.suffix in _JVM_EXT:
+        return stem.endswith("Test") or stem.endswith("Tests") or stem.endswith("Spec")
     return False
 
 
@@ -65,7 +73,7 @@ def _iter_files(root: Path, include_tests: bool = False,
         yield root
         return
     for p in root.rglob("*"):
-        if p.suffix not in (_PY_EXT | _TS_EXT | _GO_EXT | _RS_EXT) or not p.is_file():
+        if p.suffix not in (_PY_EXT | _TS_EXT | _GO_EXT | _RS_EXT | _CS_EXT | _JVM_EXT) or not p.is_file():
             continue
         rel = p.relative_to(root)
         if any(part in _SKIP_DIRS for part in rel.parts[:-1]):
@@ -123,6 +131,8 @@ def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
     ts_files = [f for f in files if f.suffix in _TS_EXT]
     go_files = [f for f in files if f.suffix in _GO_EXT]
     rs_files = [f for f in files if f.suffix in _RS_EXT]
+    cs_files = [f for f in files if f.suffix in _CS_EXT]
+    jvm_files = [f for f in files if f.suffix in _JVM_EXT]
     eff_cache = scan_cache.resolve_cache_dir(cache_dir, no_cache=no_cache)
     scan_root = root.parent if root.is_file() else root
     is_dir = root.is_dir()
@@ -293,7 +303,83 @@ def scan_tree(root: Path, warn=lambda m: None, include_tests: bool = False,
                 continue
             findings.extend(detect.detect(cand))
 
-    # --- v2.2: Unified 4-language SQL/NoSQL Guard Analyzer v2 (CWE-89 weak read_only) ---
+    # --- C# / .NET ---
+    if cs_files:
+        cs_hit = None
+        cs_key = None
+        if eff_cache is not None:
+            cs_key = scan_cache.files_fingerprint("cs", cs_files, scan_root)
+            cs_hit = scan_cache.load_cached(eff_cache, cs_key)
+        if cs_hit is not None:
+            cs_cands, cs_analyzed, cs_failed, cs_warns = cs_hit
+            for m in cs_warns:
+                warn(m)
+        else:
+            cs_cands, cs_warns = [], []
+            cs_analyzed = cs_failed = 0
+            for f, res in csharp_backend.scan_files(cs_files):
+                cs_analyzed += 1
+                if res.error:
+                    cs_failed += 1
+                    msg = f"argv-guard: could not fully analyze {f}: {res.error}"
+                    cs_warns.append(msg)
+                    warn(msg)
+                cs_cands.extend(res.candidates)
+            if eff_cache is not None and cs_key is not None:
+                scan_cache.save_cached(eff_cache, cs_key, cs_cands, cs_analyzed, cs_failed, cs_warns)
+        analyzed += cs_analyzed
+        failed += cs_failed
+        cs_cands = _prepare_candidates(
+            cs_cands, scan_root, is_dir=is_dir,
+            include_examples=include_examples, root_is_sdk=root_is_sdk,
+        )
+        candidates.extend(cs_cands)
+        for cand in cs_cands:
+            if cwes is not None and cand.cwe not in cwes:
+                continue
+            if reachable_only and not _is_reachable(cand):
+                continue
+            findings.extend(detect.detect(cand))
+
+    # --- Java / Kotlin ---
+    if jvm_files:
+        jvm_hit = None
+        jvm_key = None
+        if eff_cache is not None:
+            jvm_key = scan_cache.files_fingerprint("jvm", jvm_files, scan_root)
+            jvm_hit = scan_cache.load_cached(eff_cache, jvm_key)
+        if jvm_hit is not None:
+            jvm_cands, jvm_analyzed, jvm_failed, jvm_warns = jvm_hit
+            for m in jvm_warns:
+                warn(m)
+        else:
+            jvm_cands, jvm_warns = [], []
+            jvm_analyzed = jvm_failed = 0
+            for f, res in java_backend.scan_files(jvm_files):
+                jvm_analyzed += 1
+                if res.error:
+                    jvm_failed += 1
+                    msg = f"argv-guard: could not fully analyze {f}: {res.error}"
+                    jvm_warns.append(msg)
+                    warn(msg)
+                jvm_cands.extend(res.candidates)
+            if eff_cache is not None and jvm_key is not None:
+                scan_cache.save_cached(eff_cache, jvm_key, jvm_cands, jvm_analyzed, jvm_failed, jvm_warns)
+        analyzed += jvm_analyzed
+        failed += jvm_failed
+        jvm_cands = _prepare_candidates(
+            jvm_cands, scan_root, is_dir=is_dir,
+            include_examples=include_examples, root_is_sdk=root_is_sdk,
+        )
+        candidates.extend(jvm_cands)
+        for cand in jvm_cands:
+            if cwes is not None and cand.cwe not in cwes:
+                continue
+            if reachable_only and not _is_reachable(cand):
+                continue
+            findings.extend(detect.detect(cand))
+
+    # --- v2.2: Unified 6-language SQL/NoSQL Guard Analyzer v2 (CWE-89 weak read_only) ---
     if cwes is None or "CWE-89" in cwes:
         existing_cwe89_sites = {
             (c.site.file, c.site.line)

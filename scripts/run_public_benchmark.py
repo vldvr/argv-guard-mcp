@@ -86,7 +86,16 @@ def resolve_cached_targets(corpus: list[dict], cache_dir: Path) -> list[tuple[di
 
 def _guess_language(repo_dir: Path) -> str:
     counts = Counter()
-    for ext, lang in ((".py", "python"), (".ts", "typescript"), (".js", "typescript"), (".go", "go"), (".rs", "rust")):
+    for ext, lang in (
+        (".py", "python"),
+        (".ts", "typescript"),
+        (".js", "typescript"),
+        (".go", "go"),
+        (".rs", "rust"),
+        (".cs", "csharp"),
+        (".java", "java"),
+        (".kt", "kotlin"),
+    ):
         for _ in repo_dir.rglob(f"*{ext}"):
             counts[lang] += 1
             if counts[lang] >= 25:

@@ -46,12 +46,14 @@ _STRONG_SQL_DEFENSE_RE = re.compile(
 # File must look like an MCP database server / SQL query handler
 _MCP_MARKER_RE = re.compile(
     r"(?:@mcp\.tool|@server\.tool|FastMCP|McpServer|server\.tool\s*\(|registerTool\s*\(|"
-    r"mcp\.NewTool|AddTool\s*\(|#\[(?:rmcp::)?tool\b|tool_router)",
+    r"mcp\.NewTool|AddTool\s*\(|#\[(?:rmcp::)?tool\b|tool_router|"
+    r"\[McpServerTool\b|\[McpTool\b|@(?:Tool|McpTool|McpServerTool)\b)",
 )
 _SQL_CONTEXT_RE = re.compile(
     r"(?:\.execute\s*\(|\.executemany\s*\(|\.executescript\s*\(|\.query\s*\(|"
     r"\.Query\s*\(|\.QueryContext\s*\(|\.Exec\s*\(|\.ExecContext\s*\(|"
-    r"sqlx::query|rusqlite|SELECT\s+|read_only|readOnly|is_read_only|isReadOnly|"
+    r"sqlx::query|rusqlite|SqlCommand|NpgsqlCommand|ExecuteReader|executeQuery|JdbcTemplate|"
+    r"SELECT\s+|read_only|readOnly|is_read_only|isReadOnly|"
     r"validate_sql|validateSql|validate_query|validateQuery)",
     re.IGNORECASE,
 )
@@ -64,7 +66,7 @@ _FIRST_WORD_REGEX_RE = re.compile(
     re.IGNORECASE,
 )
 _PREFIX_CHECK_RE = re.compile(
-    r"""(?:\.(?:startswith|startsWith|starts_with)\s*\(\s*(?:\(\s*)?["'](?:SELECT|WITH|SHOW|EXPLAIN)\b|"""
+    r"""(?:\.(?:startswith|startsWith|StartsWith|starts_with)\s*\(\s*(?:\(\s*)?["'](?:SELECT|WITH|SHOW|EXPLAIN)\b|"""
     r"""strings\.HasPrefix\s*\([^,\n]+,\s*["'](?:SELECT|WITH|SHOW|EXPLAIN)\b)""",
     re.IGNORECASE,
 )

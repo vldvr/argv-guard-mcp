@@ -1,8 +1,8 @@
 # argv-guard
 
-argv-guard traces arguments from Python, TypeScript/JavaScript, Go, and Rust MCP tools into command-line, filesystem, database, HTTP, and output sinks. It detects argument injection (`CWE-88`), command injection (`CWE-78`), path traversal (`CWE-22`), SQL/Cypher/NoSQL injection & `read_only` bypasses (`CWE-89`/`CWE-943`), SSRF & redirect bypasses (`CWE-918`), HTTP/SSE transport flaws (`CWE-306`/`CWE-346`/`CWE-942`), sensitive data/error leaks (`CWE-200`/`CWE-209`), and AI-native tool poisoning (`CWE-74`). It also diffs MCP schemas across revisions (`verify-schema`), checks whether patches cover flagged options (`verify-fix`), and wraps MCP servers with an experimental runtime stdio guard proxy (`proxy`).
+argv-guard traces arguments from **Python, TypeScript/JavaScript, Go, Rust, C#/.NET, and Java/Kotlin** MCP tools into command-line, filesystem, database, HTTP, and output sinks. It detects argument injection (`CWE-88`), command injection (`CWE-78`), path traversal (`CWE-22`), SQL/Cypher/NoSQL injection & `read_only` bypasses (`CWE-89`/`CWE-943`), SSRF & redirect bypasses (`CWE-918`), HTTP/SSE transport flaws (`CWE-306`/`CWE-346`/`CWE-942`), sensitive data/error leaks (`CWE-200`/`CWE-209`), and AI-native tool poisoning (`CWE-74`). It also audits server-wide Lethal Trifecta & Blast Radius (`audit-surface`), diffs MCP schemas across revisions (`verify-schema`), checks whether patches cover flagged options (`verify-fix`), and wraps stdio or HTTP/SSE MCP servers with a policy-enforced runtime firewall (`proxy`).
 
-**[Interactive case study](https://vldvr.github.io/argv-guard-mcp/demo/)** · [Run your own check](#docker)
+**[Public MCP Security Index](https://vldvr.github.io/argv-guard-mcp/security-index/)** · **[Interactive case study](https://vldvr.github.io/argv-guard-mcp/demo/)** · [Run your own check](#docker)
 
 Open `docs/demo/index.html` in a browser from a local checkout. The case follows a TypeScript parameter into `kubectl get` and explains three outcomes after an edit. Expand the fix to read the wrapper and inspect the generated reports. Rebuild the walkthrough with `npm ci --prefix tsjs` and `python3 scripts/build_demo.py`.
 
@@ -30,22 +30,22 @@ Each function counts once, even when it has multiple findings. The controls exer
 
 ## Run locally
 
-Python 3.10+ is required (Python and Rust backends are zero-dependency). For JavaScript and TypeScript, install Node.js and run `npm ci --prefix tsjs` from this checkout. For Go, install the Go toolchain (1.21+); the zero-dependency `go/ast` extractor in `goext/` compiles automatically on first scan.
+Python 3.10+ is required (Python, Rust, C#/.NET, and Java/Kotlin backends are zero-dependency). For JavaScript and TypeScript, install Node.js and run `npm ci --prefix tsjs` from this checkout. For Go, install the Go toolchain (1.21+); the zero-dependency `go/ast` extractor in `goext/` compiles automatically on first scan.
 
 ```sh
+python3 -m argvguard.cli init
 python3 -m argvguard.cli ui
 python3 -m argvguard.cli scan path/to/project --format json
-python3 -m argvguard.cli scan path/to/project --format sarif --output argv-guard.sarif --reachable-only
-python3 -m argvguard.cli scan path/to/project --check-prompts
-python3 -m argvguard.cli scan path/to/project --verify-dynamic
-python3 -m argvguard.cli verify-poc path/to/project --format json
+python3 -m argvguard.cli scan path/to/project --format sarif --output argv-guard.sarif --reachable-only --check-prompts
+python3 -m argvguard.cli audit-surface path/to/project --format markdown
 python3 -m argvguard.cli verify-fix tests/fixtures/verifyfix/before tests/fixtures/verifyfix/after
 python3 -m argvguard.cli verify-schema path/to/before path/to/after
-python3 -m argvguard.cli proxy --mode block --check-prompts -- python3 path/to/mcp_server.py
+python3 -m argvguard.cli proxy --mode block --check-prompts --trifecta-guard -- python3 path/to/mcp_server.py
+python3 -m argvguard.cli proxy --http --listen 127.0.0.1:8080 --upstream http://127.0.0.1:3000 --policy argv-guard-policy.yaml
 python3 -m argvguard.cli rules
 ```
 
-See [docs/rules.md](docs/rules.md) for the complete SARIF rule catalog, [benchmarks/mcp-security-benchmark-2026.md](benchmarks/mcp-security-benchmark-2026.md) for the 155-server public MCP security benchmark, [docs/research-report-2026.md](docs/research-report-2026.md) for the technical research report, and [CHANGELOG.md](CHANGELOG.md) for release notes.
+See [docs/rules.md](docs/rules.md) for the complete SARIF rule catalog, [docs/ide-integrations.md](docs/ide-integrations.md) for VS Code / JetBrains / GitLab SAST profiles, [docs/security-index/index.html](docs/security-index/index.html) for the 200+ server Public MCP Security Index, [benchmarks/mcp-security-benchmark-2026.md](benchmarks/mcp-security-benchmark-2026.md) for the public MCP security benchmark, and [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 The web console runs on localhost. Use **Scan** for a local source tree and **Verify fix** to compare two revisions. The CLI and console share the analysis pipeline.
 
@@ -54,7 +54,7 @@ The web console runs on localhost. Use **Scan** for a local source tree and **Ve
 Run `argv-guard` in CI with the composite action in [action.yml](action.yml). It scans Python, TypeScript/JavaScript, and Go MCP repositories, uploads SARIF 2.1.0 alerts to GitHub Code Scanning, checks tool descriptions (`check-prompts`), and supports `mode: verify-fix` and `mode: verify-schema` on Pull Requests.
 
 ```yaml
-- uses: vldvr/argv-guard-mcp@v1.5.0
+- uses: vldvr/argv-guard-mcp@v3.0.0
   with:
     mode: scan
     path: .
@@ -72,7 +72,7 @@ For local pre-commit checks, add [.pre-commit-hooks.yaml](.pre-commit-hooks.yaml
 ```yaml
 repos:
   - repo: https://github.com/vldvr/argv-guard-mcp
-    rev: v1.5.0
+    rev: v3.0.0
     hooks:
       - id: argv-guard
       - id: argv-guard-prompts

@@ -36,6 +36,8 @@ _PY_EXT = {".py"}
 _TS_EXT = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
 _GO_EXT = {".go"}
 _RS_EXT = {".rs"}
+_CS_EXT = {".cs"}
+_JVM_EXT = {".java", ".kt"}
 _JSON_EXT = {".json"}
 _SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".tox", "dist", "build", "vendor", "target"}
 _TEST_DIRS = {"tests", "test", "__tests__"}
@@ -619,6 +621,60 @@ def extract_rust_schemas(path: Path) -> dict[str, ToolSchema]:
     return out
 
 
+def extract_csharp_schemas(path: Path) -> dict[str, ToolSchema]:
+    from . import csharp_backend
+
+    tool_fns, _enums = csharp_backend.extract_csharp_schemas_meta(path)
+    out: dict[str, ToolSchema] = {}
+    file_str = str(path)
+    for fn in tool_fns:
+        params: dict[str, ParamSchema] = {}
+        for pm in fn.param_meta:
+            params[pm.name] = ParamSchema(
+                name=pm.name,
+                type=pm.cs_type,
+                description=pm.description,
+                enum=list(pm.enum_values) if pm.enum_values else None,
+                required=pm.required,
+            )
+        out[fn.tool_name] = ToolSchema(
+            name=fn.tool_name,
+            description=fn.description,
+            params=params,
+            annotations=dict(fn.annotations),
+            source_file=file_str,
+            line=fn.line,
+        )
+    return out
+
+
+def extract_java_schemas(path: Path) -> dict[str, ToolSchema]:
+    from . import java_backend
+
+    tool_fns, _enums = java_backend.extract_java_schemas_meta(path)
+    out: dict[str, ToolSchema] = {}
+    file_str = str(path)
+    for fn in tool_fns:
+        params: dict[str, ParamSchema] = {}
+        for pm in fn.param_meta:
+            params[pm.name] = ParamSchema(
+                name=pm.name,
+                type=pm.jvm_type,
+                description=pm.description,
+                enum=list(pm.enum_values) if pm.enum_values else None,
+                required=pm.required,
+            )
+        out[fn.tool_name] = ToolSchema(
+            name=fn.tool_name,
+            description=fn.description,
+            params=params,
+            annotations=dict(fn.annotations),
+            source_file=file_str,
+            line=fn.line,
+        )
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Path Loader (Single File, JSON Snapshot, or Source Tree)
 # ---------------------------------------------------------------------------
@@ -634,6 +690,10 @@ def _is_test_file(rel: Path) -> bool:
         return stem.endswith("_test")
     if rel.suffix in _RS_EXT:
         return stem.endswith("_test") or stem.endswith("_tests")
+    if rel.suffix in _CS_EXT:
+        return stem.endswith("Tests") or stem.endswith("Test")
+    if rel.suffix in _JVM_EXT:
+        return stem.endswith("Test") or stem.endswith("Tests") or stem.endswith("Spec")
     return False
 
 
@@ -646,7 +706,7 @@ def load_schemas(target: Path, include_tests: bool = False) -> dict[str, ToolSch
 
     combined: dict[str, ToolSchema] = {}
     for p in sorted(target.rglob("*")):
-        if not p.is_file() or p.suffix.lower() not in (_PY_EXT | _TS_EXT | _GO_EXT | _RS_EXT):
+        if not p.is_file() or p.suffix.lower() not in (_PY_EXT | _TS_EXT | _GO_EXT | _RS_EXT | _CS_EXT | _JVM_EXT):
             continue
         rel = p.relative_to(target)
         if any(part in _SKIP_DIRS for part in rel.parts[:-1]):
@@ -662,6 +722,16 @@ def _extract_source_file(path: Path) -> dict[str, ToolSchema]:
     if ext in _RS_EXT:
         try:
             return extract_rust_schemas(path)
+        except OSError:
+            return {}
+    if ext in _CS_EXT:
+        try:
+            return extract_csharp_schemas(path)
+        except OSError:
+            return {}
+    if ext in _JVM_EXT:
+        try:
+            return extract_java_schemas(path)
         except OSError:
             return {}
     try:

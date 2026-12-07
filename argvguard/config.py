@@ -578,15 +578,17 @@ _LANG_EXTS: dict[str, tuple[str, ...]] = {
     "typescript": (".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"),
     "go": (".go",),
     "rust": (".rs",),
+    "csharp": (".cs",),
+    "java": (".java", ".kt"),
 }
 _INIT_SKIP_DIRS: frozenset[str] = frozenset({
     ".git", ".venv", "venv", "node_modules", "__pycache__", ".tox",
-    "dist", "build", "vendor", "_vendor", "target",
+    "dist", "build", "vendor", "_vendor", "target", "bin", "obj",
 })
 
 
 def detect_repo_languages(root: Path) -> list[str]:
-    """Detect which supported languages (python, typescript, go, rust) exist in `root`."""
+    """Detect which supported languages (python, typescript, go, rust, csharp, java) exist in `root`."""
     found: set[str] = set()
     if root.is_dir():
         for p in root.rglob("*"):

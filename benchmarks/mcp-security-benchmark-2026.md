@@ -1,9 +1,9 @@
 # Public MCP Security Benchmark (2026)
 
 **Date:** 2026-12-07  
-**Analyzer:** `argv-guard` v2.0.0 (Python + TypeScript/JavaScript + Go + Rust · 12 CWE classes · `--reachable-only --check-prompts`)  
-**Corpus Manifest:** `155` public MCP servers in [corpus.jsonl](corpus.jsonl)  
-**Live Scan Snapshot:** `73` locally cached repositories (`14,845` source files, `26` parse errors, `319.29s` cold wall-clock / `21.51ms` per file)
+**Analyzer:** `argv-guard` v3.0.0 (Python + TypeScript/JavaScript + Go + Rust · 12 CWE classes · `--reachable-only --check-prompts`)  
+**Corpus Manifest:** `205` public MCP servers in [corpus.jsonl](corpus.jsonl)  
+**Live Scan Snapshot:** `73` locally cached repositories (`15,781` source files, `0` parse errors, `303.87s` cold wall-clock / `19.26ms` per file)
 
 ---
 
@@ -11,11 +11,14 @@
 
 | Language | Servers in Manifest | Share |
 | --- | ---: | ---: |
-| `go` | `28` | `18.1%` |
-| `python` | `51` | `32.9%` |
-| `rust` | `14` | `9.0%` |
-| `typescript` | `62` | `40.0%` |
-| **Total** | **`155`** | **`100.0%`** |
+| `csharp` | `18` | `8.8%` |
+| `go` | `32` | `15.6%` |
+| `java` | `14` | `6.8%` |
+| `kotlin` | `6` | `2.9%` |
+| `python` | `55` | `26.8%` |
+| `rust` | `14` | `6.8%` |
+| `typescript` | `66` | `32.2%` |
+| **Total** | **`205`** | **`100.0%`** |
 
 ---
 
@@ -25,25 +28,26 @@
 
 | Language | Repos Scanned | Source Files | Reachable Findings |
 | --- | ---: | ---: | ---: |
-| `go` | `16` | `1,869` | `59` |
-| `python` | `23` | `3,381` | `190` |
-| `typescript` | `34` | `9,595` | `59` |
-| **Total** | **`73`** | **`14,845`** | **`308`** |
+| `go` | `16` | `1,864` | `34` |
+| `python` | `23` | `3,528` | `123` |
+| `typescript` | `34` | `10,389` | `52` |
+| **Total** | **`73`** | **`15,781`** | **`209`** |
 
 ### By Threat Class (CWE)
 
 | Threat Class | Reachable Findings | Share |
 | --- | ---: | ---: |
-| `CWE-346` | `132` | `42.9%` |
-| `CWE-22` | `66` | `21.4%` |
-| `CWE-88` | `57` | `18.5%` |
-| `CWE-306` | `22` | `7.1%` |
-| `CWE-918` | `12` | `3.9%` |
-| `CWE-942` | `8` | `2.6%` |
-| `CWE-78` | `5` | `1.6%` |
-| `CWE-74` | `4` | `1.3%` |
-| `CWE-209` | `1` | `0.3%` |
-| `CWE-943` | `1` | `0.3%` |
+| `CWE-22` | `66` | `31.6%` |
+| `CWE-88` | `57` | `27.3%` |
+| `CWE-346` | `41` | `19.6%` |
+| `CWE-918` | `17` | `8.1%` |
+| `CWE-306` | `11` | `5.3%` |
+| `CWE-942` | `8` | `3.8%` |
+| `CWE-78` | `5` | `2.4%` |
+| `CWE-209` | `1` | `0.5%` |
+| `CWE-74` | `1` | `0.5%` |
+| `CWE-89` | `1` | `0.5%` |
+| `CWE-943` | `1` | `0.5%` |
 
 ---
 
@@ -55,7 +59,7 @@
 | `v1.1.0` | Python, TS/JS, Go | 6 | `105` | Python normalized allowlist guards (`awslabs/mcp`), Go interprocedural helper taint filtering |
 | `v1.2.0` | Python, TS/JS, Go | 11 (+`CWE-306/346/942/89/943`) | `105` | Tier-1 22-repo audit (4,315 files, 0 parse errors), SSRF v2 redirect bypass, 4 FP fixes |
 | `v1.5.0` | Python, TS/JS, Go | 12 (+`CWE-74`) | `105` | Tool Poisoning (`--check-prompts`), Rug-Pull schema diff (`verify-schema`), experimental stdio Runtime Guard (`proxy`) |
-| `v2.0` | Python, TS/JS, Go, **Rust** | 12 | `155` | Zero-dependency Rust backend (`rmcp`/`#[tool]`), official `pre-commit` hooks, Marketplace-ready Action, 155-server benchmark |
+| `v2.0` | Python, TS/JS, Go, **Rust** | 12 | `205` | Zero-dependency Rust backend (`rmcp`/`#[tool]`), official `pre-commit` hooks, Marketplace-ready Action, 155-server benchmark |
 
 ---
 
@@ -77,26 +81,26 @@
 
 | Repository | Language | Files | Reachable | CWE Breakdown | Time |
 | --- | --- | ---: | ---: | --- | ---: |
-| `fastmcp-bcf4012488` | `python` | `544` | `36` | `CWE-22`: 4, `CWE-306`: 2, `CWE-346`: 29, `CWE-918`: 1 | `16.967s` |
-| `project-creator-mcp-c81118b43f` | `python` | `33` | `30` | `CWE-22`: 25, `CWE-306`: 1, `CWE-346`: 1, `CWE-74`: 1, `CWE-78`: 1, `CWE-918`: 1 | `0.674s` |
-| `mcp-agent-b3cf014237` | `python` | `479` | `26` | `CWE-306`: 2, `CWE-346`: 24 | `11.566s` |
-| `mcp-git-2f659dcf61` | `python` | `172` | `24` | `CWE-22`: 6, `CWE-88`: 18 | `3.4s` |
-| `kubectl-mcp-server-d79845234e` | `python` | `70` | `22` | `CWE-88`: 22 | `4.084s` |
-| `go-mark3labs-mcp-go` | `go` | `130` | `17` | `CWE-209`: 1, `CWE-306`: 5, `CWE-346`: 10, `CWE-942`: 1 | `0.368s` |
-| `ha-mcp-05452849d0` | `python` | `1064` | `17` | `CWE-22`: 2, `CWE-306`: 6, `CWE-346`: 9 | `53.799s` |
-| `typescript-sdk-d5feb8ba05` | `typescript` | `444` | `17` | `CWE-306`: 1, `CWE-346`: 13, `CWE-918`: 1, `CWE-942`: 2 | `1.726s` |
-| `tier1` | `typescript` | `4315` | `14` | `CWE-22`: 3, `CWE-346`: 5, `CWE-918`: 6 | `73.384s` |
-| `python-sdk-9ca8eb6b03` | `python` | `590` | `13` | `CWE-346`: 9, `CWE-942`: 4 | `6.715s` |
-| `go-mcp-go-sdk` | `go` | `94` | `12` | `CWE-306`: 2, `CWE-346`: 10 | `0.359s` |
-| `go-mark3labs-mcp-filesystem-server` | `go` | `20` | `11` | `CWE-22`: 11 | `0.016s` |
-| `mcp-server-kubernetes-18b17d1246` | `typescript` | `48` | `9` | `CWE-22`: 2, `CWE-88`: 7 | `0.51s` |
-| `mcp-kubernetes-server-4b517507b5` | `python` | `15` | `7` | `CWE-22`: 4, `CWE-88`: 3 | `0.682s` |
-| `servers-0adb9dc1c7` | `typescript` | `135` | `6` | `CWE-22`: 4, `CWE-346`: 2 | `2.105s` |
-| `go-grafana-mcp-loki` | `go` | `4` | `5` | `CWE-346`: 2, `CWE-918`: 3 | `0.012s` |
-| `mcp-terraform-assistant-1f6dc7c164` | `python` | `1` | `5` | `CWE-88`: 5 | `0.028s` |
-| `go-weibaohui-kom` | `go` | `147` | `4` | `CWE-346`: 4 | `0.091s` |
-| `docker-mcp-530f61a803` | `python` | `46` | `3` | `CWE-22`: 1, `CWE-74`: 2 | `3.796s` |
-| `n8n-mcp-9a83f30df3` | `typescript` | `350` | `3` | `CWE-306`: 1, `CWE-346`: 2 | `2.236s` |
+| `project-creator-mcp-c81118b43f` | `python` | `33` | `29` | `CWE-22`: 25, `CWE-306`: 1, `CWE-346`: 1, `CWE-78`: 1, `CWE-918`: 1 | `0.631s` |
+| `mcp-git-2f659dcf61` | `python` | `172` | `24` | `CWE-22`: 6, `CWE-88`: 18 | `3.099s` |
+| `kubectl-mcp-server-d79845234e` | `python` | `68` | `22` | `CWE-88`: 22 | `3.594s` |
+| `tier1` | `typescript` | `5136` | `15` | `CWE-22`: 3, `CWE-346`: 5, `CWE-89`: 1, `CWE-918`: 6 | `72.575s` |
+| `fastmcp-bcf4012488` | `python` | `543` | `11` | `CWE-22`: 4, `CWE-306`: 1, `CWE-346`: 5, `CWE-918`: 1 | `17.2s` |
+| `go-mark3labs-mcp-filesystem-server` | `go` | `20` | `11` | `CWE-22`: 11 | `0.024s` |
+| `ha-mcp-05452849d0` | `python` | `602` | `9` | `CWE-22`: 2, `CWE-306`: 6, `CWE-346`: 1 | `36.009s` |
+| `mcp-server-kubernetes-18b17d1246` | `typescript` | `48` | `9` | `CWE-22`: 2, `CWE-88`: 7 | `0.462s` |
+| `mcp-kubernetes-server-4b517507b5` | `python` | `15` | `7` | `CWE-22`: 4, `CWE-88`: 3 | `0.648s` |
+| `python-sdk-9ca8eb6b03` | `python` | `590` | `7` | `CWE-346`: 3, `CWE-942`: 4 | `6.617s` |
+| `servers-0adb9dc1c7` | `typescript` | `135` | `7` | `CWE-22`: 4, `CWE-346`: 2, `CWE-918`: 1 | `2.142s` |
+| `typescript-sdk-d5feb8ba05` | `typescript` | `443` | `6` | `CWE-346`: 3, `CWE-918`: 1, `CWE-942`: 2 | `2.082s` |
+| `go-grafana-mcp-loki` | `go` | `4` | `5` | `CWE-346`: 2, `CWE-918`: 3 | `0.018s` |
+| `mcp-terraform-assistant-1f6dc7c164` | `python` | `1` | `5` | `CWE-88`: 5 | `0.025s` |
+| `go-weibaohui-kom` | `go` | `147` | `4` | `CWE-346`: 4 | `0.163s` |
+| `go-mark3labs-mcp-go` | `go` | `127` | `3` | `CWE-209`: 1, `CWE-918`: 1, `CWE-942`: 1 | `0.511s` |
+| `n8n-mcp-9a83f30df3` | `typescript` | `350` | `3` | `CWE-306`: 1, `CWE-346`: 2 | `2.317s` |
+| `terminal_server-7c2c929ef4` | `python` | `4` | `3` | `CWE-346`: 1, `CWE-78`: 2 | `0.014s` |
+| `ffmpeg-mcp-693752b3c8` | `python` | `6` | `2` | `CWE-22`: 2 | `0.104s` |
+| `go-centralmind-gateway` | `go` | `102` | `2` | `CWE-346`: 1, `CWE-942`: 1 | `0.339s` |
 
 ---
 

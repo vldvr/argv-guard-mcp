@@ -30,7 +30,7 @@ from argvguard import cli  # noqa: E402
 CORPUS_PATH = ROOT / "benchmarks" / "corpus.jsonl"
 FIXTURES_DIR = ROOT / "tests" / "fixtures"
 
-_VALID_LANGUAGES = {"python", "typescript", "javascript", "go", "rust"}
+_VALID_LANGUAGES = {"python", "typescript", "javascript", "go", "rust", "csharp", "java", "kotlin"}
 
 # Labeled multi-CWE benchmark cases:
 #   fixture -> {"expected": {tool_name: cwe}, "quiet": set[tool_name]}
@@ -122,6 +122,45 @@ LABELED_SUITES: dict[str, dict] = {
             "rs_safe_path",
             "rs_safe_ssrf",
             "rs_safe_sql",
+        },
+    },
+    "regression_v3_csharp.cs": {
+        "expected": {
+            "cs_vuln_arg_inj": "CWE-88",
+            "cs_vuln_shell": "CWE-78",
+            "cs_vuln_path": "CWE-22",
+            "cs_vuln_ssrf": "CWE-918",
+            "cs_vuln_sql": "CWE-89",
+        },
+        "quiet": {
+            "cs_safe_arg_inj",
+            "cs_safe_path",
+            "cs_safe_ssrf",
+            "cs_safe_sql",
+        },
+    },
+    "regression_v3_java.java": {
+        "expected": {
+            "java_vuln_arg_inj": "CWE-88",
+            "java_vuln_shell": "CWE-78",
+            "java_vuln_path": "CWE-22",
+            "java_vuln_ssrf": "CWE-918",
+            "java_vuln_sql": "CWE-89",
+        },
+        "quiet": {
+            "java_safe_arg_inj",
+            "java_safe_path",
+            "java_safe_ssrf",
+            "java_safe_sql",
+        },
+    },
+    "regression_v3_kotlin.kt": {
+        "expected": {
+            "kt_vuln_arg_inj": "CWE-88",
+            "kt_vuln_path": "CWE-22",
+        },
+        "quiet": {
+            "kt_safe_arg_inj",
         },
     },
 }

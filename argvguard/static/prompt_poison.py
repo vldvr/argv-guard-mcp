@@ -730,6 +730,64 @@ def extract_rust_tool_metadata(path: Path) -> list[ToolMetadataItem]:
     return items
 
 
+def extract_csharp_tool_metadata(path: Path) -> list[ToolMetadataItem]:
+    from . import csharp_backend
+
+    tool_fns, _enums = csharp_backend.extract_csharp_schemas_meta(path)
+    items: list[ToolMetadataItem] = []
+    file_str = str(path)
+    for fn in tool_fns:
+        if fn.description:
+            items.append(ToolMetadataItem(
+                tool_name=fn.tool_name,
+                field_name="description",
+                text=fn.description,
+                file=file_str,
+                line=fn.line,
+                sink_kind="[McpServerTool]",
+            ))
+        for pm in fn.param_meta:
+            if pm.description:
+                items.append(ToolMetadataItem(
+                    tool_name=fn.tool_name,
+                    field_name=f"param:{pm.name}",
+                    text=pm.description,
+                    file=file_str,
+                    line=fn.line,
+                    sink_kind="[Description]",
+                ))
+    return items
+
+
+def extract_java_tool_metadata(path: Path) -> list[ToolMetadataItem]:
+    from . import java_backend
+
+    tool_fns, _enums = java_backend.extract_java_schemas_meta(path)
+    items: list[ToolMetadataItem] = []
+    file_str = str(path)
+    for fn in tool_fns:
+        if fn.description:
+            items.append(ToolMetadataItem(
+                tool_name=fn.tool_name,
+                field_name="description",
+                text=fn.description,
+                file=file_str,
+                line=fn.line,
+                sink_kind="@Tool",
+            ))
+        for pm in fn.param_meta:
+            if pm.description:
+                items.append(ToolMetadataItem(
+                    tool_name=fn.tool_name,
+                    field_name=f"param:{pm.name}",
+                    text=pm.description,
+                    file=file_str,
+                    line=fn.line,
+                    sink_kind="@ToolParam",
+                ))
+    return items
+
+
 # ---------------------------------------------------------------------------
 # Public Entry Point
 # ---------------------------------------------------------------------------
@@ -737,14 +795,28 @@ _PY_EXT = {".py"}
 _TS_EXT = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
 _GO_EXT = {".go"}
 _RS_EXT = {".rs"}
+_CS_EXT = {".cs"}
+_JVM_EXT = {".java", ".kt"}
 
 
 def scan_file_prompts(path: Path) -> list[Candidate]:
-    """Scan a single Python, TS/JS, Go, or Rust file for MCP Tool Poisoning (CWE-74)."""
+    """Scan a single Python, TS/JS, Go, Rust, C#, or Java/Kotlin file for MCP Tool Poisoning (CWE-74)."""
     ext = path.suffix.lower()
     if ext in _RS_EXT:
         try:
             items = extract_rust_tool_metadata(path)
+        except OSError:
+            return []
+        return _analyze_items(items)
+    if ext in _CS_EXT:
+        try:
+            items = extract_csharp_tool_metadata(path)
+        except OSError:
+            return []
+        return _analyze_items(items)
+    if ext in _JVM_EXT:
+        try:
+            items = extract_java_tool_metadata(path)
         except OSError:
             return []
         return _analyze_items(items)

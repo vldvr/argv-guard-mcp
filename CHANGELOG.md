@@ -5,6 +5,26 @@ All notable changes to `argv-guard` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-07
+
+Enterprise multi-language coverage (6 languages), Production Runtime Guard proxy v2, Lethal Trifecta attack-surface auditing, and the Public MCP Security Index (GitHub Pages).
+
+### Added
+- **5th & 6th Languages — C# / .NET & Java / Kotlin (`argvguard/static/csharp_backend.py`, `argvguard/static/java_backend.py`):**
+  - Zero-dependency Python analyzers for `.cs` (`ModelContextProtocol` C# SDK `[McpServerTool]`, `[McpServerToolType]`, `[Description]`, `Process.Start`/`ProcessStartInfo`, `File.*`, `HttpClient`, `SqlCommand`/`FromSqlRaw`, Kestrel/ASP.NET transport) and `.java`/`.kt` (`Spring AI` `@Tool`/`@McpTool`/`@ToolParam`, `ProcessBuilder`/`Runtime.exec`, `Files.*`/Kotlin `File`, `RestTemplate`/`WebClient`/`HttpRequest`, JDBC/`JdbcTemplate`, `@CrossOrigin`).
+  - Full pipeline integration across all 12 CWE classes, cross-file reachability, `--check-prompts` (`CWE-74`), `verify-schema`, `verify-fix`, `audit-surface`, SQL Guard Analyzer v2, `argv-guard init`, `.pre-commit-hooks.yaml`, and SARIF 2.1.0.
+- **Public MCP Security Index (GitHub Pages):**
+  - Expanded `benchmarks/corpus.jsonl` to `205` public MCP servers across all 6 languages (`python`, `typescript`, `go`, `rust`, `csharp`, `java`, `kotlin`).
+  - Added static site generator (`argvguard/report/security_index.py`, `scripts/build_security_index.py`) outputting `docs/security-index/index.html` and `docs/security-index/data.json` with deterministic Security Grades (`A`–`F`), Blast Radius, CWE filters, and reproducible local CLI verification commands.
+  - Added scheduled monthly GitHub Pages workflow (`.github/workflows/security-index.yml`).
+- **IDE & CI Integrations (`docs/ide-integrations.md`):**
+  - Ready-to-use SARIF 2.1.0 profiles for VS Code SARIF Viewer, JetBrains Qodana, and GitLab SAST.
+- **v2.1–v2.5 Platform Capabilities Included in `v3.0.0`:**
+  - **Precision Engineering & Project Config (`.argv-guard.yml`, `argv-guard init`):** SDK/example scope separation (`>3.2×` CWE-346 noise reduction), zero parse failures across 14k+ files, and documented suppressions with mandatory `reason` + optional `expires`.
+  - **Lethal Trifecta & Server Blast Radius (`argv-guard audit-surface`):** per-tool 3-axis classification, Blast Radius Grade (`A`–`F`), `readOnlyHint` mismatch checks, and Mermaid attack-chain export.
+  - **Inter-file Depth & 30-Binary CLI KB:** Rust crate-level and Go module-level cross-file reachability, unified 6-language SQL Guard Analyzer v2 (`CWE-89`), and expanded 30-binary CLI options KB.
+  - **Production Runtime Guard Proxy v2 (`argv-guard proxy`):** Streamable HTTP/SSE reverse proxy (`--http`) with `Origin`/`Host` allowlisting and constant-time Bearer auth, Policy-as-Code (`--policy`), runtime SHA-256 schema pinning (`--schema-lock`), session-level Lethal Trifecta guard (`--trifecta-guard`), and JSONL + OpenTelemetry audit logs.
+
 ## [2.0.0] - 2026-12-07
 
 Ecosystem, 4th language (Rust), developer workflow integrations, and public 155-server MCP Security Benchmark.
