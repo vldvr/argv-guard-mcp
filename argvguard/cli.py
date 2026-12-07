@@ -11,6 +11,7 @@ from .dynamic import DynamicConfig, verify_findings, verify_report_dict
 from .report import console
 from .report import json_report
 from .report import sarif_report
+from .runtime import ProxyConfig, run_stdio_proxy
 from .static import cache as scan_cache
 from .static import detect
 from .static import go_backend
@@ -631,6 +632,22 @@ def cmd_verify_schema(args) -> int:
     return 0
 
 
+def cmd_proxy(args) -> int:
+    cmd = list(getattr(args, "command", None) or [])
+    if cmd and cmd[0] == "--":
+        cmd = cmd[1:]
+    if not cmd:
+        print("argv-guard proxy: target command required (e.g. argv-guard proxy -- python server.py)", file=sys.stderr)
+        return 2
+    cfg = ProxyConfig(
+        mode=getattr(args, "mode", "block") or "block",
+        audit_log=Path(args.audit_log) if getattr(args, "audit_log", None) else None,
+        check_prompts=bool(getattr(args, "check_prompts", False)),
+        extra_binaries=list(getattr(args, "binary", None) or []),
+    )
+    return run_stdio_proxy(cmd, config=cfg)
+
+
 def cmd_ui(args) -> int:
     # imported lazily so the web package (which imports this module) never forms
     # an import cycle at CLI load time.
@@ -748,6 +765,21 @@ def main(argv=None) -> int:
     vs.add_argument("--include-tests", action="store_true",
                     help="include test directories and test files when scanning source directories")
     vs.set_defaults(func=cmd_verify_schema)
+
+    px = sub.add_parser(
+        "proxy",
+        help="experimental runtime stdio JSON-RPC guard/audit proxy wrapping any MCP server")
+    px.add_argument("--mode", choices=("block", "audit"), default="block",
+                    help="block dangerous tool calls before execution (default) or audit-only")
+    px.add_argument("--audit-log", default=None,
+                    help="optional JSONL file path to append runtime guard decisions")
+    px.add_argument("--check-prompts", action="store_true",
+                    help="also inspect server tools/list responses for live tool poisoning (CWE-74)")
+    px.add_argument("--binary", action="append", default=None,
+                    help="hint KB binary name(s) wrapped by this server for short-flag inspection (repeatable)")
+    px.add_argument("command", nargs=argparse.REMAINDER,
+                    help="target MCP server command to wrap (e.g. -- python mcp_server.py)")
+    px.set_defaults(func=cmd_proxy)
 
     rl = sub.add_parser(
         "rules", help="list all canonical SARIF rules with CWE, severity, and documentation links")
