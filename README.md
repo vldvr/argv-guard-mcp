@@ -97,7 +97,7 @@ The web console runs on localhost. Use **Scan** for a local source tree and **Ve
 Run `argv-guard` in CI with the composite action in [action.yml](action.yml). It scans Python, TypeScript/JavaScript, and Go MCP repositories, uploads SARIF 2.1.0 alerts to GitHub Code Scanning, checks tool descriptions (`check-prompts`), and supports `mode: verify-fix` and `mode: verify-schema` on Pull Requests.
 
 ```yaml
-- uses: vldvr/argv-guard-mcp@v3.0.0
+- uses: vldvr/argv-guard-mcp@v4.1.0
   with:
     mode: scan
     path: .
@@ -115,7 +115,7 @@ For local pre-commit checks, add [.pre-commit-hooks.yaml](.pre-commit-hooks.yaml
 ```yaml
 repos:
   - repo: https://github.com/vldvr/argv-guard-mcp
-    rev: v3.0.0
+    rev: v4.1.0
     hooks:
       - id: argv-guard
       - id: argv-guard-prompts
@@ -151,6 +151,12 @@ python3 scripts/build_demo.py
 ```
 
 The test workflow checks Python 3.10 and 3.12. A separate packaging job installs the wheel into a clean environment and exercises both language backends.
+
+## Free 30-Minute MCP Perimeter Review (Engineering Teams 20+)
+
+Running Cursor, Claude Code, VS Code, or internal MCP servers across a 20+ engineer team? I offer a **free, hands-on 30-minute MCP perimeter review** (`audit-workspace` walkthrough + Lethal Trifecta & runtime hardening plan — 100% local on your side, no source code or secrets shared).
+
+**[Book via email → hello@wkiseven.me](mailto:hello@wkiseven.me?subject=Free%2030-min%20MCP%20Perimeter%20Review)**
 
 ## License
 

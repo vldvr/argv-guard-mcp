@@ -3,8 +3,8 @@ class ArgvGuard < Formula
 
   desc "Multi-language SAST, Lethal Trifecta auditor, OAuth 2.1 checker, and runtime firewall for MCP servers"
   homepage "https://github.com/vldvr/argv-guard-mcp"
-  url "https://files.pythonhosted.org/packages/d7/76/b85f12c0613706f3b5a70d7814dc386953f726b0175ea209543738f216a4/argv_guard-4.0.0.tar.gz"
-  sha256 "f1ad1035fc22a136516e14c0485be137fd11d9fe276b177eb6fd0af0f72abf21"
+  url "https://files.pythonhosted.org/packages/b2/78/e10c220246e7f08912ccbb1faaefa1b80739099d078707d5756f3d315146/argv_guard-4.1.0.tar.gz"
+  sha256 "137f5b969046aae5592c83c6992409521d85a7949d9b1459c3dba193acc88262"
   license "MIT"
 
   depends_on "python@3.12"
@@ -14,6 +14,6 @@ class ArgvGuard < Formula
   end
 
   test do
-    assert_match "4.0.0", shell_output("#{bin}/argv-guard --version")
+    assert_match "4.1.0", shell_output("#{bin}/argv-guard --version")
   end
 end
