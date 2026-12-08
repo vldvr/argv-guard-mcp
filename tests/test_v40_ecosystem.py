@@ -74,6 +74,7 @@ def test_security_index_v2_outputs_history_badges_and_verified_fixes(tmp_path: P
     assert (out_dir / "badges" / "grade-A.svg").is_file()
     assert (out_dir / "badges" / "demo" / "clean-mcp.svg").is_file()
     assert len(payload["history"]) == 1
+    assert payload["history"][0]["grade_ab_pct"] == 100.0
     assert payload["verified_fixes_count"] >= 3
     assert "Verified Fixes" in (out_dir / "verified-fixes.html").read_text(encoding="utf-8")
 

@@ -388,11 +388,19 @@ def scan_file_primitives(path: Path) -> list[Candidate]:
         if _is_comment_line(src, m.start()):
             continue
         line = _line_of(src, m.start())
-        # Inspect surrounding context (12 lines before, 15 lines after)
-        start_ctx = max(0, src.rfind("\n", 0, max(0, m.start() - 600)))
-        end_ctx = min(len(src), m.end() + 700)
+        # Inspect surrounding context bounded to the enclosing function/handler
+        raw_start = max(0, src.rfind("\n", 0, max(0, m.start() - 600)))
+        pre_slice = src[raw_start : m.start()]
+        fn_starts = list(
+            re.finditer(r"(?m)^[ \t]*(?:async\s+def|def|async\s+function|function|func|fn)\b", pre_slice)
+        )
+        start_ctx = raw_start + fn_starts[-1].start() if fn_starts else raw_start
+        raw_end = min(len(src), m.end() + 700)
+        post_slice = src[m.end() : raw_end]
+        next_fn = re.search(r"(?m)^(?:@\w|async\s+def\b|def\b|async\s+function\b|function\b|func\b|fn\b)", post_slice)
+        end_ctx = m.end() + next_fn.start() if next_fn else raw_end
         ctx_block = src[start_ctx:end_ctx]
-        call_block = src[m.start() : min(len(src), m.end() + 400)]
+        call_block = src[m.start() : min(end_ctx, m.end() + 400)]
         handler_name = _infer_enclosing_handler_name(src[start_ctx : m.start()], "mcp_sampling")
 
         is_elicit = "elicit" in m.group(0).lower()

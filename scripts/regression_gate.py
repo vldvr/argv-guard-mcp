@@ -267,13 +267,67 @@ LABELED_SUITES: dict[str, dict] = {
         "expected": {},
         "quiet": set(),
     },
+    "regression_v41_field_py.py": {
+        "expected": {
+            "py_field_git_clone_opt": "CWE-88",
+            "py_field_path_read": "CWE-22",
+            "py_field_resource_env": "CWE-200",
+            "py_field_sampling_untrusted": "CWE-74",
+            "py_field_elicit_external": "CWE-74",
+            "py_field_sql_interp": "CWE-89",
+        },
+        "quiet": {
+            "py_field_elicit_static_prompt",
+            "py_field_path_confined",
+            "py_field_git_eoo",
+            "py_field_resource_allowlist",
+            "py_field_sampling_static",
+            "py_field_sql_readonly",
+        },
+    },
+    "regression_v41_field_ts.ts": {
+        "expected": {
+            "ts_field_git_exec": "CWE-88",
+            "ts_field_curl_opt": "CWE-88",
+            "ts_field_res_traversal": "CWE-22",
+            "ts_field_ssrf_fetch": "CWE-918",
+            "ts_field_prompt_secret": "CWE-74",
+        },
+        "quiet": {
+            "ts_field_git_eoo",
+            "ts_field_curl_guarded",
+            "ts_field_res_confined",
+            "ts_field_ssrf_allowlist",
+            "ts_field_prompt_clean",
+        },
+    },
+    "regression_v41_oauth_field_py.py": {
+        "expected_cwes": {"CWE-863", "CWE-287", "CWE-306"},
+        "expected": {},
+        "quiet": set(),
+    },
+    "regression_v41_oauth_field_safe.py": {
+        "quiet_cwes": {"CWE-863", "CWE-287", "CWE-306"},
+        "expected": {},
+        "quiet": set(),
+    },
+    "regression_v41_oauth_go_vuln.go": {
+        "expected_cwes": {"CWE-863", "CWE-287"},
+        "expected": {},
+        "quiet": set(),
+    },
+    "regression_v41_oauth_go_safe.go": {
+        "quiet_cwes": {"CWE-863", "CWE-287"},
+        "expected": {},
+        "quiet": set(),
+    },
 }
 
 
 def check_corpus(
     corpus_path: Path = CORPUS_PATH,
     *,
-    min_entries: int = 150,
+    min_entries: int = 250,
     min_go_entries: int = 15,
     min_rust_entries: int = 10,
 ) -> dict:

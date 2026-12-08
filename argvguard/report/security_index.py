@@ -712,8 +712,8 @@ def _update_history(out_dir: Path, payload: dict[str, Any]) -> list[dict[str, An
             snapshots = []
 
     s = payload.get("summary") or {}
-    cwe_counts = s.get("cwe_counts") or {}
-    grades = s.get("grade_counts") or {}
+    cwe_counts = s.get("by_cwe") or s.get("cwe_counts") or {}
+    grades = s.get("by_grade") or s.get("grade_counts") or {}
     scanned = max(1, int(s.get("total_scanned") or 0))
     grade_ab = int(grades.get("A", 0)) + int(grades.get("B", 0))
     month = str(payload.get("generated_at") or date.today().isoformat())[:7]

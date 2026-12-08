@@ -34,7 +34,7 @@ _MCP_OR_OAUTH_CTX_RE = re.compile(
 # 1. Token Passthrough
 _INCOMING_AUTH_HEADER_RE = re.compile(
     r"""(?x)
-    (?P<var>[A-Za-z_][A-Za-z0-9_]*)\s*[:=]\s*(?:await\s+)?
+    (?P<var>[A-Za-z_][A-Za-z0-9_]*)\s*(?::=|:|=)\s*(?:await\s+)?
     (?:
         (?:req|request|ctx|r)\.(?:headers|Header)\.(?:get|Get)\s*\(\s*["']authorization["']
       | (?:req|request)\.headers\s*\[\s*["']authorization["']\s*\]
@@ -81,8 +81,8 @@ _AUD_CHECK_RE = re.compile(
 _WEAK_PKCE_RE = re.compile(
     r"""(?x)
     (?:
-        ["']?code_challenge_method(?:s_supported)?["']?\s*[:=]\s*[\[\s]*["']plain["']
-      | ["']?(?:require_pkce|enable_pkce|use_pkce|usePkce|requirePkce|RequirePkce|pkce)["']?\s*[:=]\s*(?:False|false)
+        ["']?code_challenge_method(?:s_supported)?["']?\s*(?::=|:|=)\s*[\[\s]*["']plain["']
+      | ["']?(?:require_pkce|enable_pkce|use_pkce|usePkce|requirePkce|RequirePkce|pkce)["']?\s*(?::=|:|=)\s*(?:False|false)
     )
     """
 )
@@ -159,18 +159,84 @@ _FAST_OAUTH_TOKENS = (
 )
 
 
+def _mask_comments(src: str, suffix: str = "") -> str:
+    """Replace comments and Python triple-quoted docstrings with spaces in O(N), preserving line numbers."""
+    # 1. Strip line comments (# for Python, // for C-family) without touching URLs like https://
+    out_lines: list[str] = []
+    in_py_doc: Optional[str] = None
+    in_block_comment = False
+    is_py = suffix == ".py"
+
+    for line in src.splitlines(keepends=True):
+        nl = "\n" if line.endswith("\n") else ""
+        body = line[:-1] if nl else line
+        stripped = body.lstrip()
+
+        if in_py_doc:
+            end_idx = body.find(in_py_doc)
+            if end_idx != -1:
+                after = body[end_idx + 3 :]
+                out_lines.append(" " * (end_idx + 3) + after + nl)
+                in_py_doc = None
+            else:
+                out_lines.append(" " * len(body) + nl)
+            continue
+
+        if in_block_comment:
+            end_idx = body.find("*/")
+            if end_idx != -1:
+                after = body[end_idx + 2 :]
+                out_lines.append(" " * (end_idx + 2) + after + nl)
+                in_block_comment = False
+            else:
+                out_lines.append(" " * len(body) + nl)
+            continue
+
+        if is_py:
+            if stripped.startswith("#"):
+                out_lines.append(" " * len(body) + nl)
+                continue
+            if stripped.startswith('"""') or stripped.startswith("'''"):
+                delim = stripped[:3]
+                start_idx = body.find(delim)
+                end_idx = body.find(delim, start_idx + 3)
+                if end_idx != -1:
+                    out_lines.append(" " * len(body) + nl)
+                else:
+                    out_lines.append(" " * len(body) + nl)
+                    in_py_doc = delim
+                continue
+        else:
+            if stripped.startswith("//"):
+                out_lines.append(" " * len(body) + nl)
+                continue
+            if stripped.startswith("/*"):
+                end_idx = body.find("*/", body.find("/*") + 2)
+                if end_idx != -1:
+                    out_lines.append(" " * len(body) + nl)
+                else:
+                    out_lines.append(" " * len(body) + nl)
+                    in_block_comment = True
+                continue
+
+        out_lines.append(line)
+
+    return "".join(out_lines)
+
+
 def scan_file_oauth(path: Path) -> list[Candidate]:
     """Scan one source file for MCP Authorization / OAuth 2.1 specification violations."""
     try:
         if path.stat().st_size > _MAX_FILE_BYTES:
             return []
-        src = path.read_text(encoding="utf-8", errors="replace")
+        raw_src = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return []
-    if not src.strip() or not any(tok in src for tok in _FAST_OAUTH_TOKENS):
+    if not raw_src.strip() or not any(tok in raw_src for tok in _FAST_OAUTH_TOKENS):
         return []
-    if not _MCP_OR_OAUTH_CTX_RE.search(src):
+    if not _MCP_OR_OAUTH_CTX_RE.search(raw_src):
         return []
+    src = _mask_comments(raw_src, path.suffix.lower())
 
     file_str = str(path)
     cands: list[Candidate] = []
@@ -200,7 +266,7 @@ def scan_file_oauth(path: Path) -> list[Candidate]:
             after = src[m.end() : min(len(src), m.end() + 900)]
             if not _UPSTREAM_HTTP_RE.search(after):
                 continue
-            fwd_re = re.compile(rf"""["']Authorization["']\s*[:=]\s*(?:f?["'][^"']*\{{{re.escape(var)}\}}|[^,\n}}]*\b{re.escape(var)}\b)""", re.IGNORECASE)
+            fwd_re = re.compile(rf"""["']Authorization["']\s*(?:[:=]|,\s*)\s*(?:f?["'][^"']*\{{{re.escape(var)}\}}|[^,\n}})]*\b{re.escape(var)}\b)""", re.IGNORECASE)
             fm = fwd_re.search(after)
             if fm:
                 line = _line_of(src, m.end() + fm.start())
