@@ -97,15 +97,21 @@ The web console runs on localhost. Use **Scan** for a local source tree and **Ve
 Run `argv-guard` in CI with the composite action in [action.yml](action.yml). It scans Python, TypeScript/JavaScript, and Go MCP repositories, uploads SARIF 2.1.0 alerts to GitHub Code Scanning, checks tool descriptions (`check-prompts`), and supports `mode: verify-fix` and `mode: verify-schema` on Pull Requests.
 
 ```yaml
-- uses: vldvr/argv-guard-mcp@v4.1.0
-  with:
-    mode: scan
-    path: .
-    format: sarif
-    upload-sarif: "true"
-    reachable-only: "true"
-    check-prompts: "true"
-    strict: "true"
+permissions:
+  contents: read
+  security-events: write # required only when upload-sarif: "true"
+
+steps:
+  - uses: actions/checkout@v4
+  - uses: vldvr/argv-guard-mcp@v4.1.1
+    with:
+      mode: scan
+      path: .
+      format: sarif
+      upload-sarif: "true"
+      reachable-only: "true"
+      check-prompts: "true"
+      strict: "true"
 ```
 
 See [docs/github-action.md](docs/github-action.md) for full workflow examples (`scan`, `verify-fix`, and `verify-schema`) and input options.
@@ -115,7 +121,7 @@ For local pre-commit checks, add [.pre-commit-hooks.yaml](.pre-commit-hooks.yaml
 ```yaml
 repos:
   - repo: https://github.com/vldvr/argv-guard-mcp
-    rev: v4.1.0
+    rev: v4.1.1
     hooks:
       - id: argv-guard
       - id: argv-guard-prompts

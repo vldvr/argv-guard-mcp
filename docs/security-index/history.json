@@ -1,14 +1,14 @@
 [
   {
     "month": "2026-12",
-    "version": "4.1.0",
-    "total_cataloged": 195,
-    "total_scanned": 195,
-    "files_analyzed": 66597,
-    "reachable_findings": 511,
-    "grade_ab_pct": 74.9,
-    "cwe_88": 57,
-    "cwe_346": 76,
-    "cwe_22": 109
+    "version": "4.1.1",
+    "total_cataloged": 245,
+    "total_scanned": 245,
+    "files_analyzed": 71742,
+    "reachable_findings": 682,
+    "grade_ab_pct": 74.7,
+    "cwe_88": 58,
+    "cwe_346": 84,
+    "cwe_22": 248
   }
 ]

@@ -1,86 +1,88 @@
 {
-  "generated_at": "2026-12-08",
-  "argv_guard_version": "4.0.1",
+  "generated_at": "2026-12-09",
+  "argv_guard_version": "4.1.0",
   "corpus": {
-    "total_servers": 195,
+    "total_servers": 245,
     "by_language": {
-      "csharp": 7,
-      "go": 27,
-      "java": 8,
-      "kotlin": 3,
-      "python": 63,
+      "csharp": 8,
+      "go": 30,
+      "java": 10,
+      "kotlin": 4,
+      "python": 86,
       "rust": 16,
-      "typescript": 71
+      "typescript": 91
     },
     "by_category": {
+      "browser": 4,
       "cloud": 11,
       "control": 17,
-      "database": 27,
-      "devtools": 43,
+      "database": 29,
+      "devtools": 60,
       "docker": 5,
       "filesystem": 3,
+      "finance": 4,
       "git": 5,
       "http": 8,
       "iac": 4,
       "kubernetes": 10,
       "media": 4,
       "observability": 10,
-      "saas": 17,
-      "search": 4,
-      "security": 12,
+      "saas": 26,
+      "search": 10,
+      "security": 19,
       "shell": 9,
-      "ssh": 6
+      "ssh": 7
     }
   },
   "scanned": {
-    "repositories": 195,
+    "repositories": 245,
     "unscanned_ids": [],
-    "files_analyzed": 66597,
+    "files_analyzed": 71742,
     "parse_failures": 0,
-    "reachable_findings": 511,
-    "elapsed_sec": 1490.71,
-    "ms_per_file": 21.43,
+    "reachable_findings": 682,
+    "elapsed_sec": 1605.53,
+    "ms_per_file": 22.38,
     "check_prompts": true,
     "by_cwe": {
-      "CWE-918": 169,
-      "CWE-22": 109,
-      "CWE-346": 76,
-      "CWE-88": 57,
+      "CWE-22": 248,
+      "CWE-918": 182,
+      "CWE-346": 84,
+      "CWE-88": 58,
       "CWE-287": 37,
-      "CWE-306": 21,
-      "CWE-942": 17,
+      "CWE-306": 25,
+      "CWE-942": 20,
       "CWE-74": 7,
       "CWE-78": 7,
-      "CWE-89": 6,
+      "CWE-89": 7,
       "CWE-200": 3,
-      "CWE-209": 1,
+      "CWE-209": 3,
       "CWE-943": 1
     },
     "by_language": {
       "csharp": {
-        "repos": 7,
-        "files": 10007,
-        "reachable_findings": 14
+        "repos": 8,
+        "files": 10544,
+        "reachable_findings": 16
       },
       "go": {
-        "repos": 27,
-        "files": 3771,
-        "reachable_findings": 88
+        "repos": 30,
+        "files": 4396,
+        "reachable_findings": 92
       },
       "java": {
-        "repos": 8,
-        "files": 5162,
-        "reachable_findings": 6
+        "repos": 10,
+        "files": 5769,
+        "reachable_findings": 16
       },
       "kotlin": {
-        "repos": 3,
-        "files": 1461,
+        "repos": 4,
+        "files": 1488,
         "reachable_findings": 2
       },
       "python": {
-        "repos": 63,
-        "files": 21034,
-        "reachable_findings": 232
+        "repos": 86,
+        "files": 22766,
+        "reachable_findings": 372
       },
       "rust": {
         "repos": 16,
@@ -88,9 +90,9 @@
         "reachable_findings": 13
       },
       "typescript": {
-        "repos": 71,
-        "files": 12723,
-        "reachable_findings": 156
+        "repos": 91,
+        "files": 14340,
+        "reachable_findings": 171
       }
     }
   },
@@ -111,6 +113,23 @@
     },
     {
       "id": "undisclosed-mcp-02",
+      "language": "python",
+      "category": "devtools",
+      "files_analyzed": 309,
+      "parse_failures": 0,
+      "reachable_findings": 94,
+      "cwe_counts": {
+        "CWE-22": 89,
+        "CWE-306": 1,
+        "CWE-346": 1,
+        "CWE-88": 1,
+        "CWE-918": 2
+      },
+      "elapsed_sec": 22.05,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-03",
       "language": "go",
       "category": "cloud",
       "files_analyzed": 48,
@@ -123,7 +142,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-03",
+      "id": "undisclosed-mcp-04",
       "language": "python",
       "category": "iac",
       "files_analyzed": 33,
@@ -140,7 +159,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-04",
+      "id": "undisclosed-mcp-05",
       "language": "python",
       "category": "git",
       "files_analyzed": 172,
@@ -154,7 +173,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-05",
+      "id": "undisclosed-mcp-06",
       "language": "python",
       "category": "kubernetes",
       "files_analyzed": 68,
@@ -167,7 +186,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-06",
+      "id": "undisclosed-mcp-07",
       "language": "python",
       "category": "http",
       "files_analyzed": 642,
@@ -183,7 +202,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-07",
+      "id": "undisclosed-mcp-08",
       "language": "python",
       "category": "devtools",
       "files_analyzed": 544,
@@ -201,7 +220,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-08",
+      "id": "undisclosed-mcp-09",
       "language": "python",
       "category": "devtools",
       "files_analyzed": 543,
@@ -219,7 +238,34 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-09",
+      "id": "undisclosed-mcp-10",
+      "language": "python",
+      "category": "search",
+      "files_analyzed": 195,
+      "parse_failures": 0,
+      "reachable_findings": 13,
+      "cwe_counts": {
+        "CWE-22": 9,
+        "CWE-918": 4
+      },
+      "elapsed_sec": 10.455,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-11",
+      "language": "python",
+      "category": "saas",
+      "files_analyzed": 130,
+      "parse_failures": 0,
+      "reachable_findings": 12,
+      "cwe_counts": {
+        "CWE-22": 12
+      },
+      "elapsed_sec": 8.385,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-12",
       "language": "python",
       "category": "cloud",
       "files_analyzed": 1236,
@@ -235,7 +281,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-10",
+      "id": "undisclosed-mcp-13",
       "language": "python",
       "category": "http",
       "files_analyzed": 7246,
@@ -249,7 +295,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-11",
+      "id": "undisclosed-mcp-14",
       "language": "go",
       "category": "filesystem",
       "files_analyzed": 20,
@@ -262,7 +308,20 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-12",
+      "id": "undisclosed-mcp-15",
+      "language": "java",
+      "category": "security",
+      "files_analyzed": 256,
+      "parse_failures": 0,
+      "reachable_findings": 10,
+      "cwe_counts": {
+        "CWE-22": 10
+      },
+      "elapsed_sec": 7.086,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-16",
       "language": "csharp",
       "category": "control",
       "files_analyzed": 460,
@@ -277,7 +336,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-13",
+      "id": "undisclosed-mcp-17",
       "language": "typescript",
       "category": "kubernetes",
       "files_analyzed": 48,
@@ -291,7 +350,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-14",
+      "id": "undisclosed-mcp-18",
       "language": "python",
       "category": "devtools",
       "files_analyzed": 602,
@@ -306,7 +365,20 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-15",
+      "id": "undisclosed-mcp-19",
+      "language": "typescript",
+      "category": "devtools",
+      "files_analyzed": 24,
+      "parse_failures": 0,
+      "reachable_findings": 8,
+      "cwe_counts": {
+        "CWE-22": 8
+      },
+      "elapsed_sec": 0.932,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-20",
       "language": "python",
       "category": "devtools",
       "files_analyzed": 1444,
@@ -321,7 +393,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-16",
+      "id": "undisclosed-mcp-21",
       "language": "python",
       "category": "control",
       "files_analyzed": 590,
@@ -336,7 +408,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-17",
+      "id": "undisclosed-mcp-22",
       "language": "typescript",
       "category": "security",
       "files_analyzed": 174,
@@ -351,7 +423,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-18",
+      "id": "undisclosed-mcp-23",
       "language": "python",
       "category": "kubernetes",
       "files_analyzed": 15,
@@ -365,7 +437,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-19",
+      "id": "undisclosed-mcp-24",
       "language": "python",
       "category": "security",
       "files_analyzed": 44,
@@ -379,7 +451,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-20",
+      "id": "undisclosed-mcp-25",
       "language": "typescript",
       "category": "control",
       "files_analyzed": 443,
@@ -394,7 +466,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-21",
+      "id": "undisclosed-mcp-26",
       "language": "rust",
       "category": "shell",
       "files_analyzed": 1590,
@@ -409,7 +481,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-22",
+      "id": "undisclosed-mcp-27",
       "language": "rust",
       "category": "devtools",
       "files_analyzed": 19,
@@ -422,7 +494,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-23",
+      "id": "undisclosed-mcp-28",
       "language": "python",
       "category": "saas",
       "files_analyzed": 95,
@@ -438,7 +510,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-24",
+      "id": "undisclosed-mcp-29",
       "language": "go",
       "category": "observability",
       "files_analyzed": 4,
@@ -452,7 +524,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-25",
+      "id": "undisclosed-mcp-30",
       "language": "python",
       "category": "iac",
       "files_analyzed": 1,
@@ -465,7 +537,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-26",
+      "id": "undisclosed-mcp-31",
       "language": "python",
       "category": "database",
       "files_analyzed": 32,
@@ -478,7 +550,21 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-27",
+      "id": "undisclosed-mcp-32",
+      "language": "python",
+      "category": "finance",
+      "files_analyzed": 16,
+      "parse_failures": 0,
+      "reachable_findings": 4,
+      "cwe_counts": {
+        "CWE-346": 1,
+        "CWE-918": 3
+      },
+      "elapsed_sec": 0.724,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-33",
       "language": "python",
       "category": "kubernetes",
       "files_analyzed": 984,
@@ -492,7 +578,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-28",
+      "id": "undisclosed-mcp-34",
       "language": "go",
       "category": "kubernetes",
       "files_analyzed": 147,
@@ -505,7 +591,89 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-29",
+      "id": "undisclosed-mcp-35",
+      "language": "typescript",
+      "category": "devtools",
+      "files_analyzed": 44,
+      "parse_failures": 0,
+      "reachable_findings": 3,
+      "cwe_counts": {
+        "CWE-346": 2,
+        "CWE-942": 1
+      },
+      "elapsed_sec": 0.409,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-36",
+      "language": "go",
+      "category": "devtools",
+      "files_analyzed": 65,
+      "parse_failures": 0,
+      "reachable_findings": 3,
+      "cwe_counts": {
+        "CWE-22": 3
+      },
+      "elapsed_sec": 0.548,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-37",
+      "language": "typescript",
+      "category": "saas",
+      "files_analyzed": 26,
+      "parse_failures": 0,
+      "reachable_findings": 3,
+      "cwe_counts": {
+        "CWE-22": 3
+      },
+      "elapsed_sec": 0.456,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-38",
+      "language": "python",
+      "category": "devtools",
+      "files_analyzed": 177,
+      "parse_failures": 0,
+      "reachable_findings": 3,
+      "cwe_counts": {
+        "CWE-22": 1,
+        "CWE-918": 2
+      },
+      "elapsed_sec": 11.161,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-39",
+      "language": "python",
+      "category": "security",
+      "files_analyzed": 41,
+      "parse_failures": 0,
+      "reachable_findings": 3,
+      "cwe_counts": {
+        "CWE-209": 2,
+        "CWE-22": 1
+      },
+      "elapsed_sec": 3.75,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-40",
+      "language": "python",
+      "category": "security",
+      "files_analyzed": 37,
+      "parse_failures": 0,
+      "reachable_findings": 3,
+      "cwe_counts": {
+        "CWE-346": 1,
+        "CWE-918": 2
+      },
+      "elapsed_sec": 1.398,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-41",
       "language": "csharp",
       "category": "observability",
       "files_analyzed": 4601,
@@ -519,7 +687,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-30",
+      "id": "undisclosed-mcp-42",
       "language": "python",
       "category": "saas",
       "files_analyzed": 41,
@@ -533,7 +701,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-31",
+      "id": "undisclosed-mcp-43",
       "language": "typescript",
       "category": "devtools",
       "files_analyzed": 350,
@@ -547,7 +715,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-32",
+      "id": "undisclosed-mcp-44",
       "language": "java",
       "category": "database",
       "files_analyzed": 19,
@@ -560,7 +728,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-33",
+      "id": "undisclosed-mcp-45",
       "language": "typescript",
       "category": "control",
       "files_analyzed": 54,
@@ -574,7 +742,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-34",
+      "id": "undisclosed-mcp-46",
       "language": "go",
       "category": "control",
       "files_analyzed": 122,
@@ -589,7 +757,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-35",
+      "id": "undisclosed-mcp-47",
       "language": "typescript",
       "category": "control",
       "files_analyzed": 13,
@@ -602,7 +770,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-36",
+      "id": "undisclosed-mcp-48",
       "language": "typescript",
       "category": "cloud",
       "files_analyzed": 90,
@@ -617,7 +785,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-37",
+      "id": "undisclosed-mcp-49",
       "language": "java",
       "category": "devtools",
       "files_analyzed": 155,
@@ -630,7 +798,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-38",
+      "id": "undisclosed-mcp-50",
       "language": "python",
       "category": "shell",
       "files_analyzed": 4,
@@ -644,7 +812,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-39",
+      "id": "undisclosed-mcp-51",
       "language": "go",
       "category": "security",
       "files_analyzed": 1276,
@@ -658,7 +826,48 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-40",
+      "id": "undisclosed-mcp-52",
+      "language": "python",
+      "category": "database",
+      "files_analyzed": 3,
+      "parse_failures": 0,
+      "reachable_findings": 2,
+      "cwe_counts": {
+        "CWE-306": 1,
+        "CWE-89": 1
+      },
+      "elapsed_sec": 0.131,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-53",
+      "language": "python",
+      "category": "browser",
+      "files_analyzed": 6,
+      "parse_failures": 0,
+      "reachable_findings": 2,
+      "cwe_counts": {
+        "CWE-306": 1,
+        "CWE-346": 1
+      },
+      "elapsed_sec": 0.116,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-54",
+      "language": "csharp",
+      "category": "saas",
+      "files_analyzed": 537,
+      "parse_failures": 0,
+      "reachable_findings": 2,
+      "cwe_counts": {
+        "CWE-22": 2
+      },
+      "elapsed_sec": 4.892,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-55",
       "language": "go",
       "category": "kubernetes",
       "files_analyzed": 14,
@@ -671,7 +880,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-41",
+      "id": "undisclosed-mcp-56",
       "language": "typescript",
       "category": "kubernetes",
       "files_analyzed": 14,
@@ -684,7 +893,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-42",
+      "id": "undisclosed-mcp-57",
       "language": "go",
       "category": "database",
       "files_analyzed": 102,
@@ -698,7 +907,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-43",
+      "id": "undisclosed-mcp-58",
       "language": "typescript",
       "category": "devtools",
       "files_analyzed": 93,
@@ -712,7 +921,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-44",
+      "id": "undisclosed-mcp-59",
       "language": "go",
       "category": "devtools",
       "files_analyzed": 192,
@@ -726,7 +935,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-45",
+      "id": "undisclosed-mcp-60",
       "language": "typescript",
       "category": "saas",
       "files_analyzed": 6,
@@ -739,7 +948,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-46",
+      "id": "undisclosed-mcp-61",
       "language": "go",
       "category": "observability",
       "files_analyzed": 261,
@@ -752,7 +961,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-47",
+      "id": "undisclosed-mcp-62",
       "language": "go",
       "category": "iac",
       "files_analyzed": 200,
@@ -766,7 +975,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-48",
+      "id": "undisclosed-mcp-63",
       "language": "go",
       "category": "saas",
       "files_analyzed": 27,
@@ -779,7 +988,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-49",
+      "id": "undisclosed-mcp-64",
       "language": "python",
       "category": "devtools",
       "files_analyzed": 479,
@@ -793,7 +1002,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-50",
+      "id": "undisclosed-mcp-65",
       "language": "rust",
       "category": "control",
       "files_analyzed": 130,
@@ -806,7 +1015,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-51",
+      "id": "undisclosed-mcp-66",
       "language": "python",
       "category": "devtools",
       "files_analyzed": 1088,
@@ -820,7 +1029,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-52",
+      "id": "undisclosed-mcp-67",
       "language": "python",
       "category": "database",
       "files_analyzed": 2,
@@ -833,7 +1042,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-53",
+      "id": "undisclosed-mcp-68",
       "language": "python",
       "category": "devtools",
       "files_analyzed": 572,
@@ -847,7 +1056,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-54",
+      "id": "undisclosed-mcp-69",
       "language": "typescript",
       "category": "devtools",
       "files_analyzed": 23,
@@ -860,7 +1069,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-55",
+      "id": "undisclosed-mcp-70",
       "language": "go",
       "category": "cloud",
       "files_analyzed": 107,
@@ -874,7 +1083,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-56",
+      "id": "undisclosed-mcp-71",
       "language": "python",
       "category": "security",
       "files_analyzed": 12,
@@ -887,7 +1096,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-57",
+      "id": "undisclosed-mcp-72",
       "language": "go",
       "category": "security",
       "files_analyzed": 21,
@@ -900,7 +1109,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-58",
+      "id": "undisclosed-mcp-73",
       "language": "go",
       "category": "observability",
       "files_analyzed": 72,
@@ -913,7 +1122,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-59",
+      "id": "undisclosed-mcp-74",
       "language": "python",
       "category": "media",
       "files_analyzed": 6,
@@ -926,7 +1135,59 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-60",
+      "id": "undisclosed-mcp-75",
+      "language": "python",
+      "category": "finance",
+      "files_analyzed": 102,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-942": 1
+      },
+      "elapsed_sec": 0.738,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-76",
+      "language": "go",
+      "category": "saas",
+      "files_analyzed": 18,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-22": 1
+      },
+      "elapsed_sec": 0.318,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-77",
+      "language": "python",
+      "category": "search",
+      "files_analyzed": 2,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-942": 1
+      },
+      "elapsed_sec": 0.303,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-78",
+      "language": "typescript",
+      "category": "saas",
+      "files_analyzed": 70,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-306": 1
+      },
+      "elapsed_sec": 1.518,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-79",
       "language": "typescript",
       "category": "http",
       "files_analyzed": 2,
@@ -939,7 +1200,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-61",
+      "id": "undisclosed-mcp-80",
       "language": "python",
       "category": "devtools",
       "files_analyzed": 21,
@@ -952,7 +1213,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-62",
+      "id": "undisclosed-mcp-81",
       "language": "typescript",
       "category": "security",
       "files_analyzed": 55,
@@ -965,7 +1226,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-63",
+      "id": "undisclosed-mcp-82",
       "language": "typescript",
       "category": "database",
       "files_analyzed": 13,
@@ -978,7 +1239,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-64",
+      "id": "undisclosed-mcp-83",
       "language": "typescript",
       "category": "devtools",
       "files_analyzed": 24,
@@ -991,7 +1252,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-65",
+      "id": "undisclosed-mcp-84",
       "language": "go",
       "category": "devtools",
       "files_analyzed": 67,
@@ -1004,7 +1265,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-66",
+      "id": "undisclosed-mcp-85",
       "language": "typescript",
       "category": "ssh",
       "files_analyzed": 174,
@@ -1017,7 +1278,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-67",
+      "id": "undisclosed-mcp-86",
       "language": "typescript",
       "category": "cloud",
       "files_analyzed": 217,
@@ -1030,7 +1291,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-68",
+      "id": "undisclosed-mcp-87",
       "language": "typescript",
       "category": "database",
       "files_analyzed": 42,
@@ -1043,7 +1304,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-69",
+      "id": "undisclosed-mcp-88",
       "language": "go",
       "category": "kubernetes",
       "files_analyzed": 292,
@@ -1056,7 +1317,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-70",
+      "id": "undisclosed-mcp-89",
       "language": "typescript",
       "category": "git",
       "files_analyzed": 162,
@@ -1069,7 +1330,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-71",
+      "id": "undisclosed-mcp-90",
       "language": "python",
       "category": "database",
       "files_analyzed": 162,
@@ -1082,7 +1343,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-72",
+      "id": "undisclosed-mcp-91",
       "language": "typescript",
       "category": "devtools",
       "files_analyzed": 50,
@@ -1095,7 +1356,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-73",
+      "id": "undisclosed-mcp-92",
       "language": "typescript",
       "category": "devtools",
       "files_analyzed": 277,
@@ -1108,7 +1369,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-74",
+      "id": "undisclosed-mcp-93",
       "language": "kotlin",
       "category": "devtools",
       "files_analyzed": 1,
@@ -1121,7 +1382,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-75",
+      "id": "undisclosed-mcp-94",
       "language": "kotlin",
       "category": "devtools",
       "files_analyzed": 1311,
@@ -1134,7 +1395,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-76",
+      "id": "undisclosed-mcp-95",
       "language": "python",
       "category": "docker",
       "files_analyzed": 46,
@@ -1147,7 +1408,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-77",
+      "id": "undisclosed-mcp-96",
       "language": "go",
       "category": "security",
       "files_analyzed": 29,
@@ -1160,7 +1421,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-78",
+      "id": "undisclosed-mcp-97",
       "language": "python",
       "category": "git",
       "files_analyzed": 4,
@@ -1173,7 +1434,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-79",
+      "id": "undisclosed-mcp-98",
       "language": "typescript",
       "category": "database",
       "files_analyzed": 385,
@@ -1186,7 +1447,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-80",
+      "id": "undisclosed-mcp-99",
       "language": "python",
       "category": "database",
       "files_analyzed": 11,
@@ -1199,7 +1460,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-81",
+      "id": "undisclosed-mcp-100",
       "language": "python",
       "category": "shell",
       "files_analyzed": 2,
@@ -1212,7 +1473,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-82",
+      "id": "undisclosed-mcp-101",
       "language": "python",
       "category": "shell",
       "files_analyzed": 530,
@@ -1225,7 +1486,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-83",
+      "id": "undisclosed-mcp-102",
       "language": "csharp",
       "category": "devtools",
       "files_analyzed": 2765,
@@ -1238,7 +1499,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-84",
+      "id": "undisclosed-mcp-103",
       "language": "python",
       "category": "database",
       "files_analyzed": 15,
@@ -1251,7 +1512,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-85",
+      "id": "undisclosed-mcp-104",
       "language": "python",
       "category": "shell",
       "files_analyzed": 3,
@@ -1264,7 +1525,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-86",
+      "id": "undisclosed-mcp-105",
       "language": "typescript",
       "category": "search",
       "files_analyzed": 11,
@@ -1277,7 +1538,7 @@
       "redacted": true
     },
     {
-      "id": "undisclosed-mcp-87",
+      "id": "undisclosed-mcp-106",
       "language": "typescript",
       "category": "shell",
       "files_analyzed": 164,
@@ -1290,6 +1551,42 @@
       "redacted": true
     },
     {
+      "id": "undisclosed-mcp-107",
+      "language": "python",
+      "category": "security",
+      "files_analyzed": 1,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-346": 1
+      },
+      "elapsed_sec": 0.278,
+      "redacted": true
+    },
+    {
+      "id": "undisclosed-mcp-108",
+      "language": "python",
+      "category": "security",
+      "files_analyzed": 14,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-346": 1
+      },
+      "elapsed_sec": 0.223,
+      "redacted": true
+    },
+    {
+      "id": "agentdeskai-browser-tools-mcp",
+      "language": "typescript",
+      "category": "browser",
+      "files_analyzed": 50,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.207
+    },
+    {
       "id": "aiondadotcom-mcp-ssh",
       "language": "typescript",
       "category": "ssh",
@@ -1298,6 +1595,16 @@
       "reachable_findings": 0,
       "cwe_counts": {},
       "elapsed_sec": 0.269
+    },
+    {
+      "id": "alexander-zuev-supabase-mcp-server",
+      "language": "python",
+      "category": "database",
+      "files_analyzed": 35,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.534
     },
     {
       "id": "alexei-led-k8s-mcp-server",
@@ -1320,6 +1627,16 @@
       "elapsed_sec": 0.335
     },
     {
+      "id": "alpacahq-alpaca-mcp-server",
+      "language": "python",
+      "category": "finance",
+      "files_analyzed": 10,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.193
+    },
+    {
       "id": "anthropic-claude-code-mcp",
       "language": "typescript",
       "category": "devtools",
@@ -1328,6 +1645,26 @@
       "reachable_findings": 0,
       "cwe_counts": {},
       "elapsed_sec": 1.898
+    },
+    {
+      "id": "apify-apify-mcp-server",
+      "language": "typescript",
+      "category": "browser",
+      "files_analyzed": 194,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.733
+    },
+    {
+      "id": "arabold-docs-mcp-server",
+      "language": "typescript",
+      "category": "search",
+      "files_analyzed": 253,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.541
     },
     {
       "id": "arxiv-mcp-server",
@@ -1380,6 +1717,56 @@
       "elapsed_sec": 1.212
     },
     {
+      "id": "beehiveinnovations-pal-mcp-server",
+      "language": "python",
+      "category": "devtools",
+      "files_analyzed": 105,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 3.361
+    },
+    {
+      "id": "brave-brave-search-mcp-server",
+      "language": "typescript",
+      "category": "search",
+      "files_analyzed": 50,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.592
+    },
+    {
+      "id": "browsermcp-mcp",
+      "language": "typescript",
+      "category": "browser",
+      "files_analyzed": 95,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.744
+    },
+    {
+      "id": "caiovicentino-polymarket-mcp-server",
+      "language": "python",
+      "category": "devtools",
+      "files_analyzed": 32,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.787
+    },
+    {
+      "id": "chatmcp-mcp-server-chatsum",
+      "language": "typescript",
+      "category": "saas",
+      "files_analyzed": 11,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.329
+    },
+    {
       "id": "chroma-mcp",
       "language": "python",
       "category": "database",
@@ -1408,6 +1795,16 @@
       "reachable_findings": 0,
       "cwe_counts": {},
       "elapsed_sec": 0.087
+    },
+    {
+      "id": "classfang-ssh-mcp-server",
+      "language": "typescript",
+      "category": "ssh",
+      "files_analyzed": 24,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.673
     },
     {
       "id": "clickhouse-mcp-clickhouse",
@@ -1450,6 +1847,16 @@
       "elapsed_sec": 0.807
     },
     {
+      "id": "cyanheads-obsidian-mcp-server",
+      "language": "typescript",
+      "category": "search",
+      "files_analyzed": 57,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.188
+    },
+    {
       "id": "cyprianfusi-mcp-server-postgres",
       "language": "python",
       "category": "database",
@@ -1468,6 +1875,36 @@
       "reachable_findings": 0,
       "cwe_counts": {},
       "elapsed_sec": 0.064
+    },
+    {
+      "id": "danielgallen-mcp-server",
+      "language": "kotlin",
+      "category": "security",
+      "files_analyzed": 27,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.141
+    },
+    {
+      "id": "datalayer-jupyter-mcp-server",
+      "language": "python",
+      "category": "devtools",
+      "files_analyzed": 95,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 2.904
+    },
+    {
+      "id": "daxianlee-cocos-mcp-server",
+      "language": "typescript",
+      "category": "devtools",
+      "files_analyzed": 25,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.264
     },
     {
       "id": "deusdata-codebase-memory-mcp",
@@ -1570,6 +2007,16 @@
       "elapsed_sec": 0.657
     },
     {
+      "id": "financial-datasets-mcp-server",
+      "language": "python",
+      "category": "finance",
+      "files_analyzed": 1,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.033
+    },
+    {
       "id": "fireproof-mcp-rs",
       "language": "rust",
       "category": "http",
@@ -1600,6 +2047,16 @@
       "elapsed_sec": 0.242
     },
     {
+      "id": "getsentry-mobilebuildmcp",
+      "language": "typescript",
+      "category": "devtools",
+      "files_analyzed": 397,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 2.246
+    },
+    {
       "id": "getsentry-sentry-mcp",
       "language": "typescript",
       "category": "observability",
@@ -1618,6 +2075,16 @@
       "reachable_findings": 0,
       "cwe_counts": {},
       "elapsed_sec": 0.169
+    },
+    {
+      "id": "haris-musa-excel-mcp-server",
+      "language": "python",
+      "category": "saas",
+      "files_analyzed": 267,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 8.287
     },
     {
       "id": "hashicorp-vault-mcp-server",
@@ -1690,6 +2157,16 @@
       "elapsed_sec": 0.751
     },
     {
+      "id": "janwilmake-openapi-mcp-server",
+      "language": "typescript",
+      "category": "devtools",
+      "files_analyzed": 1,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.382
+    },
+    {
       "id": "java-sdk-mcp",
       "language": "java",
       "category": "control",
@@ -1700,6 +2177,16 @@
       "elapsed_sec": 2.962
     },
     {
+      "id": "jerry-ai-dev-modular-rag-mcp-server",
+      "language": "python",
+      "category": "search",
+      "files_analyzed": 123,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 2.661
+    },
+    {
       "id": "jiwonchang-mcp-ssh",
       "language": "typescript",
       "category": "ssh",
@@ -1708,6 +2195,16 @@
       "reachable_findings": 0,
       "cwe_counts": {},
       "elapsed_sec": 0.371
+    },
+    {
+      "id": "jpisnice-shadcn-ui-mcp-server",
+      "language": "typescript",
+      "category": "devtools",
+      "files_analyzed": 49,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.904
     },
     {
       "id": "kajisho5-ffmpeg-skill",
@@ -1770,6 +2267,26 @@
       "elapsed_sec": 8.632
     },
     {
+      "id": "leonardsellem-n8n-mcp-server",
+      "language": "typescript",
+      "category": "saas",
+      "files_analyzed": 36,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.485
+    },
+    {
+      "id": "lgazo-drawio-mcp-server",
+      "language": "typescript",
+      "category": "devtools",
+      "files_analyzed": 146,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.023
+    },
+    {
       "id": "linear-mcp-server",
       "language": "typescript",
       "category": "saas",
@@ -1798,6 +2315,16 @@
       "reachable_findings": 0,
       "cwe_counts": {},
       "elapsed_sec": 0.3
+    },
+    {
+      "id": "matlab-matlab-mcp-server",
+      "language": "go",
+      "category": "devtools",
+      "files_analyzed": 542,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.877
     },
     {
       "id": "mcollina-mcp-ripgrep",
@@ -1918,6 +2445,16 @@
       "reachable_findings": 0,
       "cwe_counts": {},
       "elapsed_sec": 0.24
+    },
+    {
+      "id": "minhalvp-android-mcp-server",
+      "language": "python",
+      "category": "devtools",
+      "files_analyzed": 4,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.119
     },
     {
       "id": "mksglu-context-mode",
@@ -2160,6 +2697,16 @@
       "elapsed_sec": 0.107
     },
     {
+      "id": "sonarsource-sonarqube-mcp-server",
+      "language": "java",
+      "category": "security",
+      "files_analyzed": 351,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.146
+    },
+    {
       "id": "sooperset-mcp-atlassian",
       "language": "python",
       "category": "saas",
@@ -2210,6 +2757,16 @@
       "elapsed_sec": 0.211
     },
     {
+      "id": "suekou-mcp-notion-server",
+      "language": "typescript",
+      "category": "saas",
+      "files_analyzed": 46,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.714
+    },
+    {
       "id": "supabase-mcp",
       "language": "typescript",
       "category": "database",
@@ -2228,6 +2785,16 @@
       "reachable_findings": 0,
       "cwe_counts": {},
       "elapsed_sec": 0.0
+    },
+    {
+      "id": "tadata-org-fastapi-mcp",
+      "language": "python",
+      "category": "devtools",
+      "files_analyzed": 27,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.382
     },
     {
       "id": "tavily-ai-tavily-mcp",
@@ -2358,6 +2925,16 @@
       "reachable_findings": 0,
       "cwe_counts": {},
       "elapsed_sec": 0.003
+    },
+    {
+      "id": "yuniko-software-minecraft-mcp-server",
+      "language": "typescript",
+      "category": "devtools",
+      "files_analyzed": 19,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.495
     },
     {
       "id": "zed-context-server",

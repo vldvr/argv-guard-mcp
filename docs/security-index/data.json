@@ -1,48 +1,68 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-08",
-  "argv_guard_version": "4.1.0",
+  "generated_at": "2026-12-09",
+  "argv_guard_version": "4.1.1",
   "summary": {
-    "total_cataloged": 195,
-    "total_entries": 195,
-    "total_scanned": 195,
-    "total_redacted": 87,
-    "files_analyzed": 66597,
+    "total_cataloged": 245,
+    "total_entries": 245,
+    "total_scanned": 245,
+    "total_redacted": 108,
+    "files_analyzed": 71742,
     "parse_failures": 0,
-    "reachable_findings": 511,
+    "reachable_findings": 682,
     "by_language": {
-      "csharp": 7,
-      "go": 27,
-      "java": 8,
-      "kotlin": 3,
-      "python": 63,
+      "csharp": 8,
+      "go": 30,
+      "java": 10,
+      "kotlin": 4,
+      "python": 86,
       "rust": 16,
-      "typescript": 71
+      "typescript": 91
     },
     "by_grade": {
-      "A": 108,
-      "B": 38,
-      "C": 22,
-      "D": 12,
-      "F": 15
+      "A": 137,
+      "B": 46,
+      "C": 30,
+      "D": 15,
+      "F": 17
     },
     "by_cwe": {
-      "CWE-918": 169,
-      "CWE-22": 109,
-      "CWE-346": 76,
-      "CWE-88": 57,
+      "CWE-22": 248,
+      "CWE-918": 182,
+      "CWE-346": 84,
+      "CWE-88": 58,
       "CWE-287": 37,
-      "CWE-306": 21,
-      "CWE-942": 17,
+      "CWE-306": 25,
+      "CWE-942": 20,
+      "CWE-89": 7,
       "CWE-74": 7,
       "CWE-78": 7,
-      "CWE-89": 6,
+      "CWE-209": 3,
       "CWE-200": 3,
-      "CWE-209": 1,
       "CWE-943": 1
     }
   },
   "servers": [
+    {
+      "id": "agentdeskai-browser-tools-mcp",
+      "display_name": "agentdeskai-browser-tools-mcp",
+      "language": "typescript",
+      "category": "browser",
+      "repo_url": "https://github.com/AgentDeskAI/browser-tools-mcp",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 50,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.207,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/AgentDeskAI/browser-tools-mcp agentdeskai-browser-tools-mcp && argv-guard scan agentdeskai-browser-tools-mcp --reachable-only --check-prompts && argv-guard audit-surface agentdeskai-browser-tools-mcp",
+      "notes": "Wave 4 popular MCP server (\u26057,348): Monitor browser logs directly from Cursor and other MCP compatible IDEs."
+    },
     {
       "id": "aiondadotcom-mcp-ssh",
       "display_name": "aiondadotcom-mcp-ssh",
@@ -62,6 +82,26 @@
       "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/AiondaDotCom/mcp-ssh aiondadotcom-mcp-ssh && argv-guard scan aiondadotcom-mcp-ssh --reachable-only --check-prompts && argv-guard audit-surface aiondadotcom-mcp-ssh",
       "notes": "TypeScript SSH MCP server using ~/.ssh/config"
+    },
+    {
+      "id": "alexander-zuev-supabase-mcp-server",
+      "display_name": "alexander-zuev-supabase-mcp-server",
+      "language": "python",
+      "category": "database",
+      "repo_url": "https://github.com/alexander-zuev/supabase-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 35,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.534,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/alexander-zuev/supabase-mcp-server alexander-zuev-supabase-mcp-server && argv-guard scan alexander-zuev-supabase-mcp-server --reachable-only --check-prompts && argv-guard audit-surface alexander-zuev-supabase-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u2605837): Query MCP enables end-to-end management of Supabase via chat interface: read & write query"
     },
     {
       "id": "alexei-led-k8s-mcp-server",
@@ -104,6 +144,26 @@
       "notes": "TypeScript Docker & Docker Compose MCP server"
     },
     {
+      "id": "alpacahq-alpaca-mcp-server",
+      "display_name": "alpacahq-alpaca-mcp-server",
+      "language": "python",
+      "category": "finance",
+      "repo_url": "https://github.com/alpacahq/alpaca-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 10,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.193,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/alpacahq/alpaca-mcp-server alpacahq-alpaca-mcp-server && argv-guard scan alpacahq-alpaca-mcp-server --reachable-only --check-prompts && argv-guard audit-surface alpacahq-alpaca-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u26051,166): Alpaca\u2019s official MCP Server lets you trade stocks, ETFs, crypto, and options, run data an"
+    },
+    {
       "id": "anthropic-claude-code-mcp",
       "display_name": "anthropic-claude-code-mcp",
       "language": "typescript",
@@ -122,6 +182,46 @@
       "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/anthropics/claude-code anthropic-claude-code-mcp && argv-guard scan anthropic-claude-code-mcp --reachable-only --check-prompts && argv-guard audit-surface anthropic-claude-code-mcp",
       "notes": "Anthropic Claude Code MCP resources, prompts, and sampling patterns"
+    },
+    {
+      "id": "apify-apify-mcp-server",
+      "display_name": "apify-apify-mcp-server",
+      "language": "typescript",
+      "category": "browser",
+      "repo_url": "https://github.com/apify/apify-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 194,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.733,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/apify/apify-mcp-server apify-apify-mcp-server && argv-guard scan apify-apify-mcp-server --reachable-only --check-prompts && argv-guard audit-surface apify-apify-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u260519,881): The Apify MCP server enables your AI agents to extract data from social media, search engi"
+    },
+    {
+      "id": "arabold-docs-mcp-server",
+      "display_name": "arabold-docs-mcp-server",
+      "language": "typescript",
+      "category": "search",
+      "repo_url": "https://github.com/arabold/docs-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 253,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.541,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/arabold/docs-mcp-server arabold-docs-mcp-server && argv-guard scan arabold-docs-mcp-server --reachable-only --check-prompts && argv-guard audit-surface arabold-docs-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u26051,950): Grounded Docs MCP Server: Open-Source Alternative to Context7, Nia, and Ref.Tools"
     },
     {
       "id": "arxiv-mcp-server",
@@ -224,6 +324,106 @@
       "notes": "Official Microsoft Azure MCP server"
     },
     {
+      "id": "beehiveinnovations-pal-mcp-server",
+      "display_name": "beehiveinnovations-pal-mcp-server",
+      "language": "python",
+      "category": "devtools",
+      "repo_url": "https://github.com/BeehiveInnovations/pal-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 105,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 3.361,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/BeehiveInnovations/pal-mcp-server beehiveinnovations-pal-mcp-server && argv-guard scan beehiveinnovations-pal-mcp-server --reachable-only --check-prompts && argv-guard audit-surface beehiveinnovations-pal-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u260511,891): The power of Claude Code / GeminiCLI / CodexCLI + [Gemini / OpenAI / OpenRouter / Azure /"
+    },
+    {
+      "id": "brave-brave-search-mcp-server",
+      "display_name": "brave-brave-search-mcp-server",
+      "language": "typescript",
+      "category": "search",
+      "repo_url": "https://github.com/brave/brave-search-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 50,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.592,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/brave/brave-search-mcp-server brave-brave-search-mcp-server && argv-guard scan brave-brave-search-mcp-server --reachable-only --check-prompts && argv-guard audit-surface brave-brave-search-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u26051,623):"
+    },
+    {
+      "id": "browsermcp-mcp",
+      "display_name": "browsermcp-mcp",
+      "language": "typescript",
+      "category": "browser",
+      "repo_url": "https://github.com/BrowserMCP/mcp",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 95,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.744,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/BrowserMCP/mcp browsermcp-mcp && argv-guard scan browsermcp-mcp --reachable-only --check-prompts && argv-guard audit-surface browsermcp-mcp",
+      "notes": "Wave 4 popular MCP server (\u26057,466): Browser MCP is a Model Context Provider (MCP) server that allows AI applications to contro"
+    },
+    {
+      "id": "caiovicentino-polymarket-mcp-server",
+      "display_name": "caiovicentino-polymarket-mcp-server",
+      "language": "python",
+      "category": "devtools",
+      "repo_url": "https://github.com/caiovicentino/polymarket-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 32,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.787,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/caiovicentino/polymarket-mcp-server caiovicentino-polymarket-mcp-server && argv-guard scan caiovicentino-polymarket-mcp-server --reachable-only --check-prompts && argv-guard audit-surface caiovicentino-polymarket-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u2605769): \ud83e\udd16 AI-Powered MCP Server for Polymarket - Enable Claude to trade prediction markets with 45"
+    },
+    {
+      "id": "chatmcp-mcp-server-chatsum",
+      "display_name": "chatmcp-mcp-server-chatsum",
+      "language": "typescript",
+      "category": "saas",
+      "repo_url": "https://github.com/chatmcp/mcp-server-chatsum",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 11,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.329,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/chatmcp/mcp-server-chatsum chatmcp-mcp-server-chatsum && argv-guard scan chatmcp-mcp-server-chatsum --reachable-only --check-prompts && argv-guard audit-surface chatmcp-mcp-server-chatsum",
+      "notes": "Wave 4 popular MCP server (\u26051,026): Query and Summarize your chat messages."
+    },
+    {
       "id": "chroma-mcp",
       "display_name": "chroma-mcp",
       "language": "python",
@@ -282,6 +482,26 @@
       "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/ckreiling/mcp-server-docker ckreiling-mcp-server-docker && argv-guard scan ckreiling-mcp-server-docker --reachable-only --check-prompts && argv-guard audit-surface ckreiling-mcp-server-docker",
       "notes": "Popular Docker MCP server (SDK + CLI patterns)"
+    },
+    {
+      "id": "classfang-ssh-mcp-server",
+      "display_name": "classfang-ssh-mcp-server",
+      "language": "typescript",
+      "category": "ssh",
+      "repo_url": "https://github.com/classfang/ssh-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 24,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.673,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/classfang/ssh-mcp-server classfang-ssh-mcp-server && argv-guard scan classfang-ssh-mcp-server --reachable-only --check-prompts && argv-guard audit-surface classfang-ssh-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u26051,121): \u57fa\u4e8e SSH \u7684 MCP \u670d\u52a1 \ud83e\uddd9\u200d\u2640\ufe0f\u3002\u5df2\u88abMCP\u5b98\u65b9\u6536\u5f55 \ud83c\udf89\u3002 SSH MCP Server \ud83e\uddd9\u200d\u2640\ufe0f. It has been included in the communi"
     },
     {
       "id": "clickhouse-mcp-clickhouse",
@@ -364,6 +584,26 @@
       "notes": "Python PostgreSQL MCP server"
     },
     {
+      "id": "cyanheads-obsidian-mcp-server",
+      "display_name": "cyanheads-obsidian-mcp-server",
+      "language": "typescript",
+      "category": "search",
+      "repo_url": "https://github.com/cyanheads/obsidian-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 57,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.188,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/cyanheads/obsidian-mcp-server cyanheads-obsidian-mcp-server && argv-guard scan cyanheads-obsidian-mcp-server --reachable-only --check-prompts && argv-guard audit-surface cyanheads-obsidian-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u2605726): Read, write, search, and surgically edit Obsidian vault notes, tags, and frontmatter via M"
+    },
+    {
       "id": "cyprianfusi-mcp-server-postgres",
       "display_name": "cyprianfusi-mcp-server-postgres",
       "language": "python",
@@ -402,6 +642,66 @@
       "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/dagger/container-use dagger-container-use && argv-guard scan dagger-container-use --reachable-only --check-prompts && argv-guard audit-surface dagger-container-use",
       "notes": "Dagger Go containerized agent environment MCP server"
+    },
+    {
+      "id": "danielgallen-mcp-server",
+      "display_name": "danielgallen-mcp-server",
+      "language": "kotlin",
+      "category": "security",
+      "repo_url": "https://github.com/danielgallen/mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 27,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.141,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/danielgallen/mcp-server danielgallen-mcp-server && argv-guard scan danielgallen-mcp-server --reachable-only --check-prompts && argv-guard audit-surface danielgallen-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u26051,275): MCP Server for Burp"
+    },
+    {
+      "id": "datalayer-jupyter-mcp-server",
+      "display_name": "datalayer-jupyter-mcp-server",
+      "language": "python",
+      "category": "devtools",
+      "repo_url": "https://github.com/datalayer/jupyter-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 95,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 2.904,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/datalayer/jupyter-mcp-server datalayer-jupyter-mcp-server && argv-guard scan datalayer-jupyter-mcp-server --reachable-only --check-prompts && argv-guard audit-surface datalayer-jupyter-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u26051,337): \ud83e\ude90 \ud83d\udd27 Model Context Protocol (MCP) Server for Jupyter."
+    },
+    {
+      "id": "daxianlee-cocos-mcp-server",
+      "display_name": "daxianlee-cocos-mcp-server",
+      "language": "typescript",
+      "category": "devtools",
+      "repo_url": "https://github.com/DaxianLee/cocos-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 25,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.264,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/DaxianLee/cocos-mcp-server daxianlee-cocos-mcp-server && argv-guard scan daxianlee-cocos-mcp-server --reachable-only --check-prompts && argv-guard audit-surface daxianlee-cocos-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u26051,517): \u4e00\u6b3e\u5168\u9762\u7684\u3001\u4fbf\u6377\u7684cocos creator AI MCP\u670d\u52a1\u63d2\u4ef6\uff0c\u9002\u7528\u4e8e3.8.0\u4ee5\u4e0acocos\u7248\u672c\uff0c\u4e00\u952e\u5b89\u88c5\uff0c\u4e00\u952e\u542f\u52a8\u3002A comprehensive and convenie"
     },
     {
       "id": "deusdata-codebase-memory-mcp",
@@ -604,6 +904,26 @@
       "notes": "Official Figma MCP server integration with resources and OAuth"
     },
     {
+      "id": "financial-datasets-mcp-server",
+      "display_name": "financial-datasets-mcp-server",
+      "language": "python",
+      "category": "finance",
+      "repo_url": "https://github.com/financial-datasets/mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 1,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.033,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/financial-datasets/mcp-server financial-datasets-mcp-server && argv-guard scan financial-datasets-mcp-server --reachable-only --check-prompts && argv-guard audit-surface financial-datasets-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u26052,332): An MCP server for interacting with the Financial Datasets stock market API."
+    },
+    {
       "id": "fireproof-mcp-rs",
       "display_name": "fireproof-mcp-rs",
       "language": "rust",
@@ -664,6 +984,26 @@
       "notes": "TypeScript command/process execution MCP server"
     },
     {
+      "id": "getsentry-mobilebuildmcp",
+      "display_name": "getsentry-mobilebuildmcp",
+      "language": "typescript",
+      "category": "devtools",
+      "repo_url": "https://github.com/getsentry/MobileBuildMCP",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 397,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 2.246,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/getsentry/MobileBuildMCP getsentry-mobilebuildmcp && argv-guard scan getsentry-mobilebuildmcp --reachable-only --check-prompts && argv-guard audit-surface getsentry-mobilebuildmcp",
+      "notes": "Wave 4 popular MCP server (\u26056,635): A Model Context Protocol (MCP) server and CLI that provides tools for agent use when worki"
+    },
+    {
       "id": "getsentry-sentry-mcp",
       "display_name": "getsentry-sentry-mcp",
       "language": "typescript",
@@ -702,6 +1042,26 @@
       "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/zricethezav/gitleaks gitleaks-mcp-go && argv-guard scan gitleaks-mcp-go --reachable-only --check-prompts && argv-guard audit-surface gitleaks-mcp-go",
       "notes": "Go secret scanning tool with CLI/git integration patterns"
+    },
+    {
+      "id": "haris-musa-excel-mcp-server",
+      "display_name": "haris-musa-excel-mcp-server",
+      "language": "python",
+      "category": "saas",
+      "repo_url": "https://github.com/haris-musa/excel-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 267,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 8.287,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/haris-musa/excel-mcp-server haris-musa-excel-mcp-server && argv-guard scan haris-musa-excel-mcp-server --reachable-only --check-prompts && argv-guard audit-surface haris-musa-excel-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u26054,413): Excel MCP server: let AI (Claude, Cursor, Codex) create and edit Excel files with charts,"
     },
     {
       "id": "hashicorp-vault-mcp-server",
@@ -844,6 +1204,26 @@
       "notes": "TypeScript GitHub/Git documentation MCP server"
     },
     {
+      "id": "janwilmake-openapi-mcp-server",
+      "display_name": "janwilmake-openapi-mcp-server",
+      "language": "typescript",
+      "category": "devtools",
+      "repo_url": "https://github.com/janwilmake/openapi-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 1,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.382,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/janwilmake/openapi-mcp-server janwilmake-openapi-mcp-server && argv-guard scan janwilmake-openapi-mcp-server --reachable-only --check-prompts && argv-guard audit-surface janwilmake-openapi-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u2605906): Allow AI to wade through complex OpenAPIs using Simple Language"
+    },
+    {
       "id": "java-sdk-mcp",
       "display_name": "java-sdk-mcp",
       "language": "java",
@@ -864,6 +1244,26 @@
       "notes": "Official Model Context Protocol Java SDK"
     },
     {
+      "id": "jerry-ai-dev-modular-rag-mcp-server",
+      "display_name": "jerry-ai-dev-modular-rag-mcp-server",
+      "language": "python",
+      "category": "search",
+      "repo_url": "https://github.com/jerry-ai-dev/MODULAR-RAG-MCP-SERVER",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 123,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 2.661,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/jerry-ai-dev/MODULAR-RAG-MCP-SERVER jerry-ai-dev-modular-rag-mcp-server && argv-guard scan jerry-ai-dev-modular-rag-mcp-server --reachable-only --check-prompts && argv-guard audit-surface jerry-ai-dev-modular-rag-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u26051,219): A modular RAG (Retrieval-Augmented Generation) system with MCP Server architecture. Using"
+    },
+    {
       "id": "jiwonchang-mcp-ssh",
       "display_name": "jiwonchang-mcp-ssh",
       "language": "typescript",
@@ -882,6 +1282,26 @@
       "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/jiwonchang/mcp-ssh jiwonchang-mcp-ssh && argv-guard scan jiwonchang-mcp-ssh --reachable-only --check-prompts && argv-guard audit-surface jiwonchang-mcp-ssh",
       "notes": "TypeScript pooled SSH MCP server"
+    },
+    {
+      "id": "jpisnice-shadcn-ui-mcp-server",
+      "display_name": "jpisnice-shadcn-ui-mcp-server",
+      "language": "typescript",
+      "category": "devtools",
+      "repo_url": "https://github.com/Jpisnice/shadcn-ui-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 49,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.904,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/Jpisnice/shadcn-ui-mcp-server jpisnice-shadcn-ui-mcp-server && argv-guard scan jpisnice-shadcn-ui-mcp-server --reachable-only --check-prompts && argv-guard audit-surface jpisnice-shadcn-ui-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u26053,118): A mcp server to allow LLMS gain context about shadcn ui component structure,usage and inst"
     },
     {
       "id": "kajisho5-ffmpeg-skill",
@@ -1004,6 +1424,46 @@
       "notes": "LangChain4j Java MCP client/server module"
     },
     {
+      "id": "leonardsellem-n8n-mcp-server",
+      "display_name": "leonardsellem-n8n-mcp-server",
+      "language": "typescript",
+      "category": "saas",
+      "repo_url": "https://github.com/leonardsellem/n8n-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 36,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.485,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/leonardsellem/n8n-mcp-server leonardsellem-n8n-mcp-server && argv-guard scan leonardsellem-n8n-mcp-server --reachable-only --check-prompts && argv-guard audit-surface leonardsellem-n8n-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u26051,629): MCP server that provides tools and resources for interacting with n8n API"
+    },
+    {
+      "id": "lgazo-drawio-mcp-server",
+      "display_name": "lgazo-drawio-mcp-server",
+      "language": "typescript",
+      "category": "devtools",
+      "repo_url": "https://github.com/lgazo/drawio-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 146,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.023,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/lgazo/drawio-mcp-server lgazo-drawio-mcp-server && argv-guard scan lgazo-drawio-mcp-server --reachable-only --check-prompts && argv-guard audit-surface lgazo-drawio-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u26051,507): Draw.io Model Context Protocol (MCP) Server"
+    },
+    {
       "id": "linear-mcp-server",
       "display_name": "linear-mcp-server",
       "language": "typescript",
@@ -1062,6 +1522,26 @@
       "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/makenotion/notion-mcp-server makenotion-notion-mcp-server && argv-guard scan makenotion-notion-mcp-server --reachable-only --check-prompts && argv-guard audit-surface makenotion-notion-mcp-server",
       "notes": "Official Notion TypeScript MCP server"
+    },
+    {
+      "id": "matlab-matlab-mcp-server",
+      "display_name": "matlab-matlab-mcp-server",
+      "language": "go",
+      "category": "devtools",
+      "repo_url": "https://github.com/matlab/matlab-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 542,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.877,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/matlab/matlab-mcp-server matlab-matlab-mcp-server && argv-guard scan matlab-matlab-mcp-server --reachable-only --check-prompts && argv-guard audit-surface matlab-matlab-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u26051,935): Run MATLAB\u00ae using AI applications with the official MATLAB MCP Server from MathWorks\u00ae. Thi"
     },
     {
       "id": "mcollina-mcp-ripgrep",
@@ -1302,6 +1782,26 @@
       "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/microsoft/playwright-mcp microsoft-playwright-mcp && argv-guard scan microsoft-playwright-mcp --reachable-only --check-prompts && argv-guard audit-surface microsoft-playwright-mcp",
       "notes": "Official Microsoft Playwright TS MCP server"
+    },
+    {
+      "id": "minhalvp-android-mcp-server",
+      "display_name": "minhalvp-android-mcp-server",
+      "language": "python",
+      "category": "devtools",
+      "repo_url": "https://github.com/minhalvp/android-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 4,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.119,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/minhalvp/android-mcp-server minhalvp-android-mcp-server && argv-guard scan minhalvp-android-mcp-server --reachable-only --check-prompts && argv-guard audit-surface minhalvp-android-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u2605820): An MCP server that provides control over Android devices via adb"
     },
     {
       "id": "mksglu-context-mode",
@@ -1784,6 +2284,26 @@
       "notes": "Snyk Go security scanning MCP server"
     },
     {
+      "id": "sonarsource-sonarqube-mcp-server",
+      "display_name": "sonarsource-sonarqube-mcp-server",
+      "language": "java",
+      "category": "security",
+      "repo_url": "https://github.com/SonarSource/sonarqube-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 351,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 1.146,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/SonarSource/sonarqube-mcp-server sonarsource-sonarqube-mcp-server && argv-guard scan sonarsource-sonarqube-mcp-server --reachable-only --check-prompts && argv-guard audit-surface sonarsource-sonarqube-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u2605698): Official SonarQube MCP Server for code quality and security in AI agents"
+    },
+    {
       "id": "sooperset-mcp-atlassian",
       "display_name": "sooperset-mcp-atlassian",
       "language": "python",
@@ -1884,6 +2404,26 @@
       "notes": "Go Kubernetes MCP server"
     },
     {
+      "id": "suekou-mcp-notion-server",
+      "display_name": "suekou-mcp-notion-server",
+      "language": "typescript",
+      "category": "saas",
+      "repo_url": "https://github.com/suekou/mcp-notion-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 46,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.714,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/suekou/mcp-notion-server suekou-mcp-notion-server && argv-guard scan suekou-mcp-notion-server --reachable-only --check-prompts && argv-guard audit-surface suekou-mcp-notion-server",
+      "notes": "Wave 4 popular MCP server (\u2605926): A Model Context Protocol server for connecting Notion to MCP-compatible clients"
+    },
+    {
       "id": "supabase-mcp",
       "display_name": "supabase-mcp",
       "language": "typescript",
@@ -1922,6 +2462,26 @@
       "redacted": false,
       "repro_command": "git clone --depth 1 https://github.com/surrealdb/surrealmcp surrealdb-surrealmcp && argv-guard scan surrealdb-surrealmcp --reachable-only --check-prompts && argv-guard audit-surface surrealdb-surrealmcp",
       "notes": "Official SurrealDB Rust MCP server"
+    },
+    {
+      "id": "tadata-org-fastapi-mcp",
+      "display_name": "tadata-org-fastapi-mcp",
+      "language": "python",
+      "category": "devtools",
+      "repo_url": "https://github.com/tadata-org/fastapi_mcp",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 27,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.382,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/tadata-org/fastapi_mcp tadata-org-fastapi-mcp && argv-guard scan tadata-org-fastapi-mcp --reachable-only --check-prompts && argv-guard audit-surface tadata-org-fastapi-mcp",
+      "notes": "Wave 4 popular MCP server (\u260512,037): Expose your FastAPI endpoints as Model Context Protocol (MCP) tools, with Auth!"
     },
     {
       "id": "tavily-ai-tavily-mcp",
@@ -2184,6 +2744,26 @@
       "notes": "Python Terraform CLI MCP server"
     },
     {
+      "id": "yuniko-software-minecraft-mcp-server",
+      "display_name": "yuniko-software-minecraft-mcp-server",
+      "language": "typescript",
+      "category": "devtools",
+      "repo_url": "https://github.com/yuniko-software/minecraft-mcp-server",
+      "scanned": true,
+      "grade": "A",
+      "blast_radius": "Low",
+      "score": 0,
+      "files_analyzed": 19,
+      "parse_failures": 0,
+      "reachable_findings": 0,
+      "cwe_counts": {},
+      "elapsed_sec": 0.495,
+      "verify_fix_status": "untracked",
+      "redacted": false,
+      "repro_command": "git clone --depth 1 https://github.com/yuniko-software/minecraft-mcp-server yuniko-software-minecraft-mcp-server && argv-guard scan yuniko-software-minecraft-mcp-server --reachable-only --check-prompts && argv-guard audit-surface yuniko-software-minecraft-mcp-server",
+      "notes": "Wave 4 popular MCP server (\u2605847): A Minecraft MCP Server powered by Mineflayer API. It allows to control a Minecraft charact"
+    },
+    {
       "id": "zed-context-server",
       "display_name": "zed-context-server",
       "language": "rust",
@@ -2204,8 +2784,53 @@
       "notes": "Zed editor Rust MCP context server client/host"
     },
     {
-      "id": "undisclosed-mcp-40",
-      "display_name": "Undisclosed MCP Server #40",
+      "id": "undisclosed-mcp-53",
+      "display_name": "Undisclosed MCP Server #53",
+      "language": "python",
+      "category": "browser",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 20,
+      "files_analyzed": 6,
+      "parse_failures": 0,
+      "reachable_findings": 2,
+      "cwe_counts": {
+        "CWE-306": 1,
+        "CWE-346": 1
+      },
+      "elapsed_sec": 0.116,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-54",
+      "display_name": "Undisclosed MCP Server #54",
+      "language": "csharp",
+      "category": "saas",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 20,
+      "files_analyzed": 537,
+      "parse_failures": 0,
+      "reachable_findings": 2,
+      "cwe_counts": {
+        "CWE-22": 2
+      },
+      "elapsed_sec": 4.892,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-55",
+      "display_name": "Undisclosed MCP Server #55",
       "language": "go",
       "category": "kubernetes",
       "repo_url": "",
@@ -2226,8 +2851,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-41",
-      "display_name": "Undisclosed MCP Server #41",
+      "id": "undisclosed-mcp-56",
+      "display_name": "Undisclosed MCP Server #56",
       "language": "typescript",
       "category": "kubernetes",
       "repo_url": "",
@@ -2248,8 +2873,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-42",
-      "display_name": "Undisclosed MCP Server #42",
+      "id": "undisclosed-mcp-57",
+      "display_name": "Undisclosed MCP Server #57",
       "language": "go",
       "category": "database",
       "repo_url": "",
@@ -2271,8 +2896,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-43",
-      "display_name": "Undisclosed MCP Server #43",
+      "id": "undisclosed-mcp-58",
+      "display_name": "Undisclosed MCP Server #58",
       "language": "typescript",
       "category": "devtools",
       "repo_url": "",
@@ -2294,8 +2919,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-44",
-      "display_name": "Undisclosed MCP Server #44",
+      "id": "undisclosed-mcp-59",
+      "display_name": "Undisclosed MCP Server #59",
       "language": "go",
       "category": "devtools",
       "repo_url": "",
@@ -2317,8 +2942,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-45",
-      "display_name": "Undisclosed MCP Server #45",
+      "id": "undisclosed-mcp-60",
+      "display_name": "Undisclosed MCP Server #60",
       "language": "typescript",
       "category": "saas",
       "repo_url": "",
@@ -2339,8 +2964,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-46",
-      "display_name": "Undisclosed MCP Server #46",
+      "id": "undisclosed-mcp-61",
+      "display_name": "Undisclosed MCP Server #61",
       "language": "go",
       "category": "observability",
       "repo_url": "",
@@ -2361,8 +2986,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-47",
-      "display_name": "Undisclosed MCP Server #47",
+      "id": "undisclosed-mcp-62",
+      "display_name": "Undisclosed MCP Server #62",
       "language": "go",
       "category": "iac",
       "repo_url": "",
@@ -2384,8 +3009,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-48",
-      "display_name": "Undisclosed MCP Server #48",
+      "id": "undisclosed-mcp-63",
+      "display_name": "Undisclosed MCP Server #63",
       "language": "go",
       "category": "saas",
       "repo_url": "",
@@ -2406,8 +3031,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-49",
-      "display_name": "Undisclosed MCP Server #49",
+      "id": "undisclosed-mcp-64",
+      "display_name": "Undisclosed MCP Server #64",
       "language": "python",
       "category": "devtools",
       "repo_url": "",
@@ -2429,8 +3054,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-50",
-      "display_name": "Undisclosed MCP Server #50",
+      "id": "undisclosed-mcp-65",
+      "display_name": "Undisclosed MCP Server #65",
       "language": "rust",
       "category": "control",
       "repo_url": "",
@@ -2451,8 +3076,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-52",
-      "display_name": "Undisclosed MCP Server #52",
+      "id": "undisclosed-mcp-67",
+      "display_name": "Undisclosed MCP Server #67",
       "language": "python",
       "category": "database",
       "repo_url": "",
@@ -2473,8 +3098,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-53",
-      "display_name": "Undisclosed MCP Server #53",
+      "id": "undisclosed-mcp-68",
+      "display_name": "Undisclosed MCP Server #68",
       "language": "python",
       "category": "devtools",
       "repo_url": "",
@@ -2496,8 +3121,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-54",
-      "display_name": "Undisclosed MCP Server #54",
+      "id": "undisclosed-mcp-69",
+      "display_name": "Undisclosed MCP Server #69",
       "language": "typescript",
       "category": "devtools",
       "repo_url": "",
@@ -2518,8 +3143,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-55",
-      "display_name": "Undisclosed MCP Server #55",
+      "id": "undisclosed-mcp-70",
+      "display_name": "Undisclosed MCP Server #70",
       "language": "go",
       "category": "cloud",
       "repo_url": "",
@@ -2541,8 +3166,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-56",
-      "display_name": "Undisclosed MCP Server #56",
+      "id": "undisclosed-mcp-71",
+      "display_name": "Undisclosed MCP Server #71",
       "language": "python",
       "category": "security",
       "repo_url": "",
@@ -2563,8 +3188,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-57",
-      "display_name": "Undisclosed MCP Server #57",
+      "id": "undisclosed-mcp-72",
+      "display_name": "Undisclosed MCP Server #72",
       "language": "go",
       "category": "security",
       "repo_url": "",
@@ -2585,8 +3210,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-58",
-      "display_name": "Undisclosed MCP Server #58",
+      "id": "undisclosed-mcp-73",
+      "display_name": "Undisclosed MCP Server #73",
       "language": "go",
       "category": "observability",
       "repo_url": "",
@@ -2607,8 +3232,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-59",
-      "display_name": "Undisclosed MCP Server #59",
+      "id": "undisclosed-mcp-74",
+      "display_name": "Undisclosed MCP Server #74",
       "language": "python",
       "category": "media",
       "repo_url": "",
@@ -2629,382 +3254,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-61",
-      "display_name": "Undisclosed MCP Server #61",
-      "language": "python",
-      "category": "devtools",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 10,
-      "files_analyzed": 21,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-22": 1
-      },
-      "elapsed_sec": 26.763,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-63",
-      "display_name": "Undisclosed MCP Server #63",
-      "language": "typescript",
-      "category": "database",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 10,
-      "files_analyzed": 13,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-346": 1
-      },
-      "elapsed_sec": 8.673,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-64",
-      "display_name": "Undisclosed MCP Server #64",
-      "language": "typescript",
-      "category": "devtools",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 10,
-      "files_analyzed": 24,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-346": 1
-      },
-      "elapsed_sec": 0.337,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-65",
-      "display_name": "Undisclosed MCP Server #65",
-      "language": "go",
-      "category": "devtools",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 10,
-      "files_analyzed": 67,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-346": 1
-      },
-      "elapsed_sec": 0.452,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-67",
-      "display_name": "Undisclosed MCP Server #67",
-      "language": "typescript",
-      "category": "cloud",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 10,
-      "files_analyzed": 217,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-918": 1
-      },
-      "elapsed_sec": 3.984,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-69",
-      "display_name": "Undisclosed MCP Server #69",
-      "language": "go",
-      "category": "kubernetes",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 10,
-      "files_analyzed": 292,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-346": 1
-      },
-      "elapsed_sec": 0.663,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-70",
-      "display_name": "Undisclosed MCP Server #70",
-      "language": "typescript",
-      "category": "git",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 5,
-      "files_analyzed": 162,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-287": 1
-      },
-      "elapsed_sec": 0.663,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-71",
-      "display_name": "Undisclosed MCP Server #71",
-      "language": "python",
-      "category": "database",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 5,
-      "files_analyzed": 162,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-287": 1
-      },
-      "elapsed_sec": 2.094,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-72",
-      "display_name": "Undisclosed MCP Server #72",
-      "language": "typescript",
-      "category": "devtools",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 10,
-      "files_analyzed": 50,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-346": 1
-      },
-      "elapsed_sec": 0.418,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-73",
-      "display_name": "Undisclosed MCP Server #73",
-      "language": "typescript",
-      "category": "devtools",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 10,
-      "files_analyzed": 277,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-346": 1
-      },
-      "elapsed_sec": 3.041,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-74",
-      "display_name": "Undisclosed MCP Server #74",
-      "language": "kotlin",
-      "category": "devtools",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 10,
-      "files_analyzed": 1,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-918": 1
-      },
-      "elapsed_sec": 0.218,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-75",
-      "display_name": "Undisclosed MCP Server #75",
-      "language": "kotlin",
-      "category": "devtools",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 10,
-      "files_analyzed": 1311,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-306": 1
-      },
-      "elapsed_sec": 3.003,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-76",
-      "display_name": "Undisclosed MCP Server #76",
-      "language": "python",
-      "category": "docker",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 10,
-      "files_analyzed": 46,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-22": 1
-      },
-      "elapsed_sec": 3.974,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-77",
-      "display_name": "Undisclosed MCP Server #77",
-      "language": "go",
-      "category": "security",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 10,
-      "files_analyzed": 29,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-346": 1
-      },
-      "elapsed_sec": 0.295,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-78",
-      "display_name": "Undisclosed MCP Server #78",
-      "language": "python",
-      "category": "git",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 10,
-      "files_analyzed": 4,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-22": 1
-      },
-      "elapsed_sec": 0.755,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-79",
-      "display_name": "Undisclosed MCP Server #79",
-      "language": "typescript",
-      "category": "database",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 10,
-      "files_analyzed": 385,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-346": 1
-      },
-      "elapsed_sec": 1.466,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-80",
-      "display_name": "Undisclosed MCP Server #80",
-      "language": "python",
-      "category": "database",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "B",
-      "blast_radius": "Moderate",
-      "score": 10,
-      "files_analyzed": 11,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-346": 1
-      },
-      "elapsed_sec": 0.121,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-83",
-      "display_name": "Undisclosed MCP Server #83",
+      "id": "undisclosed-mcp-102",
+      "display_name": "Undisclosed MCP Server #102",
       "language": "csharp",
       "category": "devtools",
       "repo_url": "",
@@ -3025,8 +3276,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-87",
-      "display_name": "Undisclosed MCP Server #87",
+      "id": "undisclosed-mcp-106",
+      "display_name": "Undisclosed MCP Server #106",
       "language": "typescript",
       "category": "shell",
       "repo_url": "",
@@ -3047,8 +3298,514 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-10",
-      "display_name": "Undisclosed MCP Server #10",
+      "id": "undisclosed-mcp-107",
+      "display_name": "Undisclosed MCP Server #107",
+      "language": "python",
+      "category": "security",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 1,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-346": 1
+      },
+      "elapsed_sec": 0.278,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-108",
+      "display_name": "Undisclosed MCP Server #108",
+      "language": "python",
+      "category": "security",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 14,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-346": 1
+      },
+      "elapsed_sec": 0.223,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-75",
+      "display_name": "Undisclosed MCP Server #75",
+      "language": "python",
+      "category": "finance",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 102,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-942": 1
+      },
+      "elapsed_sec": 0.738,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-76",
+      "display_name": "Undisclosed MCP Server #76",
+      "language": "go",
+      "category": "saas",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 18,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-22": 1
+      },
+      "elapsed_sec": 0.318,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-77",
+      "display_name": "Undisclosed MCP Server #77",
+      "language": "python",
+      "category": "search",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 2,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-942": 1
+      },
+      "elapsed_sec": 0.303,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-78",
+      "display_name": "Undisclosed MCP Server #78",
+      "language": "typescript",
+      "category": "saas",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 70,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-306": 1
+      },
+      "elapsed_sec": 1.518,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-80",
+      "display_name": "Undisclosed MCP Server #80",
+      "language": "python",
+      "category": "devtools",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 21,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-22": 1
+      },
+      "elapsed_sec": 26.763,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-82",
+      "display_name": "Undisclosed MCP Server #82",
+      "language": "typescript",
+      "category": "database",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 13,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-346": 1
+      },
+      "elapsed_sec": 8.673,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-83",
+      "display_name": "Undisclosed MCP Server #83",
+      "language": "typescript",
+      "category": "devtools",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 24,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-346": 1
+      },
+      "elapsed_sec": 0.337,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-84",
+      "display_name": "Undisclosed MCP Server #84",
+      "language": "go",
+      "category": "devtools",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 67,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-346": 1
+      },
+      "elapsed_sec": 0.452,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-86",
+      "display_name": "Undisclosed MCP Server #86",
+      "language": "typescript",
+      "category": "cloud",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 217,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-918": 1
+      },
+      "elapsed_sec": 3.984,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-88",
+      "display_name": "Undisclosed MCP Server #88",
+      "language": "go",
+      "category": "kubernetes",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 292,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-346": 1
+      },
+      "elapsed_sec": 0.663,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-89",
+      "display_name": "Undisclosed MCP Server #89",
+      "language": "typescript",
+      "category": "git",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 5,
+      "files_analyzed": 162,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-287": 1
+      },
+      "elapsed_sec": 0.663,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-90",
+      "display_name": "Undisclosed MCP Server #90",
+      "language": "python",
+      "category": "database",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 5,
+      "files_analyzed": 162,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-287": 1
+      },
+      "elapsed_sec": 2.094,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-91",
+      "display_name": "Undisclosed MCP Server #91",
+      "language": "typescript",
+      "category": "devtools",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 50,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-346": 1
+      },
+      "elapsed_sec": 0.418,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-92",
+      "display_name": "Undisclosed MCP Server #92",
+      "language": "typescript",
+      "category": "devtools",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 277,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-346": 1
+      },
+      "elapsed_sec": 3.041,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-93",
+      "display_name": "Undisclosed MCP Server #93",
+      "language": "kotlin",
+      "category": "devtools",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 1,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-918": 1
+      },
+      "elapsed_sec": 0.218,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-94",
+      "display_name": "Undisclosed MCP Server #94",
+      "language": "kotlin",
+      "category": "devtools",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 1311,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-306": 1
+      },
+      "elapsed_sec": 3.003,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-95",
+      "display_name": "Undisclosed MCP Server #95",
+      "language": "python",
+      "category": "docker",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 46,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-22": 1
+      },
+      "elapsed_sec": 3.974,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-96",
+      "display_name": "Undisclosed MCP Server #96",
+      "language": "go",
+      "category": "security",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 29,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-346": 1
+      },
+      "elapsed_sec": 0.295,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-97",
+      "display_name": "Undisclosed MCP Server #97",
+      "language": "python",
+      "category": "git",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 4,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-22": 1
+      },
+      "elapsed_sec": 0.755,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-98",
+      "display_name": "Undisclosed MCP Server #98",
+      "language": "typescript",
+      "category": "database",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 385,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-346": 1
+      },
+      "elapsed_sec": 1.466,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-99",
+      "display_name": "Undisclosed MCP Server #99",
+      "language": "python",
+      "category": "database",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "B",
+      "blast_radius": "Moderate",
+      "score": 10,
+      "files_analyzed": 11,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-346": 1
+      },
+      "elapsed_sec": 0.121,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-13",
+      "display_name": "Undisclosed MCP Server #13",
       "language": "python",
       "category": "http",
       "repo_url": "",
@@ -3070,8 +3827,31 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-27",
-      "display_name": "Undisclosed MCP Server #27",
+      "id": "undisclosed-mcp-32",
+      "display_name": "Undisclosed MCP Server #32",
+      "language": "python",
+      "category": "finance",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "C",
+      "blast_radius": "Elevated",
+      "score": 40,
+      "files_analyzed": 16,
+      "parse_failures": 0,
+      "reachable_findings": 4,
+      "cwe_counts": {
+        "CWE-346": 1,
+        "CWE-918": 3
+      },
+      "elapsed_sec": 0.724,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-33",
+      "display_name": "Undisclosed MCP Server #33",
       "language": "python",
       "category": "kubernetes",
       "repo_url": "",
@@ -3093,8 +3873,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-28",
-      "display_name": "Undisclosed MCP Server #28",
+      "id": "undisclosed-mcp-34",
+      "display_name": "Undisclosed MCP Server #34",
       "language": "go",
       "category": "kubernetes",
       "repo_url": "",
@@ -3115,8 +3895,144 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-29",
-      "display_name": "Undisclosed MCP Server #29",
+      "id": "undisclosed-mcp-35",
+      "display_name": "Undisclosed MCP Server #35",
+      "language": "typescript",
+      "category": "devtools",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "C",
+      "blast_radius": "Elevated",
+      "score": 30,
+      "files_analyzed": 44,
+      "parse_failures": 0,
+      "reachable_findings": 3,
+      "cwe_counts": {
+        "CWE-346": 2,
+        "CWE-942": 1
+      },
+      "elapsed_sec": 0.409,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-36",
+      "display_name": "Undisclosed MCP Server #36",
+      "language": "go",
+      "category": "devtools",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "C",
+      "blast_radius": "Elevated",
+      "score": 30,
+      "files_analyzed": 65,
+      "parse_failures": 0,
+      "reachable_findings": 3,
+      "cwe_counts": {
+        "CWE-22": 3
+      },
+      "elapsed_sec": 0.548,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-37",
+      "display_name": "Undisclosed MCP Server #37",
+      "language": "typescript",
+      "category": "saas",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "C",
+      "blast_radius": "Elevated",
+      "score": 30,
+      "files_analyzed": 26,
+      "parse_failures": 0,
+      "reachable_findings": 3,
+      "cwe_counts": {
+        "CWE-22": 3
+      },
+      "elapsed_sec": 0.456,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-38",
+      "display_name": "Undisclosed MCP Server #38",
+      "language": "python",
+      "category": "devtools",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "C",
+      "blast_radius": "Elevated",
+      "score": 30,
+      "files_analyzed": 177,
+      "parse_failures": 0,
+      "reachable_findings": 3,
+      "cwe_counts": {
+        "CWE-22": 1,
+        "CWE-918": 2
+      },
+      "elapsed_sec": 11.161,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-39",
+      "display_name": "Undisclosed MCP Server #39",
+      "language": "python",
+      "category": "security",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "C",
+      "blast_radius": "Elevated",
+      "score": 30,
+      "files_analyzed": 41,
+      "parse_failures": 0,
+      "reachable_findings": 3,
+      "cwe_counts": {
+        "CWE-209": 2,
+        "CWE-22": 1
+      },
+      "elapsed_sec": 3.75,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-40",
+      "display_name": "Undisclosed MCP Server #40",
+      "language": "python",
+      "category": "security",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "C",
+      "blast_radius": "Elevated",
+      "score": 30,
+      "files_analyzed": 37,
+      "parse_failures": 0,
+      "reachable_findings": 3,
+      "cwe_counts": {
+        "CWE-346": 1,
+        "CWE-918": 2
+      },
+      "elapsed_sec": 1.398,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-41",
+      "display_name": "Undisclosed MCP Server #41",
       "language": "csharp",
       "category": "observability",
       "repo_url": "",
@@ -3138,8 +4054,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-30",
-      "display_name": "Undisclosed MCP Server #30",
+      "id": "undisclosed-mcp-42",
+      "display_name": "Undisclosed MCP Server #42",
       "language": "python",
       "category": "saas",
       "repo_url": "",
@@ -3161,8 +4077,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-31",
-      "display_name": "Undisclosed MCP Server #31",
+      "id": "undisclosed-mcp-43",
+      "display_name": "Undisclosed MCP Server #43",
       "language": "typescript",
       "category": "devtools",
       "repo_url": "",
@@ -3184,8 +4100,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-33",
-      "display_name": "Undisclosed MCP Server #33",
+      "id": "undisclosed-mcp-45",
+      "display_name": "Undisclosed MCP Server #45",
       "language": "typescript",
       "category": "control",
       "repo_url": "",
@@ -3207,8 +4123,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-34",
-      "display_name": "Undisclosed MCP Server #34",
+      "id": "undisclosed-mcp-46",
+      "display_name": "Undisclosed MCP Server #46",
       "language": "go",
       "category": "control",
       "repo_url": "",
@@ -3231,8 +4147,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-35",
-      "display_name": "Undisclosed MCP Server #35",
+      "id": "undisclosed-mcp-47",
+      "display_name": "Undisclosed MCP Server #47",
       "language": "typescript",
       "category": "control",
       "repo_url": "",
@@ -3253,8 +4169,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-36",
-      "display_name": "Undisclosed MCP Server #36",
+      "id": "undisclosed-mcp-48",
+      "display_name": "Undisclosed MCP Server #48",
       "language": "typescript",
       "category": "cloud",
       "repo_url": "",
@@ -3277,8 +4193,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-37",
-      "display_name": "Undisclosed MCP Server #37",
+      "id": "undisclosed-mcp-49",
+      "display_name": "Undisclosed MCP Server #49",
       "language": "java",
       "category": "devtools",
       "repo_url": "",
@@ -3299,8 +4215,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-39",
-      "display_name": "Undisclosed MCP Server #39",
+      "id": "undisclosed-mcp-51",
+      "display_name": "Undisclosed MCP Server #51",
       "language": "go",
       "category": "security",
       "repo_url": "",
@@ -3322,8 +4238,31 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-51",
-      "display_name": "Undisclosed MCP Server #51",
+      "id": "undisclosed-mcp-52",
+      "display_name": "Undisclosed MCP Server #52",
+      "language": "python",
+      "category": "database",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "C",
+      "blast_radius": "Elevated",
+      "score": 30,
+      "files_analyzed": 3,
+      "parse_failures": 0,
+      "reachable_findings": 2,
+      "cwe_counts": {
+        "CWE-306": 1,
+        "CWE-89": 1
+      },
+      "elapsed_sec": 0.131,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-66",
+      "display_name": "Undisclosed MCP Server #66",
       "language": "python",
       "category": "devtools",
       "repo_url": "",
@@ -3345,96 +4284,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-60",
-      "display_name": "Undisclosed MCP Server #60",
-      "language": "typescript",
-      "category": "http",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "C",
-      "blast_radius": "Elevated",
-      "score": 20,
-      "files_analyzed": 2,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-88": 1
-      },
-      "elapsed_sec": 0.227,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-62",
-      "display_name": "Undisclosed MCP Server #62",
-      "language": "typescript",
-      "category": "security",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "C",
-      "blast_radius": "Elevated",
-      "score": 20,
-      "files_analyzed": 55,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-74": 1
-      },
-      "elapsed_sec": 0.499,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-66",
-      "display_name": "Undisclosed MCP Server #66",
-      "language": "typescript",
-      "category": "ssh",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "C",
-      "blast_radius": "Elevated",
-      "score": 20,
-      "files_analyzed": 174,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-74": 1
-      },
-      "elapsed_sec": 1.187,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-68",
-      "display_name": "Undisclosed MCP Server #68",
-      "language": "typescript",
-      "category": "database",
-      "repo_url": "",
-      "scanned": true,
-      "grade": "C",
-      "blast_radius": "Elevated",
-      "score": 20,
-      "files_analyzed": 42,
-      "parse_failures": 0,
-      "reachable_findings": 1,
-      "cwe_counts": {
-        "CWE-943": 1
-      },
-      "elapsed_sec": 0.385,
-      "verify_fix_status": "untracked",
-      "redacted": true,
-      "repro_command": "Redacted under 90-day coordinated disclosure policy",
-      "notes": "Anonymized during active 90-day coordinated disclosure window."
-    },
-    {
-      "id": "undisclosed-mcp-81",
-      "display_name": "Undisclosed MCP Server #81",
+      "id": "undisclosed-mcp-100",
+      "display_name": "Undisclosed MCP Server #100",
       "language": "python",
       "category": "shell",
       "repo_url": "",
@@ -3455,8 +4306,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-82",
-      "display_name": "Undisclosed MCP Server #82",
+      "id": "undisclosed-mcp-101",
+      "display_name": "Undisclosed MCP Server #101",
       "language": "python",
       "category": "shell",
       "repo_url": "",
@@ -3477,8 +4328,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-84",
-      "display_name": "Undisclosed MCP Server #84",
+      "id": "undisclosed-mcp-103",
+      "display_name": "Undisclosed MCP Server #103",
       "language": "python",
       "category": "database",
       "repo_url": "",
@@ -3499,8 +4350,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-85",
-      "display_name": "Undisclosed MCP Server #85",
+      "id": "undisclosed-mcp-104",
+      "display_name": "Undisclosed MCP Server #104",
       "language": "python",
       "category": "shell",
       "repo_url": "",
@@ -3521,8 +4372,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-86",
-      "display_name": "Undisclosed MCP Server #86",
+      "id": "undisclosed-mcp-105",
+      "display_name": "Undisclosed MCP Server #105",
       "language": "typescript",
       "category": "search",
       "repo_url": "",
@@ -3543,8 +4394,96 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-02",
-      "display_name": "Undisclosed MCP Server #02",
+      "id": "undisclosed-mcp-79",
+      "display_name": "Undisclosed MCP Server #79",
+      "language": "typescript",
+      "category": "http",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "C",
+      "blast_radius": "Elevated",
+      "score": 20,
+      "files_analyzed": 2,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-88": 1
+      },
+      "elapsed_sec": 0.227,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-81",
+      "display_name": "Undisclosed MCP Server #81",
+      "language": "typescript",
+      "category": "security",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "C",
+      "blast_radius": "Elevated",
+      "score": 20,
+      "files_analyzed": 55,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-74": 1
+      },
+      "elapsed_sec": 0.499,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-85",
+      "display_name": "Undisclosed MCP Server #85",
+      "language": "typescript",
+      "category": "ssh",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "C",
+      "blast_radius": "Elevated",
+      "score": 20,
+      "files_analyzed": 174,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-74": 1
+      },
+      "elapsed_sec": 1.187,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-87",
+      "display_name": "Undisclosed MCP Server #87",
+      "language": "typescript",
+      "category": "database",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "C",
+      "blast_radius": "Elevated",
+      "score": 20,
+      "files_analyzed": 42,
+      "parse_failures": 0,
+      "reachable_findings": 1,
+      "cwe_counts": {
+        "CWE-943": 1
+      },
+      "elapsed_sec": 0.385,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-03",
+      "display_name": "Undisclosed MCP Server #03",
       "language": "go",
       "category": "cloud",
       "repo_url": "",
@@ -3565,8 +4504,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-06",
-      "display_name": "Undisclosed MCP Server #06",
+      "id": "undisclosed-mcp-07",
+      "display_name": "Undisclosed MCP Server #07",
       "language": "python",
       "category": "http",
       "repo_url": "",
@@ -3592,6 +4531,28 @@
     {
       "id": "undisclosed-mcp-11",
       "display_name": "Undisclosed MCP Server #11",
+      "language": "python",
+      "category": "saas",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "D",
+      "blast_radius": "High",
+      "score": 50,
+      "files_analyzed": 130,
+      "parse_failures": 0,
+      "reachable_findings": 12,
+      "cwe_counts": {
+        "CWE-22": 12
+      },
+      "elapsed_sec": 8.385,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-14",
+      "display_name": "Undisclosed MCP Server #14",
       "language": "go",
       "category": "filesystem",
       "repo_url": "",
@@ -3614,6 +4575,50 @@
     {
       "id": "undisclosed-mcp-15",
       "display_name": "Undisclosed MCP Server #15",
+      "language": "java",
+      "category": "security",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "D",
+      "blast_radius": "High",
+      "score": 50,
+      "files_analyzed": 256,
+      "parse_failures": 0,
+      "reachable_findings": 10,
+      "cwe_counts": {
+        "CWE-22": 10
+      },
+      "elapsed_sec": 7.086,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-19",
+      "display_name": "Undisclosed MCP Server #19",
+      "language": "typescript",
+      "category": "devtools",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "D",
+      "blast_radius": "High",
+      "score": 50,
+      "files_analyzed": 24,
+      "parse_failures": 0,
+      "reachable_findings": 8,
+      "cwe_counts": {
+        "CWE-22": 8
+      },
+      "elapsed_sec": 0.932,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-20",
+      "display_name": "Undisclosed MCP Server #20",
       "language": "python",
       "category": "devtools",
       "repo_url": "",
@@ -3636,8 +4641,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-19",
-      "display_name": "Undisclosed MCP Server #19",
+      "id": "undisclosed-mcp-24",
+      "display_name": "Undisclosed MCP Server #24",
       "language": "python",
       "category": "security",
       "repo_url": "",
@@ -3659,8 +4664,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-20",
-      "display_name": "Undisclosed MCP Server #20",
+      "id": "undisclosed-mcp-25",
+      "display_name": "Undisclosed MCP Server #25",
       "language": "typescript",
       "category": "control",
       "repo_url": "",
@@ -3683,8 +4688,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-22",
-      "display_name": "Undisclosed MCP Server #22",
+      "id": "undisclosed-mcp-27",
+      "display_name": "Undisclosed MCP Server #27",
       "language": "rust",
       "category": "devtools",
       "repo_url": "",
@@ -3705,8 +4710,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-23",
-      "display_name": "Undisclosed MCP Server #23",
+      "id": "undisclosed-mcp-28",
+      "display_name": "Undisclosed MCP Server #28",
       "language": "python",
       "category": "saas",
       "repo_url": "",
@@ -3730,8 +4735,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-24",
-      "display_name": "Undisclosed MCP Server #24",
+      "id": "undisclosed-mcp-29",
+      "display_name": "Undisclosed MCP Server #29",
       "language": "go",
       "category": "observability",
       "repo_url": "",
@@ -3753,8 +4758,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-26",
-      "display_name": "Undisclosed MCP Server #26",
+      "id": "undisclosed-mcp-31",
+      "display_name": "Undisclosed MCP Server #31",
       "language": "python",
       "category": "database",
       "repo_url": "",
@@ -3775,8 +4780,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-32",
-      "display_name": "Undisclosed MCP Server #32",
+      "id": "undisclosed-mcp-44",
+      "display_name": "Undisclosed MCP Server #44",
       "language": "java",
       "category": "database",
       "repo_url": "",
@@ -3797,8 +4802,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-38",
-      "display_name": "Undisclosed MCP Server #38",
+      "id": "undisclosed-mcp-50",
+      "display_name": "Undisclosed MCP Server #50",
       "language": "python",
       "category": "shell",
       "repo_url": "",
@@ -3843,8 +4848,34 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-03",
-      "display_name": "Undisclosed MCP Server #03",
+      "id": "undisclosed-mcp-02",
+      "display_name": "Undisclosed MCP Server #02",
+      "language": "python",
+      "category": "devtools",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "F",
+      "blast_radius": "Critical",
+      "score": 100,
+      "files_analyzed": 309,
+      "parse_failures": 0,
+      "reachable_findings": 94,
+      "cwe_counts": {
+        "CWE-22": 89,
+        "CWE-306": 1,
+        "CWE-346": 1,
+        "CWE-88": 1,
+        "CWE-918": 2
+      },
+      "elapsed_sec": 22.05,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-04",
+      "display_name": "Undisclosed MCP Server #04",
       "language": "python",
       "category": "iac",
       "repo_url": "",
@@ -3869,8 +4900,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-04",
-      "display_name": "Undisclosed MCP Server #04",
+      "id": "undisclosed-mcp-05",
+      "display_name": "Undisclosed MCP Server #05",
       "language": "python",
       "category": "git",
       "repo_url": "",
@@ -3892,8 +4923,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-05",
-      "display_name": "Undisclosed MCP Server #05",
+      "id": "undisclosed-mcp-06",
+      "display_name": "Undisclosed MCP Server #06",
       "language": "python",
       "category": "kubernetes",
       "repo_url": "",
@@ -3914,8 +4945,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-07",
-      "display_name": "Undisclosed MCP Server #07",
+      "id": "undisclosed-mcp-08",
+      "display_name": "Undisclosed MCP Server #08",
       "language": "python",
       "category": "devtools",
       "repo_url": "",
@@ -3941,8 +4972,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-08",
-      "display_name": "Undisclosed MCP Server #08",
+      "id": "undisclosed-mcp-09",
+      "display_name": "Undisclosed MCP Server #09",
       "language": "python",
       "category": "devtools",
       "repo_url": "",
@@ -3968,8 +4999,31 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-09",
-      "display_name": "Undisclosed MCP Server #09",
+      "id": "undisclosed-mcp-10",
+      "display_name": "Undisclosed MCP Server #10",
+      "language": "python",
+      "category": "search",
+      "repo_url": "",
+      "scanned": true,
+      "grade": "F",
+      "blast_radius": "Critical",
+      "score": 90,
+      "files_analyzed": 195,
+      "parse_failures": 0,
+      "reachable_findings": 13,
+      "cwe_counts": {
+        "CWE-22": 9,
+        "CWE-918": 4
+      },
+      "elapsed_sec": 10.455,
+      "verify_fix_status": "untracked",
+      "redacted": true,
+      "repro_command": "Redacted under 90-day coordinated disclosure policy",
+      "notes": "Anonymized during active 90-day coordinated disclosure window."
+    },
+    {
+      "id": "undisclosed-mcp-12",
+      "display_name": "Undisclosed MCP Server #12",
       "language": "python",
       "category": "cloud",
       "repo_url": "",
@@ -3993,8 +5047,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-12",
-      "display_name": "Undisclosed MCP Server #12",
+      "id": "undisclosed-mcp-16",
+      "display_name": "Undisclosed MCP Server #16",
       "language": "csharp",
       "category": "control",
       "repo_url": "",
@@ -4017,8 +5071,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-13",
-      "display_name": "Undisclosed MCP Server #13",
+      "id": "undisclosed-mcp-17",
+      "display_name": "Undisclosed MCP Server #17",
       "language": "typescript",
       "category": "kubernetes",
       "repo_url": "",
@@ -4040,8 +5094,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-14",
-      "display_name": "Undisclosed MCP Server #14",
+      "id": "undisclosed-mcp-18",
+      "display_name": "Undisclosed MCP Server #18",
       "language": "python",
       "category": "devtools",
       "repo_url": "",
@@ -4064,8 +5118,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-16",
-      "display_name": "Undisclosed MCP Server #16",
+      "id": "undisclosed-mcp-21",
+      "display_name": "Undisclosed MCP Server #21",
       "language": "python",
       "category": "control",
       "repo_url": "",
@@ -4088,8 +5142,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-17",
-      "display_name": "Undisclosed MCP Server #17",
+      "id": "undisclosed-mcp-22",
+      "display_name": "Undisclosed MCP Server #22",
       "language": "typescript",
       "category": "security",
       "repo_url": "",
@@ -4112,8 +5166,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-18",
-      "display_name": "Undisclosed MCP Server #18",
+      "id": "undisclosed-mcp-23",
+      "display_name": "Undisclosed MCP Server #23",
       "language": "python",
       "category": "kubernetes",
       "repo_url": "",
@@ -4135,8 +5189,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-21",
-      "display_name": "Undisclosed MCP Server #21",
+      "id": "undisclosed-mcp-26",
+      "display_name": "Undisclosed MCP Server #26",
       "language": "rust",
       "category": "shell",
       "repo_url": "",
@@ -4159,8 +5213,8 @@
       "notes": "Anonymized during active 90-day coordinated disclosure window."
     },
     {
-      "id": "undisclosed-mcp-25",
-      "display_name": "Undisclosed MCP Server #25",
+      "id": "undisclosed-mcp-30",
+      "display_name": "Undisclosed MCP Server #30",
       "language": "python",
       "category": "iac",
       "repo_url": "",
@@ -4184,17 +5238,17 @@
   "history": [
     {
       "month": "2026-12",
-      "version": "4.1.0",
-      "total_cataloged": 195,
-      "total_scanned": 195,
-      "files_analyzed": 66597,
-      "reachable_findings": 511,
-      "grade_ab_pct": 74.9,
-      "cwe_88": 57,
-      "cwe_346": 76,
-      "cwe_22": 109
+      "version": "4.1.1",
+      "total_cataloged": 245,
+      "total_scanned": 245,
+      "files_analyzed": 71742,
+      "reachable_findings": 682,
+      "grade_ab_pct": 74.7,
+      "cwe_88": 58,
+      "cwe_346": 84,
+      "cwe_22": 248
     }
   ],
-  "badges_count": 114,
+  "badges_count": 143,
   "verified_fixes_count": 3
 }

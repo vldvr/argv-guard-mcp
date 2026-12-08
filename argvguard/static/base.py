@@ -1,10 +1,53 @@
 """Shared types for static backends."""
 from __future__ import annotations
 
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Optional
+import ast
 
 from ..model import ExecSite, Mitigation, Tool, WrapperPolicy
+
+_SOURCE_LINES_CACHE: "OrderedDict[tuple[int, int, str], list[str]]" = OrderedDict()
+_SOURCE_LINES_MAX = 16
+
+
+def _cached_source_lines(source: str) -> list[str]:
+    key = (id(source), len(source), source[:32])
+    lines = _SOURCE_LINES_CACHE.get(key)
+    if lines is not None:
+        _SOURCE_LINES_CACHE.move_to_end(key)
+        return lines
+    lines = source.splitlines()
+    _SOURCE_LINES_CACHE[key] = lines
+    if len(_SOURCE_LINES_CACHE) > _SOURCE_LINES_MAX:
+        _SOURCE_LINES_CACHE.popitem(last=False)
+    return lines
+
+
+def fast_source_segment(source: str, node: ast.AST) -> str:
+    """O(1)-amortized replacement for `ast.get_source_segment(source, node)`.
+
+    Stdlib `ast.get_source_segment` splits the entire source file on every call,
+    which becomes quadratic on large (>1 MB) Python modules.
+    """
+    lineno = getattr(node, "lineno", None)
+    end_lineno = getattr(node, "end_lineno", None)
+    col = getattr(node, "col_offset", None)
+    end_col = getattr(node, "end_col_offset", None)
+    if lineno is None or end_lineno is None or col is None or end_col is None:
+        return ""
+    lines = _cached_source_lines(source)
+    if lineno < 1 or end_lineno > len(lines) or lineno > end_lineno:
+        return ""
+    if lineno == end_lineno:
+        line_bytes = lines[lineno - 1].encode("utf-8")
+        return line_bytes[col:end_col].decode("utf-8", errors="replace")
+    first = lines[lineno - 1].encode("utf-8")[col:].decode("utf-8", errors="replace")
+    last = lines[end_lineno - 1].encode("utf-8")[:end_col].decode("utf-8", errors="replace")
+    if end_lineno == lineno + 1:
+        return first + "\n" + last
+    return "\n".join([first, *lines[lineno : end_lineno - 1], last])
 
 
 SUPPORTED_CWES: tuple[str, ...] = (

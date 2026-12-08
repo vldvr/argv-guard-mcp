@@ -1313,7 +1313,7 @@ const TRANSPORT_MCP_CTORS = new Set([
   "NodeStreamableHTTPServerTransport",
 ]);
 const TS_AUTH_RE = /\b(requireBearerAuth|ProxyOAuthServerProvider|OAuthServerProvider|verifyAccessToken|timingSafeEqual|jwt\.verify|jwtVerify|verifyToken|validateToken|authMiddleware|authenticateRequest)\b/;
-const TS_ORIGIN_GUARD_RE = /\b(allowedOrigins|allowedHosts|ALLOWED_ORIGINS|ALLOWED_HOSTS|hostHeaderValidation|validateOrigin|checkOrigin|verifyOrigin|createMcpExpressApp|dnsRebindingProtection\w*)\b/;
+const TS_ORIGIN_GUARD_RE = /\b(allowedOrigins|allowedHosts|ALLOWED_ORIGINS|ALLOWED_HOSTS|hostHeaderValidation|validateOrigin|checkOrigin|verifyOrigin|createOriginCheck|originPolicy|createMcpExpressApp|dnsRebindingProtection\w*)\b/;
 
 function isSqlPlaceholderBuilder(node, code) {
   if (!node || node.type !== "CallExpression") return false;

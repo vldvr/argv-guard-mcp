@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Optional
 
 from ..model import ArgvElem, ExecSite, Mitigation, Role, Tool
-from .base import Candidate
+from .base import Candidate, fast_source_segment
 from .python_reach import FUNCTIONS, resolve_module_symbols, scope_nodes
 
 _SKIP_PARAMS = {"self", "cls", "ctx", "context"}
@@ -79,7 +79,7 @@ def _const_bool(node: ast.AST) -> Optional[bool]:
 
 
 def _snippet(source: str, node: ast.AST, max_len: int = 80) -> str:
-    seg = ast.get_source_segment(source, node)
+    seg = fast_source_segment(source, node)
     if not seg:
         return ""
     s = " ".join(seg.split())
@@ -240,6 +240,8 @@ class Q3ProjectContext:
     module_url_consts: dict[Path, set[str]] = field(default_factory=dict)
     module_regex_consts: dict[Path, dict[str, str]] = field(default_factory=dict)
     summaries: dict[tuple[Path, ast.AST], Q3FuncSummary] = field(default_factory=dict)
+    # (path, class_name, method_name) -> (path, method_fn_node) for local static/class validators
+    class_methods: dict[tuple[Path, str, str], tuple[Path, ast.AST]] = field(default_factory=dict)
     # (callee_path, callee_fn) -> param_index -> set of safe tags guaranteed by ALL resolved callers
     caller_safe_params: dict[tuple[Path, ast.AST], dict[int, set[str]]] = field(default_factory=dict)
 
@@ -249,6 +251,7 @@ def _resolve_py_callee(
     cur_path: Path,
     exports: dict[Path, dict[str, tuple[Path, ast.AST]]],
     mod_imports: dict[Path, dict[str, Path]],
+    class_methods: Optional[dict[tuple[Path, str, str], tuple[Path, ast.AST]]] = None,
 ) -> Optional[tuple[Path, ast.AST]]:
     if isinstance(func_node, ast.Name):
         return exports.get(cur_path, {}).get(func_node.id)
@@ -256,6 +259,10 @@ def _resolve_py_callee(
         target_mod = mod_imports.get(cur_path, {}).get(func_node.value.id)
         if target_mod is not None:
             return exports.get(target_mod, {}).get(func_node.attr)
+        if class_methods is not None:
+            cm = class_methods.get((cur_path, func_node.value.id, func_node.attr))
+            if cm is not None:
+                return cm
     return None
 
 
@@ -396,6 +403,11 @@ def build_q3_project_context(modules: dict[Path, tuple[str, ast.AST]], root: Pat
 
     all_fns: list[tuple[Path, str, ast.AST]] = []
     for path, (source, tree) in modules.items():
+        for stmt in tree.body:
+            if isinstance(stmt, ast.ClassDef):
+                for m in stmt.body:
+                    if isinstance(m, FUNCTIONS):
+                        ctx.class_methods[(path, stmt.name, m.name)] = (path, m)
         for node in ast.walk(tree):
             if isinstance(node, FUNCTIONS):
                 all_fns.append((path, source, node))
@@ -449,6 +461,19 @@ def build_q3_project_context(modules: dict[Path, tuple[str, ast.AST]], root: Pat
                     guarded.setdefault(p_index[m.param], set()).add(m.kind)
 
         preds = _extract_predicate_guards(fn, an)
+        # Also detect dict-returning validators (e.g. `return {"valid": False, ...}` inside
+        # a guarded `if not (real_path == base or real_path.startswith(base + os.sep)):`)
+        returns_invalid_dict = False
+        for n in scope_nodes(fn.body):
+            if isinstance(n, ast.Return) and isinstance(n.value, ast.Dict):
+                for k, v in zip(n.value.keys, n.value.values):
+                    if _const_str(k) in ("valid", "ok", "allowed", "success") and _const_bool(v) is False:
+                        returns_invalid_dict = True
+                        break
+        if returns_invalid_dict:
+            for m in an.mitigations:
+                if m.param in p_index and m.kind in ("path_confinement", "traversal_check", "allowlist", "url_host_allowlist", "private_ip_block"):
+                    preds.setdefault(p_index[m.param], set()).add(m.kind)
         prev = ctx.summaries.get((path, fn))
         is_red = prev.is_redactor if (prev is not None and not check_redactor_ast) else _fn_is_redactor(fn)
         if not is_red:
@@ -597,6 +622,8 @@ class _Q3FuncAnalyzer:
         # vars holding sensitive data (var -> source label) or raw tracebacks
         self.secret_vars: dict[str, str] = {}
         self.error_vars: dict[str, str] = {}
+        # vars holding validation result dicts/booleans: var -> list of (param, mitigation_kind)
+        self.validation_result_vars: dict[str, list[tuple[str, str]]] = {}
         # mitigations discovered in this function
         self.mitigations: list[Mitigation] = []
         # Apply interprocedural caller-safety guarantees for non-tool helper functions
@@ -747,7 +774,9 @@ class _Q3FuncAnalyzer:
     def _resolve_callee(self, func_node: ast.AST) -> Optional[tuple[Path, ast.AST]]:
         if self.q3_ctx is None or self.cur_path is None:
             return None
-        return _resolve_py_callee(func_node, self.cur_path, self.q3_ctx.exports, self.q3_ctx.mod_imports)
+        return _resolve_py_callee(
+            func_node, self.cur_path, self.q3_ctx.exports, self.q3_ctx.mod_imports, self.q3_ctx.class_methods
+        )
 
     def _is_redaction_call(self, node: ast.AST) -> bool:
         if not isinstance(node, ast.Call):
@@ -954,6 +983,20 @@ class _Q3FuncAnalyzer:
                 for tgt in node.targets:
                     if isinstance(tgt, ast.Name) and isinstance(node.value, ast.Call):
                         self._record_http_client_var(tgt.id, node.value)
+                        if self.q3_ctx is not None:
+                            cal = self._resolve_callee(node.value.func)
+                            if cal is not None:
+                                cal_sum = self.q3_ctx.summaries.get(cal)
+                                if cal_sum is not None and cal_sum.predicate_params:
+                                    guards_for_var: list[tuple[str, str]] = []
+                                    for idx, kinds in cal_sum.predicate_params.items():
+                                        arg_node = _call_arg_for_param(node.value, idx, cal_sum.params)
+                                        t = self._expr_taint(arg_node) if arg_node is not None else None
+                                        if t:
+                                            for k in kinds:
+                                                guards_for_var.append((t, k))
+                                    if guards_for_var:
+                                        self.validation_result_vars[tgt.id] = guards_for_var
             if isinstance(node, (ast.With, ast.AsyncWith)):
                 for item in node.items:
                     if isinstance(item.optional_vars, ast.Name) and isinstance(item.context_expr, ast.Call):
@@ -1195,6 +1238,26 @@ class _Q3FuncAnalyzer:
                             line=lineno,
                         ))
 
+        # 4b. Exact-or-prefix path confinement: `if not (real_path == base or real_path.startswith(base + os.sep)):`
+        if is_rejecting and negated and isinstance(inner, ast.BoolOp) and isinstance(inner.op, ast.Or):
+            for branch in inner.values:
+                if isinstance(branch, ast.Call) and isinstance(branch.func, ast.Attribute) and branch.func.attr == "startswith" and branch.args:
+                    recv = branch.func.value
+                    if isinstance(recv, ast.Call) and _attr_chain(recv.func) == "str" and recv.args:
+                        recv = recv.args[0]
+                    is_resolved = (
+                        (isinstance(recv, ast.Name) and recv.id in self.resolved_path_vars)
+                        or _is_path_resolve_call(recv)
+                    )
+                    t = self._expr_taint(recv)
+                    if is_resolved and t:
+                        self.mitigations.append(Mitigation(
+                            kind="path_confinement",
+                            detail=_snippet(self.source, test),
+                            param=t,
+                            line=lineno,
+                        ))
+
         # 5. Path confinement: `os.path.commonpath([base, resolved]) == base`
         if isinstance(inner, ast.Compare) and isinstance(inner.left, ast.Call):
             if _attr_chain(inner.left.func) in ("os.path.commonpath", "commonpath"):
@@ -1217,6 +1280,26 @@ class _Q3FuncAnalyzer:
                 param=t,
                 line=lineno,
             ))
+
+        # 9. Dict/bool validator result check: `if not res["valid"]: return/raise` or `if not res.get("valid"): return/raise`
+        if is_rejecting and negated and self.validation_result_vars:
+            vname: Optional[str] = None
+            if isinstance(inner, ast.Subscript) and isinstance(inner.value, ast.Name):
+                if _const_str(inner.slice) in ("valid", "ok", "allowed", "success"):
+                    vname = inner.value.id
+            elif isinstance(inner, ast.Call) and isinstance(inner.func, ast.Attribute) and inner.func.attr == "get":
+                if isinstance(inner.func.value, ast.Name) and inner.args and _const_str(inner.args[0]) in ("valid", "ok", "allowed", "success"):
+                    vname = inner.func.value.id
+            elif isinstance(inner, ast.Name):
+                vname = inner.id
+            if vname and vname in self.validation_result_vars:
+                for param_t, mkind in self.validation_result_vars[vname]:
+                    self.mitigations.append(Mitigation(
+                        kind=mkind,
+                        detail=f"via {vname}",
+                        param=param_t,
+                        line=lineno,
+                    ))
 
     def _mitigations_before(self, line: int) -> list[Mitigation]:
         return [m for m in self.mitigations if m.line is None or m.line <= line]

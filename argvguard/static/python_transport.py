@@ -15,7 +15,7 @@ import re
 from typing import Optional
 
 from ..model import ArgvElem, ExecSite, Mitigation, Role, Tool
-from .base import Candidate
+from .base import Candidate, fast_source_segment
 
 _WILDCARD_HOSTS = {"0.0.0.0", "::", "[::]", ""}
 _HTTP_TRANSPORTS = {"sse", "http", "streamable-http", "streamable_http"}
@@ -62,7 +62,7 @@ def _attr_chain(node: ast.AST) -> str:
 
 
 def _snippet(source: str, node: ast.AST, max_len: int = 100) -> str:
-    s = ast.get_source_segment(source, node) or ""
+    s = fast_source_segment(source, node) or ""
     s = " ".join(s.split())
     return s[:max_len]
 
@@ -146,13 +146,44 @@ def _module_has_auth_guard(tree: ast.Module, source: str) -> bool:
     return False
 
 
+def _is_env_opt_in_if(node: ast.If) -> bool:
+    """True when an `if` branch explicitly gates an opt-in override on an env var
+    and has an `else` branch preserving the safe default."""
+    if not node.orelse:
+        return False
+    for sub in ast.walk(node.test):
+        if isinstance(sub, ast.Call):
+            ch = _attr_chain(sub.func)
+            if ch in ("os.environ.get", "os.getenv", "getenv"):
+                return True
+        elif isinstance(sub, ast.Subscript) and _attr_chain(sub.value) == "os.environ":
+            return True
+    return False
+
+
+def _opt_in_dns_disable_lines(tree: ast.AST) -> set[int]:
+    """Line numbers of `enable_dns_rebinding_protection=False` calls guarded by
+    an explicit env-var opt-in `if ... else ...` block (safe by default)."""
+    lines: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.If) and _is_env_opt_in_if(node):
+            for stmt in node.body:
+                for sub in ast.walk(stmt):
+                    if isinstance(sub, ast.Call):
+                        v = _get_kw(sub, "enable_dns_rebinding_protection")
+                        if _const_bool(v) is False:
+                            lines.add(sub.lineno)
+    return lines
+
+
 def _module_has_origin_or_host_guard(tree: ast.Module, source: str) -> bool:
+    opt_in_lines = _opt_in_dns_disable_lines(tree)
     if _ORIGIN_HOST_INDICATORS_RE.search(source):
-        # Make sure the only mention isn't `enable_dns_rebinding_protection=False`
+        # Make sure the only mention isn't an unconditional `enable_dns_rebinding_protection=False`
         for node in ast.walk(tree):
             if isinstance(node, ast.Call):
                 v = _get_kw(node, "enable_dns_rebinding_protection")
-                if _const_bool(v) is False:
+                if _const_bool(v) is False and node.lineno not in opt_in_lines:
                     return False
         return True
     # Check explicit Origin or Host header inspection on request.headers
@@ -232,7 +263,7 @@ def _check_weak_bearer_in_func(
     out: list[Candidate] = []
     if _NON_AUTH_HELPER_RE.search(fn.name):
         return out
-    fn_src = ast.get_source_segment(source, fn) or ""
+    fn_src = fast_source_segment(source, fn) or ""
     # If function performs real verification (compare_digest, jwt.decode, verify_*, ==, in), skip.
     if _AUTH_INDICATORS_RE.search(fn_src):
         return out
@@ -330,6 +361,8 @@ def scan_module_transport(tree: ast.Module, source: str, file_path: str) -> list
             seen_sites.add(key)
             out.append(cand)
 
+    opt_in_dns_lines = _opt_in_dns_disable_lines(tree)
+
     for func_name, func_line, body, host_vars in scopes:
         for stmt in body:
             for node in ast.walk(stmt):
@@ -343,7 +376,7 @@ def scan_module_transport(tree: ast.Module, source: str, file_path: str) -> list
 
                 # 1. Explicit DNS rebinding protection opt-out (CWE-346)
                 dns_kw = _get_kw(node, "enable_dns_rebinding_protection")
-                if _const_bool(dns_kw) is False:
+                if _const_bool(dns_kw) is False and node.lineno not in opt_in_dns_lines:
                     _emit_once(_make_transport_candidate(
                         cwe="CWE-346",
                         role=Role.ORIGIN_POLICY,

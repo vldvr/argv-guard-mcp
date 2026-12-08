@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Optional
 
 from ..model import ArgvElem, ExecSite, Mitigation, Role, Tool
-from .base import Candidate, ScanResult
+from .base import Candidate, ScanResult, fast_source_segment
 from .python_db import scan_function_db
 from .python_q3 import build_q3_project_context, collect_module_url_consts, scan_function_q3
 from .python_transport import scan_module_transport
@@ -887,7 +887,7 @@ class _FuncAnalyzer:
             if tainted_src is not None:
                 role = self._role_for(el, prev_literal_flag)
             src_text = ast.unparse(el) if getattr(el, "_synthetic", False) else (
-                ast.get_source_segment(self.source, el) or ""
+                fast_source_segment(self.source, el) or ""
             )
             out.append(ArgvElem(
                 index=i,

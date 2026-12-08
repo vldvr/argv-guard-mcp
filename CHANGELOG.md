@@ -5,6 +5,28 @@ All notable changes to `argv-guard` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.1] - 2026-12-09
+
+Field hardening & GitHub Action UX release: non-fatal SARIF upload with CI/Job Summary output (`upload-sarif@v4`), `>10×` speedup on large Python MCP repositories, 3 field precision fixes, and Public MCP Security Index expansion to **245 / 245** live-scanned servers (`71,742` files, `0` parse failures).
+
+### Added
+- **GitHub Action CI & Job Summary (`action.yml`):**
+  - Prints a concise human-readable findings summary directly to CI logs and `$GITHUB_STEP_SUMMARY` in SARIF mode so scan results are immediately visible without opening the SARIF artifact.
+  - Upgraded `github/codeql-action/upload-sarif` from `@v3` to `@v4` with `continue-on-error: true` and an actionable `::warning::` when `security-events: write` is missing (fork PRs, private repos without GHAS, or default workflow permissions), ensuring `Enforce exit status` always runs.
+  - Skips `npm ci` when bundled `tsjs/extract.bundle.cjs` is present.
+- **245-Server Public MCP Security Index (`benchmarks/corpus.jsonl`, `docs/security-index/`):**
+  - Expanded live corpus from `195` to **`245`** popular open-source MCP servers (`245/245` live scanned, `0` N/A, `71,742` files, `0` parse failures, `137` Grade A servers, `143` SVG badges).
+- **Wave 4 Precision Regression Tests (`tests/test_wave4_precision.py`):**
+  - Added 4 regression tests covering env-guarded opt-in DNS rebinding flags, class-method dict-returning workspace path validators, and TS/JS `createOriginCheck`/`originPolicy` middleware.
+
+### Changed & Fixed
+- **10×+ Performance Fix on Large Python Modules (`argvguard/static/base.py`, `python_db.py`, `python_reach.py`):**
+  - Replaced quadratic `ast.get_source_segment` calls with O(1)-amortized cached `fast_source_segment`, cached module-level DB regex flags in `python_db.py`, and collapsed redundant `scope_nodes` traversals in `python_reach.py` (cutting a 309-file / 12 MB repository scan from `>150s` to `14.7s`).
+- **Field False-Positive Fixes (`python_transport.py`, `python_q3.py`, `tsjs/q3_extract.js`):**
+  - Ignored `enable_dns_rebinding_protection=False` when explicitly gated behind an env-var opt-in `if ... else ...` branch preserving the safe default (`CWE-346`).
+  - Added TS/JS `createOriginCheck` / `originPolicy` recognition to `TS_ORIGIN_GUARD_RE` (`CWE-346`).
+  - Added interprocedural support for class-method path-confinement validators returning `{"valid": False}` after `realpath`/`startswith` confinement checks (`CWE-22`).
+
 ## [4.1.0] - 2026-12-08
 
 Field hardening release: 100%-scanned Public MCP Security Index (195/195 live repositories, 66,597 source files, 0 parse failures, 0 N/A entries), 164-case 6-language CI regression gate (100%/100% P/R), and major OAuth 2.1 & MCP primitives precision improvements.

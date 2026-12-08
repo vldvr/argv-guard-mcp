@@ -314,16 +314,20 @@ def tool_paths(modules, root: Path):
 
             if scope is None:
                 continue
+            local_defs = {}
+            reg_calls = []
+            for node in scope_nodes(fn.body):
+                if isinstance(node, FUNCTIONS):
+                    local_defs[node.name] = node
+                elif isinstance(node, ast.Call):
+                    arg = _registered_tool_arg(node)
+                    if arg is not None:
+                        reg_calls.append(arg)
+            if not reg_calls:
+                continue
             globals_used = {symbol.get_name() for symbol in scope.get_symbols()
                             if symbol.is_global() and not symbol.is_declared_global()}
-            local_defs = {n.name: n for n in scope_nodes(fn.body)
-                          if isinstance(n, FUNCTIONS)}
-            for node in scope_nodes(fn.body):
-                if not isinstance(node, ast.Call):
-                    continue
-                arg = _registered_tool_arg(node)
-                if arg is None:
-                    continue
+            for arg in reg_calls:
                 target = resolve_expr_target(arg, path, exports, mod_imports, globals_used)
                 if target is not None:
                     roots.append(target)

@@ -102,7 +102,7 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
       run: |
         set -euo pipefail
-        if [ -f "$ACTION_PATH/tsjs/package-lock.json" ]; then
+        if [ ! -f "$ACTION_PATH/tsjs/extract.bundle.cjs" ] && [ -f "$ACTION_PATH/tsjs/package-lock.json" ]; then
           npm ci --prefix "$ACTION_PATH/tsjs" --no-audit --no-fund
         fi
 
@@ -209,12 +209,52 @@ runs:
         echo "sarif_file=$sarif_file" >> "$GITHUB_OUTPUT"
         echo "report_file=$report_file" >> "$GITHUB_OUTPUT"
 
+        # Emit human-readable summary to CI logs & GitHub Job Summary when output went to SARIF/JSON file
+        if [ -n "$sarif_file" ] && [ -f "$sarif_file" ]; then
+          python3 - "$sarif_file" "$rc" <<'PY'
+        import json, os, sys
+        sarif_path, rc = sys.argv[1], int(sys.argv[2])
+        doc = json.loads(open(sarif_path, encoding="utf-8").read())
+        runs = doc.get("runs") or []
+        results = runs[0].get("results", []) if runs else []
+        print(f"argv-guard scan complete: {len(results)} finding(s), exit_code={rc}")
+        lines = [f"### argv-guard MCP Security Scan", "", f"- **Findings:** `{len(results)}`", f"- **Exit code:** `{rc}`", ""]
+        for r in results[:25]:
+            rule = r.get("ruleId", "unknown")
+            level = r.get("level", "warning")
+            msg = (r.get("message") or {}).get("text", "").splitlines()[0][:140]
+            loc = ""
+            locs = r.get("locations") or []
+            if locs:
+                pl = (locs[0].get("physicalLocation") or {})
+                uri = (pl.get("artifactLocation") or {}).get("uri", "")
+                ln = (pl.get("region") or {}).get("startLine", "")
+                loc = f"{uri}:{ln}" if uri else ""
+            print(f"  [{level}] {rule} {loc} — {msg}")
+            lines.append(f"- **[{level}] `{rule}`** `{loc}` — {msg}")
+        if len(results) > 25:
+            lines.append(f"- *(and {len(results) - 25} more — see `{sarif_path}`)*")
+        summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary_path:
+            with open(summary_path, "a", encoding="utf-8") as fh:
+                fh.write("\n".join(lines) + "\n")
+        PY
+        fi
+
     - name: Upload SARIF to GitHub Code Scanning
+      id: upload-sarif
       if: inputs.mode == 'scan' && inputs.format == 'sarif' && inputs.upload-sarif == 'true' && steps.run-argv-guard.outputs.sarif_file != ''
-      uses: github/codeql-action/upload-sarif@v3
+      continue-on-error: true
+      uses: github/codeql-action/upload-sarif@v4
       with:
         sarif_file: ${{ steps.run-argv-guard.outputs.sarif_file }}
         category: argv-guard
+
+    - name: Warn if SARIF upload lacked permissions
+      if: steps.upload-sarif.outcome == 'failure'
+      shell: bash
+      run: |
+        echo "::warning title=SARIF upload skipped::Could not upload SARIF to GitHub Code Scanning (missing 'security-events: write' permission, fork PR, or Code Scanning disabled). Add 'permissions: { contents: read, security-events: write }' to your workflow job, or set 'upload-sarif: false'."
 
     - name: Enforce exit status
       shell: bash

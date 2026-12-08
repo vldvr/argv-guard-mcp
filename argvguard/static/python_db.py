@@ -18,7 +18,7 @@ import re
 from typing import Optional
 
 from ..model import ArgvElem, ExecSite, Mitigation, Role, Tool
-from .base import Candidate
+from .base import Candidate, fast_source_segment
 from .python_reach import scope_nodes
 
 _SQL_KEYWORD_RE = re.compile(
@@ -74,7 +74,7 @@ def _attr_chain(node: ast.AST) -> str:
 
 
 def _snippet(source: str, node: ast.AST, max_len: int = 100) -> str:
-    s = ast.get_source_segment(source, node) or ""
+    s = fast_source_segment(source, node) or ""
     s = " ".join(s.split())
     return s[:max_len]
 
@@ -117,6 +117,25 @@ def _param_names(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
     return [n for n in names if n not in ("self", "cls", "ctx", "context", "client", "conn", "cursor", "session", "db")]
 
 
+_MOD_DB_FLAGS_CACHE: dict[tuple[int, int, str], tuple[bool, bool]] = {}
+
+
+def _module_db_flags(mod_src: str) -> tuple[bool, bool]:
+    key = (id(mod_src), len(mod_src), mod_src[:32])
+    cached = _MOD_DB_FLAGS_CACHE.get(key)
+    if cached is not None:
+        return cached
+    has_sql_parser = bool(_SQL_PARSER_RE.search(mod_src))
+    is_kv_cache_module = bool(
+        re.search(r"\b(pymemcache|memcached|MemcachedConnectionManager)\b", mod_src, re.I)
+        and not re.search(r"\b(pymongo|motor|mongoengine|bson)\b", mod_src, re.I)
+    )
+    if len(_MOD_DB_FLAGS_CACHE) > 32:
+        _MOD_DB_FLAGS_CACHE.clear()
+    _MOD_DB_FLAGS_CACHE[key] = (has_sql_parser, is_kv_cache_module)
+    return has_sql_parser, is_kv_cache_module
+
+
 def scan_function_db(
     fn: ast.FunctionDef | ast.AsyncFunctionDef,
     source: str,
@@ -146,14 +165,10 @@ def scan_function_db(
             if not is_scalar_list and any(k in ann_src for k in ("dict", "mapping", "any", "list")):
                 raw_json_vars[arg.arg] = arg.arg
 
-    fn_src = ast.get_source_segment(source, fn) or ""
+    fn_src = fast_source_segment(source, fn) or ""
     mod_src = module_source or source
     has_nosql_sanitize = bool(_NOSQL_SANITIZE_RE.search(fn_src))
-    has_sql_parser = bool(_SQL_PARSER_RE.search(mod_src))
-    is_kv_cache_module = bool(
-        re.search(r"\b(pymemcache|memcached|MemcachedConnectionManager)\b", mod_src, re.I)
-        and not re.search(r"\b(pymongo|motor|mongoengine|bson)\b", mod_src, re.I)
-    )
+    has_sql_parser, is_kv_cache_module = _module_db_flags(mod_src)
 
     def _expr_taint(node: Optional[ast.AST], ignore_sql_safe: bool = True) -> Optional[str]:
         if node is None:

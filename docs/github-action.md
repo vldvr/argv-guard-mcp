@@ -115,7 +115,7 @@ Note `fetch-depth: 0` for both `verify-fix` and `verify-schema` so the action ca
 | `base-ref` | `""` | Base git ref/SHA for `verify-fix` / `verify-schema` (defaults to PR base SHA or `HEAD~1`). |
 | `format` | `sarif` | Output format: `sarif`, `json`, or `text` for `scan`; `text`, `json`, or `markdown` for `verify-fix`/`verify-schema`. |
 | `output-file` | `argv-guard.sarif` | Output file path for reports. |
-| `upload-sarif` | `"true"` | Upload SARIF report via `github/codeql-action/upload-sarif@v3`. |
+| `upload-sarif` | `"true"` | Upload SARIF report via `github/codeql-action/upload-sarif@v4` (non-fatal warning if `security-events: write` is missing). |
 | `reachable-only` | `"true"` | Only report findings reachable from MCP tool entry points. |
 | `check-prompts` | `"false"` | Inspect MCP tool docstrings, descriptions, and `inputSchema` for tool poisoning (`CWE-74`). |
 | `cwe` | `""` | Comma-separated CWE filter (e.g. `CWE-88,CWE-78,CWE-89,CWE-918`). Empty scans all supported classes. |
