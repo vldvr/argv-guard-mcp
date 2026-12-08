@@ -80,3 +80,30 @@ def test_oauth_ts_and_csharp_detection(tmp_path: Path):
     roles = {f.role.value for f in findings}
     assert "oauth_missing_audience" in roles
     assert "oauth_token_passthrough" in roles
+
+
+def test_oauth_skips_unverified_claim_peek_but_catches_verify_aud_false(tmp_path: Path):
+    peek = tmp_path / "cache_helper.py"
+    peek.write_text(
+        'import jwt\n'
+        'from mcp.server.fastmcp import FastMCP\n'
+        'def get_exp(token: str):\n'
+        '    c1 = jwt.decode(token, options={"verify_signature": False})\n'
+        '    c2 = jwt.decode(token, options={"verify_signature": False, "verify_aud": False})\n'
+        '    return c1.get("exp") or c2.get("exp")\n',
+        encoding="utf-8",
+    )
+    findings_peek, _, _, _ = cli.scan_tree(peek, cwes={"CWE-287"})
+    assert findings_peek == []
+
+    vuln = tmp_path / "verify_token.py"
+    vuln.write_text(
+        'import jwt\n'
+        'from mcp.server.fastmcp import FastMCP\n'
+        'def verify_token(token: str, key):\n'
+        '    return jwt.decode(token, key, algorithms=["RS256"], options={"verify_aud": False})\n',
+        encoding="utf-8",
+    )
+    findings_vuln, _, _, _ = cli.scan_tree(vuln, cwes={"CWE-287"})
+    assert len(findings_vuln) == 1
+    assert findings_vuln[0].role.value == "oauth_missing_audience"

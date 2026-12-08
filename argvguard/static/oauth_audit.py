@@ -72,6 +72,9 @@ _AUD_DISABLED_RE = re.compile(
 _JWT_VERIFY_CALL_RE = re.compile(
     r"\b(?:jwt\.decode|jwt\.verify|jose\.jwtVerify|jwtVerify)\s*\(([^)]{0,300})\)"
 )
+_UNVERIFIED_PEEK_RE = re.compile(
+    r"""["']verify_signature["']\s*:\s*False|\bverify_signature\s*=\s*False\b|\bverify\s*=\s*False\b"""
+)
 _AUD_CHECK_RE = re.compile(
     r"\b(?:audience|aud|resource_uri|resourceIndicator|expected_aud|REQUIRED_AUDIENCE)\b",
     re.IGNORECASE,
@@ -287,6 +290,12 @@ def scan_file_oauth(path: Path) -> list[Candidate]:
     # ------------------------------------------------------------------
     aud_disabled_lines: set[int] = set()
     for m in _AUD_DISABLED_RE.finditer(src):
+        # Skip diagnostic unverified claim peeks like options={"verify_signature": False, "verify_aud": False}
+        line_start = src.rfind("\n", 0, m.start()) + 1
+        line_end = src.find("\n", m.end())
+        line_text = src[line_start : len(src) if line_end == -1 else line_end]
+        if _UNVERIFIED_PEEK_RE.search(line_text):
+            continue
         line = _line_of(src, m.start())
         key = (line, "missing_audience")
         if key not in seen:
@@ -303,6 +312,9 @@ def scan_file_oauth(path: Path) -> list[Candidate]:
 
     for m in _JWT_VERIFY_CALL_RE.finditer(src):
         call_args = m.group(1)
+        # Skip unverified claim peeks (e.g. reading `exp` for cache management)
+        if _UNVERIFIED_PEEK_RE.search(call_args):
+            continue
         line = _line_of(src, m.start())
         end_line = _line_of(src, m.end())
         # Avoid duplicate finding when explicit verify_aud=False is inside this same call
