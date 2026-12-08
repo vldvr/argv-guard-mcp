@@ -102,7 +102,8 @@ def test_sarif_render_is_valid_json():
 def test_github_action_manifest_present_and_safe():
     action = (REPO_ROOT / "action.yml").read_text(encoding="utf-8")
     assert 'using: "composite"' in action
-    assert "github/codeql-action/upload-sarif@v3" in action
+    assert "github/codeql-action/upload-sarif@v4" in action
+    assert "continue-on-error: true" in action
     assert "verify-fix" in action
     # Ensure no raw ${{ inputs.* }} is interpolated inside bash run blocks:
     in_run = False
