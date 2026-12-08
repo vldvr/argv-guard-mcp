@@ -5,6 +5,31 @@ All notable changes to `argv-guard` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.0] - 2026-12-08
+
+Field hardening release: 100%-scanned Public MCP Security Index (195/195 live repositories, 66,597 source files, 0 parse failures, 0 N/A entries), 164-case 6-language CI regression gate (100%/100% P/R), and major OAuth 2.1 & MCP primitives precision improvements.
+
+### Added
+- **164-Case 6-Language CI Regression Gate (`scripts/regression_gate.py`, `tests/fixtures/regression_v41_*`):**
+  - Expanded labeled regression coverage from `132` to `164` cases (`85 TP / 0 FP / 0 FN`, `100.0%` precision / `100.0%` recall across 13 CWE classes and 6 languages) plus `9/9` automated platform gates (`audit-surface`, `audit-workspace`, `proxy` v2, `wrap`/`unwrap`, `--suggest-fix`).
+- **100% Live-Scanned Public MCP Security Index (`195/195`, `0` N/A):**
+  - Cleaned dead/404 and duplicate URLs from `benchmarks/corpus.jsonl`, added 36 newly cloned MCP servers (OAuth 2.1, Streamable HTTP, Resources/Prompts/Sampling), and matched legacy hashed cache directories via `.git/config` remote URLs.
+  - Added `scanned.unscanned_ids` tracking in `run_public_benchmark.py` and `security_index.py` so redacted scanned repos are never duplicated as `N/A` while preserving 90-day disclosure anonymity.
+
+### Changed & Fixed
+- **OAuth 2.1 Auditor Precision (`argvguard/static/oauth_audit.py`):**
+  - Added linear-time `O(N)` comment and Python docstring masking so documentation mentions of `verify_aud=False` or `plain` PKCE never trigger false positives.
+  - Added Go `:=` operator and comma-separated header forwarding (`Header.Set("Authorization", ...)`) support.
+  - Fixed `jwt.decode(..., **decode_kwargs)` false positives and filtered unverified JWT claim peeks (`verify_signature=False` / `verify=False`), reducing live-corpus `CWE-287` noise by `3.5×` while preserving real `verify_aud=False` detections.
+- **MCP Primitives Context Scoping (`argvguard/static/mcp_primitives.py`):**
+  - Bounded `sampling/createMessage` and `ctx.elicit` context inspection to the enclosing function definition, eliminating cross-function false positives.
+- **Security Index Monthly History (`argvguard/report/security_index.py`):**
+  - Fixed `_update_history` to read `by_grade` and `by_cwe` summary keys so `docs/security-index/history.json` records accurate `grade_ab_pct`, `cwe_88`, `cwe_346`, and `cwe_22` metrics.
+
+## [4.0.1] - 2026-12-08
+
+- Bundled TS/JS extractor for zero-npm `pip install` and added VS Code Activity Bar + sidebar UI.
+
 ## [4.0.0] - 2026-12-08
 
 Ecosystem release: Public MCP Security Index v2 (monthly history snapshots, dynamic SVG badges, Verified Fixes showcase), maintainer rescan/dispute workflows, MCP directory submission kit, and the thin VS Code extension with inline SARIF diagnostics & Quick-Fix.
