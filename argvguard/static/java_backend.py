@@ -1000,7 +1000,7 @@ def _extract_other_sinks(
             body,
         )
     )
-    if not has_path_confinement:
+    if True:
         for m in _JVM_FS_SINKS_RE.finditer(body):
             p_open = m.end() - 1
             p_close = _find_matching(body, p_open, "(", ")")
@@ -1014,6 +1014,16 @@ def _extract_other_sinks(
                 continue
             line_no = _line_of(clean_src, fn.body_offset + m.start())
             sink_name = m.group(0).rstrip("(").strip()
+            cwe22_mits = list(mitigations)
+            if has_path_confinement:
+                cwe22_mits.append(
+                    Mitigation(
+                        kind="path_confinement",
+                        param=src_p,
+                        detail="JVM path confinement (toRealPath/normalize + startsWith)",
+                        line=line_no,
+                    )
+                )
             out.append(
                 Candidate(
                     tool=tool,
@@ -1029,7 +1039,7 @@ def _extract_other_sinks(
                         line=line_no,
                     ),
                     subcommand=None,
-                    mitigations=list(mitigations),
+                    mitigations=cwe22_mits,
                     constrained_params=set(fn.constrained_params),
                     cwe="CWE-22",
                 )
@@ -1042,6 +1052,16 @@ def _extract_other_sinks(
                 if not src_p:
                     continue
                 line_no = _line_of(clean_src, fn.body_offset + m.start())
+                cwe22_mits = list(mitigations)
+                if has_path_confinement:
+                    cwe22_mits.append(
+                        Mitigation(
+                            kind="path_confinement",
+                            param=src_p,
+                            detail="Kotlin path confinement (toRealPath/normalize + startsWith)",
+                            line=line_no,
+                        )
+                    )
                 out.append(
                     Candidate(
                         tool=tool,
@@ -1057,7 +1077,7 @@ def _extract_other_sinks(
                             line=line_no,
                         ),
                         subcommand=None,
-                        mitigations=list(mitigations),
+                        mitigations=cwe22_mits,
                         constrained_params=set(fn.constrained_params),
                         cwe="CWE-22",
                     )

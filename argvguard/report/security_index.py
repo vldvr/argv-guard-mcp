@@ -615,6 +615,17 @@ VERIFIED_FIX_SPECS: list[dict[str, Any]] = [
         "patch_summary": "Resolved paths against a fixed workspace root with `is_relative_to(BASE_DIR)` and enabled PEP 706 `filter='data'` on tar extraction.",
         "verified_date": "2026-12-08",
     },
+    {
+        "id": "VF-2026-004",
+        "project": "Drewnja/coras-mcp (Java · real-world commit 1456faa)",
+        "cwe": "CWE-22",
+        "title": "Workspace path confinement (`toRealPath` + `startsWith`) & extension checks in Java bridge",
+        "before": "tests/fixtures/verified_fixes/coras_mcp_java_path_confinement/before",
+        "after": "tests/fixtures/verified_fixes/coras_mcp_java_path_confinement/after",
+        "cwe_filter": "CWE-22",
+        "patch_summary": "Real-world community fix in Drewnja/coras-mcp (10f5b72 → 1456faa): canonicalized paths with `toAbsolutePath().normalize().toRealPath()`, enforced `.dgx`/`.svg`/`.png` extensions, confined paths inside `CORAS_WORKSPACE_DIR` via `startsWith(base)`, and added `vldvr/argv-guard-mcp@v4.1.1` SARIF CI.",
+        "verified_date": "2026-12-09",
+    },
 ]
 
 
@@ -727,6 +738,24 @@ DEFAULT_VERIFIED_FIXES: list[dict[str, Any]] = [
         "repro_command": "argv-guard verify-fix tests/fixtures/verified_fixes/archive_path_confinement/before tests/fixtures/verified_fixes/archive_path_confinement/after --cwe CWE-22 --strict",
         "patch_summary": "Resolved paths against a fixed workspace root with `is_relative_to(BASE_DIR)` and enabled PEP 706 `filter='data'` on tar extraction.",
         "verified_date": "2026-12-08",
+    },
+    {
+        "id": "VF-2026-004",
+        "project": "Drewnja/coras-mcp (Java · real-world commit 1456faa)",
+        "cwe": "CWE-22",
+        "title": "Workspace path confinement (`toRealPath` + `startsWith`) & extension checks in Java bridge",
+        "before_findings": 2,
+        "after_findings": 0,
+        "fixed": 2,
+        "remaining": 0,
+        "vanished": 0,
+        "unproven": 0,
+        "new": 0,
+        "verdict": "PASS",
+        "exit_code": 0,
+        "repro_command": "argv-guard verify-fix tests/fixtures/verified_fixes/coras_mcp_java_path_confinement/before tests/fixtures/verified_fixes/coras_mcp_java_path_confinement/after --cwe CWE-22 --strict",
+        "patch_summary": "Real-world community fix in Drewnja/coras-mcp (10f5b72 → 1456faa): canonicalized paths with `toAbsolutePath().normalize().toRealPath()`, enforced `.dgx`/`.svg`/`.png` extensions, confined paths inside `CORAS_WORKSPACE_DIR` via `startsWith(base)`, and added `vldvr/argv-guard-mcp@v4.1.1` SARIF CI.",
+        "verified_date": "2026-12-09",
     },
 ]
 

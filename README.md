@@ -116,6 +116,8 @@ steps:
 
 See [docs/github-action.md](docs/github-action.md) for full workflow examples (`scan`, `verify-fix`, and `verify-schema`) and input options.
 
+**Live CI example:** [`Drewnja/coras-mcp`](https://github.com/Drewnja/coras-mcp) runs `vldvr/argv-guard-mcp@v4.1.1` with GitHub Code Scanning SARIF upload and displays a Grade A badge in its README.
+
 For local pre-commit checks, add [.pre-commit-hooks.yaml](.pre-commit-hooks.yaml) to `.pre-commit-config.yaml` (see [docs/pre-commit.md](docs/pre-commit.md)):
 
 ```yaml
