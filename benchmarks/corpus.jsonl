@@ -112,7 +112,7 @@
 {"id": "zed-context-server", "repo_url": "https://github.com/zed-industries/zed", "subpath": "crates/context_server", "language": "rust", "category": "devtools", "expected_binaries": [], "notes": "Zed editor Rust MCP context server client/host"}
 {"id": "shuttle-mcp-rs", "repo_url": "https://github.com/shuttle-hq/shuttle", "language": "rust", "category": "cloud", "expected_binaries": [], "notes": "Shuttle Rust cloud platform with MCP tools"}
 {"id": "surrealdb-surrealmcp", "repo_url": "https://github.com/surrealdb/surrealmcp", "language": "rust", "category": "database", "expected_binaries": [], "notes": "Official SurrealDB Rust MCP server"}
-{"id": "astral-sh-uv-mcp", "repo_url": "https://github.com/astral-sh/ruff", "language": "rust", "category": "devtools", "expected_binaries": [], "notes": "Rust Python tooling reference for CLI/FS patterns"}
+{"id": "astral-sh-uv-mcp", "repo_url": "https://github.com/astral-sh/ruff", "subpath": "crates/ruff/src", "language": "rust", "category": "devtools", "expected_binaries": [], "notes": "Rust Python tooling reference for CLI/FS patterns"}
 {"id": "fireproof-mcp-rs", "repo_url": "https://github.com/apollographql/apollo-mcp-server", "language": "rust", "category": "http", "expected_binaries": [], "notes": "Official Apollo GraphQL Rust MCP server"}
 {"id": "wasmer-mcp-rs", "repo_url": "https://github.com/wasmerio/wasmer", "language": "rust", "category": "cloud", "expected_binaries": [], "notes": "Rust WebAssembly runtime with MCP execution patterns"}
 {"id": "turborepo-mcp-rs", "repo_url": "https://github.com/biomejs/biome", "language": "rust", "category": "devtools", "expected_binaries": [], "notes": "Rust Biome toolchain with CLI/MCP diagnostics"}

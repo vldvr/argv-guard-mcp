@@ -3,7 +3,7 @@
 **Date:** 2026-12-08  
 **Analyzer:** `argv-guard` v4.0.1 (Python + TypeScript/JavaScript + Go + Rust + C#/.NET + Java/Kotlin · 12 CWE classes · `--reachable-only --check-prompts`)  
 **Corpus Manifest:** `195` public MCP servers in [corpus.jsonl](corpus.jsonl)  
-**Live Scan Snapshot:** `195` locally cached repositories (`69,562` source files, `357` parse errors, `1490.71s` cold wall-clock / `21.43ms` per file)
+**Live Scan Snapshot:** `195` locally cached repositories (`66,597` source files, `0` parse errors, `1490.71s` cold wall-clock / `21.43ms` per file)
 
 ---
 
@@ -33,9 +33,9 @@
 | `java` | `8` | `5,162` | `6` |
 | `kotlin` | `3` | `1,461` | `2` |
 | `python` | `63` | `21,034` | `232` |
-| `rust` | `16` | `15,404` | `13` |
+| `rust` | `16` | `12,439` | `13` |
 | `typescript` | `71` | `12,723` | `156` |
-| **Total** | **`195`** | **`69,562`** | **`511`** |
+| **Total** | **`195`** | **`66,597`** | **`511`** |
 
 ### By Threat Class (CWE)
 

@@ -35,8 +35,8 @@
   "scanned": {
     "repositories": 195,
     "unscanned_ids": [],
-    "files_analyzed": 69562,
-    "parse_failures": 357,
+    "files_analyzed": 66597,
+    "parse_failures": 0,
     "reachable_findings": 511,
     "elapsed_sec": 1490.71,
     "ms_per_file": 21.43,
@@ -84,7 +84,7 @@
       },
       "rust": {
         "repos": 16,
-        "files": 15404,
+        "files": 12439,
         "reachable_findings": 13
       },
       "typescript": {
@@ -1343,8 +1343,8 @@
       "id": "astral-sh-uv-mcp",
       "language": "rust",
       "category": "devtools",
-      "files_analyzed": 2991,
-      "parse_failures": 357,
+      "files_analyzed": 26,
+      "parse_failures": 0,
       "reachable_findings": 0,
       "cwe_counts": {},
       "elapsed_sec": 21.47

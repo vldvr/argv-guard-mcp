@@ -4,7 +4,7 @@
     "version": "4.0.1",
     "total_cataloged": 195,
     "total_scanned": 195,
-    "files_analyzed": 69562,
+    "files_analyzed": 66597,
     "reachable_findings": 511,
     "grade_ab_pct": 74.9,
     "cwe_88": 57,
