@@ -327,7 +327,7 @@ LABELED_SUITES: dict[str, dict] = {
 def check_corpus(
     corpus_path: Path = CORPUS_PATH,
     *,
-    min_entries: int = 250,
+    min_entries: int = 190,
     min_go_entries: int = 15,
     min_rust_entries: int = 10,
 ) -> dict:

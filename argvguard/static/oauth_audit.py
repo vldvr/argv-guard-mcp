@@ -308,8 +308,11 @@ def scan_file_oauth(path: Path) -> list[Candidate]:
         # Avoid duplicate finding when explicit verify_aud=False is inside this same call
         if any(line <= dl <= end_line + 1 for dl in aud_disabled_lines):
             continue
+        window_before = src[max(0, m.start() - 450) : m.start()]
         window_after = src[m.end() : min(len(src), m.end() + 350)]
         if _AUD_CHECK_RE.search(call_args) or _AUD_CHECK_RE.search(window_after):
+            continue
+        if "**" in call_args and _AUD_CHECK_RE.search(window_before):
             continue
         key = (line, "missing_audience")
         if key not in seen:

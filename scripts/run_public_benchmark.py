@@ -44,44 +44,57 @@ def load_corpus(path: Path) -> list[dict]:
     return rows
 
 
-def resolve_cached_targets(corpus: list[dict], cache_dir: Path) -> list[tuple[dict, Path]]:
-    """Match corpus entries (and any extra cached repo directories) to local checkout paths."""
-    by_id = {row["id"]: row for row in corpus}
+def _git_remote_url(repo_dir: Path) -> str:
+    git_cfg = repo_dir / ".git" / "config"
+    if not git_cfg.is_file():
+        return ""
+    try:
+        for line in git_cfg.read_text(encoding="utf-8", errors="ignore").splitlines():
+            s = line.strip()
+            if s.startswith("url = "):
+                return s.split("url = ", 1)[1].strip().removesuffix(".git").rstrip("/").lower()
+    except OSError:
+        pass
+    return ""
+
+
+def resolve_cached_targets(corpus: list[dict], cache_dir: Path) -> tuple[list[tuple[dict, Path]], list[str]]:
+    """Match corpus entries to local checkout paths by exact ID or git remote URL.
+
+    Returns (matched_targets, unscanned_corpus_ids).
+    """
     matched: list[tuple[dict, Path]] = []
-    seen_dirs: set[str] = set()
+    unscanned_ids: list[str] = []
 
     if not cache_dir.is_dir():
-        return matched
+        return matched, [r["id"] for r in corpus]
 
-    # First match entries explicitly present in corpus.jsonl
+    # Index all local checkout directories by normalized git remote URL
+    url_to_dir: dict[str, Path] = {}
+    for d in sorted(cache_dir.iterdir()):
+        if not d.is_dir() or d.name.startswith("."):
+            continue
+        remote = _git_remote_url(d)
+        if remote and remote not in url_to_dir:
+            url_to_dir[remote] = d
+
     for row in corpus:
-        repo_dir = cache_dir / row["id"]
+        rid = row["id"]
+        repo_dir = cache_dir / rid
         if not repo_dir.is_dir():
+            remote = str(row.get("repo_url", "")).rstrip("/").lower()
+            repo_dir = url_to_dir.get(remote) if remote else None
+        if not repo_dir or not repo_dir.is_dir():
+            unscanned_ids.append(rid)
             continue
         sub = row.get("subpath")
         target = repo_dir / sub if sub else repo_dir
         if target.exists():
             matched.append((row, target))
-            seen_dirs.add(row["id"])
+        else:
+            unscanned_ids.append(rid)
 
-    # Also include any additional locally cached directories (e.g. Tier-1 vendor repos)
-    for d in sorted(cache_dir.iterdir()):
-        if not d.is_dir() or d.name.startswith(".") or d.name in seen_dirs:
-            continue
-        if d.name in by_id:
-            continue
-        matched.append((
-            {
-                "id": d.name,
-                "repo_url": "",
-                "language": _guess_language(d),
-                "category": "ecosystem",
-                "expected_binaries": [],
-                "notes": "Locally cached MCP repository",
-            },
-            d,
-        ))
-    return matched
+    return matched, unscanned_ids
 
 
 def _guess_language(repo_dir: Path) -> str:
@@ -108,7 +121,7 @@ def run_benchmark(corpus_path: Path, cache_dir: Path, *, check_prompts: bool = T
     corpus_langs = Counter(r.get("language", "unknown") for r in corpus)
     corpus_cats = Counter(r.get("category", "unknown") for r in corpus)
 
-    targets = resolve_cached_targets(corpus, cache_dir)
+    targets, unscanned_ids = resolve_cached_targets(corpus, cache_dir)
     repo_results: list[dict] = []
     total_files = 0
     total_failed = 0
@@ -164,6 +177,7 @@ def run_benchmark(corpus_path: Path, cache_dir: Path, *, check_prompts: bool = T
         },
         "scanned": {
             "repositories": len(repo_results),
+            "unscanned_ids": unscanned_ids,
             "files_analyzed": total_files,
             "parse_failures": total_failed,
             "reachable_findings": total_reachable,

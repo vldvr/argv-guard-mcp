@@ -239,9 +239,17 @@ def build_index_payload(
         )
 
     # 2. Add remaining cataloged servers from corpus.jsonl (awaiting next scheduled clone)
+    # When benchmark JSON explicitly reports `scanned.unscanned_ids`, only list genuinely
+    # uncloned repos as Pending (N/A) so redacted scanned repos are never duplicated as N/A.
+    scanned_meta = bench.get("scanned") if isinstance(bench.get("scanned"), dict) else {}
+    has_explicit_unscanned = isinstance(scanned_meta.get("unscanned_ids"), list)
+    unscanned_set = set(scanned_meta.get("unscanned_ids") or []) if has_explicit_unscanned else None
+
     for row in corpus_rows:
         rid = row["id"]
         if rid in seen_corpus_ids:
+            continue
+        if unscanned_set is not None and rid not in unscanned_set:
             continue
         repo_url = str(row.get("repo_url", ""))
         entries.append(

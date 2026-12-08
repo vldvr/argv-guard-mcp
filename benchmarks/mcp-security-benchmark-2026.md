@@ -2,23 +2,23 @@
 
 **Date:** 2026-12-08  
 **Analyzer:** `argv-guard` v4.0.1 (Python + TypeScript/JavaScript + Go + Rust + C#/.NET + Java/Kotlin · 12 CWE classes · `--reachable-only --check-prompts`)  
-**Corpus Manifest:** `255` public MCP servers in [corpus.jsonl](corpus.jsonl)  
-**Live Scan Snapshot:** `166` locally cached repositories (`44,469` source files, `0` parse errors, `498.6s` cold wall-clock / `11.21ms` per file)
+**Corpus Manifest:** `195` public MCP servers in [corpus.jsonl](corpus.jsonl)  
+**Live Scan Snapshot:** `195` locally cached repositories (`69,562` source files, `357` parse errors, `1490.71s` cold wall-clock / `21.43ms` per file)
 
 ---
 
-## 1. Corpus Composition (`255` Public MCP Servers)
+## 1. Corpus Composition (`195` Public MCP Servers)
 
 | Language | Servers in Manifest | Share |
 | --- | ---: | ---: |
-| `csharp` | `19` | `7.5%` |
-| `go` | `40` | `15.7%` |
-| `java` | `16` | `6.3%` |
-| `kotlin` | `6` | `2.4%` |
-| `python` | `72` | `28.2%` |
-| `rust` | `17` | `6.7%` |
-| `typescript` | `85` | `33.3%` |
-| **Total** | **`255`** | **`100.0%`** |
+| `csharp` | `7` | `3.6%` |
+| `go` | `27` | `13.8%` |
+| `java` | `8` | `4.1%` |
+| `kotlin` | `3` | `1.5%` |
+| `python` | `63` | `32.3%` |
+| `rust` | `16` | `8.2%` |
+| `typescript` | `71` | `36.4%` |
+| **Total** | **`195`** | **`100.0%`** |
 
 ---
 
@@ -28,31 +28,31 @@
 
 | Language | Repos Scanned | Source Files | Reachable Findings |
 | --- | ---: | ---: | ---: |
-| `csharp` | `5` | `8,677` | `14` |
-| `go` | `41` | `4,315` | `118` |
-| `java` | `7` | `4,842` | `6` |
+| `csharp` | `7` | `10,007` | `14` |
+| `go` | `27` | `3,771` | `88` |
+| `java` | `8` | `5,162` | `6` |
 | `kotlin` | `3` | `1,461` | `2` |
-| `python` | `41` | `6,270` | `155` |
-| `rust` | `10` | `5,102` | `6` |
-| `typescript` | `59` | `13,802` | `162` |
-| **Total** | **`166`** | **`44,469`** | **`463`** |
+| `python` | `63` | `21,034` | `232` |
+| `rust` | `16` | `15,404` | `13` |
+| `typescript` | `71` | `12,723` | `156` |
+| **Total** | **`195`** | **`69,562`** | **`511`** |
 
 ### By Threat Class (CWE)
 
 | Threat Class | Reachable Findings | Share |
 | --- | ---: | ---: |
-| `CWE-918` | `172` | `37.1%` |
-| `CWE-22` | `97` | `21.0%` |
-| `CWE-346` | `76` | `16.4%` |
-| `CWE-88` | `57` | `12.3%` |
-| `CWE-306` | `18` | `3.9%` |
-| `CWE-942` | `15` | `3.2%` |
-| `CWE-287` | `8` | `1.7%` |
-| `CWE-78` | `7` | `1.5%` |
-| `CWE-89` | `7` | `1.5%` |
-| `CWE-209` | `2` | `0.4%` |
-| `CWE-74` | `2` | `0.4%` |
-| `CWE-200` | `1` | `0.2%` |
+| `CWE-918` | `169` | `33.1%` |
+| `CWE-22` | `109` | `21.3%` |
+| `CWE-346` | `76` | `14.9%` |
+| `CWE-88` | `57` | `11.2%` |
+| `CWE-287` | `37` | `7.2%` |
+| `CWE-306` | `21` | `4.1%` |
+| `CWE-942` | `17` | `3.3%` |
+| `CWE-74` | `7` | `1.4%` |
+| `CWE-78` | `7` | `1.4%` |
+| `CWE-89` | `6` | `1.2%` |
+| `CWE-200` | `3` | `0.6%` |
+| `CWE-209` | `1` | `0.2%` |
 | `CWE-943` | `1` | `0.2%` |
 
 ---
@@ -67,7 +67,7 @@
 | `v1.5.0` | Python, TS/JS, Go | 12 (+`CWE-74`) | `105` | Tool Poisoning (`--check-prompts`), Rug-Pull schema diff (`verify-schema`), experimental stdio Runtime Guard (`proxy`) |
 | `v2.0.0` | Python, TS/JS, Go, **Rust** | 12 | `155` | Zero-dependency Rust backend (`rmcp`/`#[tool]`), official `pre-commit` hooks, Marketplace-ready Action, 155-server benchmark |
 | `v3.0.x` | Python, TS/JS, Go, Rust, **C#/.NET**, **Java/Kotlin** | 12 | `205` | 6-language SAST, `.argv-guard.yml` + `init` (>3.2× CWE-346 noise reduction), `audit-surface` (Lethal Trifecta), `proxy` v2, 30-binary CLI KB, Public MCP Security Index |
-| `v3.1.0` | All **6 languages** live-hardened | 12 | `255` | Live field hardening across 150+ repos (all 6 languages), 156× C#/Java/Rust BFS fan-out FP reduction, `os.walk` pruning + parallel TS/JS sharding, 102-case CI regression gate + `audit-surface`/`proxy` v2 gates, client proxy presets |
+| `v3.1.0` | All **6 languages** live-hardened | 12 | `195` | Live field hardening across 150+ repos (all 6 languages), 156× C#/Java/Rust BFS fan-out FP reduction, `os.walk` pruning + parallel TS/JS sharding, 102-case CI regression gate + `audit-surface`/`proxy` v2 gates, client proxy presets |
 
 ---
 
@@ -90,33 +90,33 @@
 
 | Repository | Language | Files | Reachable | CWE Breakdown | Time |
 | --- | --- | ---: | ---: | --- | ---: |
-| `undisclosed-mcp-01` | `typescript` | `132` | `100` | `CWE-22`: 6, `CWE-918`: 94 | `1.51s` |
-| `undisclosed-mcp-02` | `go` | `48` | `41` | `CWE-918`: 41 | `0.084s` |
-| `undisclosed-mcp-03` | `python` | `33` | `29` | `CWE-22`: 25, `CWE-306`: 1, `CWE-346`: 1, `CWE-78`: 1, `CWE-918`: 1 | `0.673s` |
-| `undisclosed-mcp-04` | `python` | `172` | `24` | `CWE-22`: 6, `CWE-88`: 18 | `3.162s` |
-| `undisclosed-mcp-05` | `python` | `68` | `22` | `CWE-88`: 22 | `3.769s` |
-| `undisclosed-mcp-06` | `python` | `543` | `16` | `CWE-22`: 6, `CWE-287`: 2, `CWE-306`: 1, `CWE-346`: 5, `CWE-74`: 1, `CWE-918`: 1 | `17.451s` |
-| `undisclosed-mcp-07` | `typescript` | `5136` | `16` | `CWE-22`: 3, `CWE-287`: 1, `CWE-346`: 5, `CWE-89`: 1, `CWE-918`: 6 | `72.19s` |
-| `undisclosed-mcp-08` | `python` | `1236` | `11` | `CWE-22`: 3, `CWE-346`: 2, `CWE-89`: 1, `CWE-918`: 5 | `34.495s` |
-| `undisclosed-mcp-09` | `go` | `20` | `11` | `CWE-22`: 11 | `0.026s` |
-| `undisclosed-mcp-10` | `go` | `20` | `11` | `CWE-22`: 11 | `0.021s` |
-| `undisclosed-mcp-11` | `csharp` | `460` | `10` | `CWE-200`: 1, `CWE-346`: 4, `CWE-918`: 5 | `1.695s` |
-| `undisclosed-mcp-12` | `python` | `602` | `9` | `CWE-22`: 2, `CWE-306`: 6, `CWE-346`: 1 | `38.828s` |
-| `undisclosed-mcp-13` | `typescript` | `48` | `9` | `CWE-22`: 2, `CWE-88`: 7 | `0.495s` |
-| `undisclosed-mcp-14` | `python` | `590` | `8` | `CWE-22`: 1, `CWE-346`: 3, `CWE-942`: 4 | `7.194s` |
-| `undisclosed-mcp-15` | `python` | `15` | `7` | `CWE-22`: 4, `CWE-88`: 3 | `0.651s` |
-| `undisclosed-mcp-16` | `typescript` | `135` | `7` | `CWE-22`: 4, `CWE-346`: 2, `CWE-918`: 1 | `2.218s` |
-| `undisclosed-mcp-17` | `rust` | `1590` | `6` | `CWE-22`: 3, `CWE-78`: 2, `CWE-89`: 1 | `8.434s` |
-| `undisclosed-mcp-18` | `typescript` | `443` | `6` | `CWE-346`: 3, `CWE-918`: 1, `CWE-942`: 2 | `1.693s` |
-| `undisclosed-mcp-19` | `go` | `4` | `5` | `CWE-346`: 2, `CWE-918`: 3 | `0.022s` |
-| `undisclosed-mcp-20` | `go` | `4` | `5` | `CWE-346`: 2, `CWE-918`: 3 | `0.02s` |
+| `undisclosed-mcp-01` | `typescript` | `132` | `100` | `CWE-22`: 6, `CWE-918`: 94 | `1.501s` |
+| `undisclosed-mcp-02` | `go` | `48` | `41` | `CWE-918`: 41 | `0.089s` |
+| `undisclosed-mcp-03` | `python` | `33` | `29` | `CWE-22`: 25, `CWE-306`: 1, `CWE-346`: 1, `CWE-78`: 1, `CWE-918`: 1 | `0.641s` |
+| `undisclosed-mcp-04` | `python` | `172` | `24` | `CWE-22`: 6, `CWE-88`: 18 | `3.099s` |
+| `undisclosed-mcp-05` | `python` | `68` | `22` | `CWE-88`: 22 | `3.654s` |
+| `undisclosed-mcp-06` | `python` | `642` | `18` | `CWE-200`: 1, `CWE-287`: 14, `CWE-306`: 1, `CWE-346`: 2 | `132.611s` |
+| `undisclosed-mcp-07` | `python` | `544` | `16` | `CWE-22`: 6, `CWE-287`: 2, `CWE-306`: 1, `CWE-346`: 5, `CWE-74`: 1, `CWE-918`: 1 | `18.088s` |
+| `undisclosed-mcp-08` | `python` | `543` | `16` | `CWE-22`: 6, `CWE-287`: 2, `CWE-306`: 1, `CWE-346`: 5, `CWE-74`: 1, `CWE-918`: 1 | `17.699s` |
+| `undisclosed-mcp-09` | `python` | `1236` | `11` | `CWE-22`: 3, `CWE-346`: 2, `CWE-89`: 1, `CWE-918`: 5 | `34.637s` |
+| `undisclosed-mcp-10` | `python` | `7246` | `11` | `CWE-287`: 10, `CWE-346`: 1 | `499.916s` |
+| `undisclosed-mcp-11` | `go` | `20` | `11` | `CWE-22`: 11 | `0.025s` |
+| `undisclosed-mcp-12` | `csharp` | `460` | `10` | `CWE-200`: 1, `CWE-346`: 4, `CWE-918`: 5 | `1.686s` |
+| `undisclosed-mcp-13` | `typescript` | `48` | `9` | `CWE-22`: 2, `CWE-88`: 7 | `0.451s` |
+| `undisclosed-mcp-14` | `python` | `602` | `9` | `CWE-22`: 2, `CWE-306`: 6, `CWE-346`: 1 | `36.215s` |
+| `undisclosed-mcp-15` | `python` | `1444` | `8` | `CWE-200`: 1, `CWE-22`: 6, `CWE-287`: 1 | `59.017s` |
+| `undisclosed-mcp-16` | `python` | `590` | `8` | `CWE-22`: 1, `CWE-346`: 3, `CWE-942`: 4 | `6.828s` |
+| `undisclosed-mcp-17` | `typescript` | `174` | `8` | `CWE-306`: 1, `CWE-346`: 4, `CWE-942`: 3 | `0.954s` |
+| `undisclosed-mcp-18` | `python` | `15` | `7` | `CWE-22`: 4, `CWE-88`: 3 | `0.656s` |
+| `undisclosed-mcp-19` | `python` | `44` | `7` | `CWE-22`: 6, `CWE-287`: 1 | `1.608s` |
+| `undisclosed-mcp-20` | `typescript` | `443` | `6` | `CWE-346`: 3, `CWE-918`: 1, `CWE-942`: 2 | `1.737s` |
 
 ---
 
 ## 6. Reproduce This Benchmark
 
 ```sh
-# 1. Run CI regression gate (255-server manifest + 102-case 6-language accuracy + audit-surface/proxy v2 + cache speedup)
+# 1. Run CI regression gate (195-server manifest + 102-case 6-language accuracy + audit-surface/proxy v2 + cache speedup)
 python3 scripts/regression_gate.py
 
 # 2. Re-run the full benchmark on locally cached repositories
